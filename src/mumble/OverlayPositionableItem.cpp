@@ -5,6 +5,7 @@
 
 #include "OverlayPositionableItem.h"
 
+#include "OverlayText.h"
 #include "Utils.h"
 
 #include <QtCore/QEvent>
@@ -79,6 +80,16 @@ void OverlayPositionableItem::updateRender() {
 	int basex = qBound< int >(0, absPos.x(), maxPos.x());
 	int basey = qBound< int >(0, absPos.y(), maxPos.y());
 	setPos(basex, basey);
+}
+
+void OverlayPositionableItem::showText(const QString &text, const QFont &font, const QColor &color) {
+	const BasepointPixmap pixmap = OverlayTextLine(text, font).createPixmap(color);
+	setVisible(true);
+	setPixmap(pixmap);
+	// offset to use basepoint
+	// TODO: settings are providing a top left anchor, so shift down by ascent
+	setOffset(-pixmap.qpBasePoint + QPoint(0, pixmap.iAscent));
+	updateRender();
 }
 
 void OverlayPositionableItem::setItemVisible(const bool &visible) {
