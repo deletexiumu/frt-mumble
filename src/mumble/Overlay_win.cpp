@@ -16,6 +16,8 @@
 
 #include "../../overlay/overlay_exe/overlay_exe.h"
 
+#include <QtCore/QSettings>
+
 // Used by the overlay to detect whether we injected into ourselves.
 extern "C" __declspec(dllexport) void mumbleSelfDetection(){};
 
@@ -303,11 +305,36 @@ void OverlayPrivateWin::onDelayedRestartTimerTriggered() {
 	}
 }
 
+/// Writes the settings that decide for which programs the overlay is shown to the registry. This is where the overlay
+/// library, which runs inside of the respective program, reads them from (see overlay/olsettings.cpp).
+static void exportExclusionSettings(const OverlaySettings &settings) {
+	QSettings registry(QLatin1String("HKEY_CURRENT_USER\\Software\\Mumble\\Mumble\\overlay"), QSettings::NativeFormat);
+
+	registry.setValue(QLatin1String("mode"), static_cast< int >(settings.oemOverlayExcludeMode));
+	registry.setValue(QLatin1String("launchers"), settings.qslLaunchers);
+	registry.setValue(QLatin1String("launchersexclude"), settings.qslLaunchersExclude);
+	registry.setValue(QLatin1String("whitelist"), settings.qslWhitelist);
+	registry.setValue(QLatin1String("whitelistexclude"), settings.qslWhitelistExclude);
+	registry.setValue(QLatin1String("paths"), settings.qslPaths);
+	registry.setValue(QLatin1String("pathsexclude"), settings.qslPathsExclude);
+	registry.setValue(QLatin1String("blacklist"), settings.qslBlacklist);
+	registry.setValue(QLatin1String("blacklistexclude"), settings.qslBlacklistExclude);
+
+	registry.sync();
+	if (registry.status() != QSettings::NoError) {
+		qWarning("Overlay: Failed to write the overlay settings to the registry");
+	}
+}
+
 void Overlay::platformInit() {
 	d = new OverlayPrivateWin(this);
 }
 
 void Overlay::setActiveInternal(bool act) {
+	if (act) {
+		exportExclusionSettings(Global::get().s.os);
+	}
+
 	if (d) {
 		// Only act if the private instance has been created already
 		static_cast< OverlayPrivateWin * >(d)->setActive(act);
