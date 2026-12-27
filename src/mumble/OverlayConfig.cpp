@@ -179,6 +179,8 @@ OverlayConfig::OverlayConfig(Settings &st)
 	// pointers since there might be situations in which no screen is connected."
 	if (screen) {
 		qpScreen = screen->grabWindow(0);
+		// The preview scene is laid out in device pixels
+		qpScreen.setDevicePixelRatio(1.0);
 	}
 
 	if (qpScreen.size().isEmpty()) {
