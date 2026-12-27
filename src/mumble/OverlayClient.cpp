@@ -114,9 +114,8 @@ void OverlayClient::updateTime() {
 	}
 }
 
-#if !defined(Q_OS_MACOS) || (defined(Q_OS_MACOS) && defined(USE_MAC_UNIVERSAL))
 void OverlayClient::updateMouse() {
-#	if defined(Q_OS_WIN)
+#if defined(Q_OS_WIN)
 	QPixmap pm;
 
 	HICON c = ::GetCursor();
@@ -163,12 +162,11 @@ void OverlayClient::updateMouse() {
 	}
 
 	qgpiCursor->setPixmap(pm);
-#	else
-#	endif
+#else
+#endif
 
 	qgpiCursor->setPos(iMouseX - iOffsetX, iMouseY - iOffsetY);
 }
-#endif
 
 // Qt gets very very unhappy if we embed or unmbed the widget that an event is called from.
 // This means that if any modal dialog is open, we'll be in a event loop of an object

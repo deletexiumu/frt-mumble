@@ -853,10 +853,6 @@ elseif(bundle-qt-translations)
 endif()
 
 if(overlay)
-	if (APPLE)
-		message(FATAL_ERROR "The overlay on macOS has been removed - you have to disable it via -Doverlay=OFF")
-	endif()
-
 	target_sources(mumble_client_lib
 		PRIVATE
 			"Overlay.cpp"
@@ -891,6 +887,18 @@ if(overlay)
 		)
 
 		add_dependencies(mumble overlay)
+	elseif(APPLE)
+		# On macOS, the overlay is a separate window that is placed above the window of the game
+		target_sources(mumble_client_lib
+			PRIVATE
+				"Overlay_unix.cpp"
+				"OverlayExclusion.cpp"
+				"OverlayExclusion.h"
+				"OverlayWindow.cpp"
+				"OverlayWindow.h"
+				"OverlayWindow_macx.mm"
+		)
+		set_source_files_properties("OverlayWindow_macx.mm" PROPERTIES SKIP_UNITY_BUILD_INCLUSION TRUE)
 	else()
 		target_sources(mumble_client_lib PRIVATE "Overlay_unix.cpp")
 
