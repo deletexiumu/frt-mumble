@@ -2,6 +2,10 @@ name: PR-Checks
 
 on: [pull_request]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   pr-checks:
     strategy:
@@ -9,20 +13,17 @@ jobs:
         os: [ubuntu-latest]
 
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
 
     steps:
-
-    - name: Install Python
-      run: sudo apt install python3
-      shell: bash
 
     - uses: actions/checkout@v6
       with:
           # Assume that there are not >200 new commits that need checking
           fetch-depth: 200
-          submodules: 'recursive'
           # Don't create a merge commit
           ref: ${{ github.event.pull_request.head.sha }}
+          # No submodules: they all live in 3rdparty/, which the checks skip
 
     - name: Check commit style
       run: $GITHUB_WORKSPACE/.github/workflows/check_commit_style.py ${{ github.base_ref }}
