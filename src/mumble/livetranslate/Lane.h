@@ -16,6 +16,7 @@
 #include <QtCore/QString>
 
 #include <memory>
+#include <optional>
 
 namespace LiveTranslate {
 
@@ -33,6 +34,8 @@ struct Caption {
 	QString source;
 	QString target;
 	bool final = false;
+	/// Whether the user corrected the translation
+	bool edited = false;
 };
 
 /// A connection to the translation service. It handles one utterance at a time, so that the translation can always be
@@ -48,6 +51,8 @@ public:
 	/// Must only be called if the lane is idle and ready
 	void begin(quint32 session, const QString &speaker, qint64 start);
 	void write(const QByteArray &pcm);
+	/// Translates the corrected source of a caption instead of speech. The same applies as to begin().
+	void translateText(const Caption &caption, const QString &source);
 	void end();
 
 	/// Has to be called regularly
@@ -57,6 +62,8 @@ public:
 	bool isIdle() const { return m_phase == Phase::Idle; }
 	bool isReady() const { return m_ready; }
 	bool isConnecting() const { return m_socket && !m_ready; }
+	/// Whether something arrived a moment ago, so that a transcript might still follow
+	bool isRecent(qint64 now) const;
 	/// Whether text that arrives from now on can't belong to the previous utterance anymore
 	bool isSettled(qint64 now) const;
 	/// Whether the last attempt to connect failed or the connection broke down
@@ -83,6 +90,7 @@ signals:
 private:
 	enum class Phase { Idle, Speaking, Finishing };
 
+	void startUtterance(quint32 session, const QString &speaker, qint64 start);
 	void disconnectFromService();
 	void send(const QList< QByteArray > &messages);
 	void setReady();
@@ -120,19 +128,22 @@ private:
 	qint64 m_finishedAt = 0;
 	/// Time of the last event that concerns the current utterance
 	qint64 m_lastEvent = 0;
-	qint64 m_lastText  = 0;
 	/// Duration of the silence at the end of the spoken translation
 	int m_silentMs = 0;
 	/// Duration of the audio that was sent for the current utterance
-	qint64 m_sentMs     = 0;
-	bool m_turnComplete = false;
-	bool m_gotEvents    = false;
+	qint64 m_sentMs = 0;
+	/// The point in time up to which silence has been sent after the utterance
+	qint64 m_silenceUntil = 0;
+	bool m_turnComplete   = false;
+	bool m_gotEvents      = false;
 	/// Consecutive utterances without any reaction
 	int m_unanswered = 0;
 	QString m_speaker;
 	/// The first one of possibly several streams that carry the translation
 	QString m_targetStream;
 
+	/// What the caption looked like before it was translated once more. Is restored if that fails.
+	std::optional< Caption > m_original;
 	/// The most recent captions, as transcripts may arrive late. The last one is the current one unless it is final.
 	QList< Caption > m_captions;
 	/// Maps the IDs that the service assigned to the IDs of the captions

@@ -86,8 +86,18 @@ namespace {
 		}
 
 		QList< QByteArray > endSpeech() const override {
-			return m_translateOnly ? realtimeInput("audioStreamEnd", true)
-								   : realtimeInput("activityEnd", QJsonObject());
+			// Announcing the end of the stream makes the translation models keep the last words back until the next
+			// utterance
+			return m_translateOnly ? QList< QByteArray >() : realtimeInput("activityEnd", QJsonObject());
+		}
+
+		QList< QByteArray > translateText(const QString &text) const override {
+			if (m_translateOnly) {
+				return {};
+			}
+			const QJsonObject turn{ { "role", "user" }, { "parts", QJsonArray{ QJsonObject{ { "text", text } } } } };
+			return { toJson(
+				{ { "clientContent", QJsonObject{ { "turns", QJsonArray{ turn } }, { "turnComplete", true } } } }) };
 		}
 
 		QList< ServerEvent > parse(const QByteArray &message) const override {
@@ -126,7 +136,6 @@ namespace {
 		}
 
 		unsigned int inputRate() const override { return 16000; }
-		int trailingSilenceMs() const override { return m_translateOnly ? 500 : 0; }
 		bool hasTurns() const override { return !m_translateOnly; }
 		int idleTimeoutMs() const override {
 			// The translation models keep sending silence in real time, which is charged like speech
@@ -243,6 +252,12 @@ namespace {
 			return { typed("input_audio_buffer.commit"), typed("response.create") };
 		}
 
+		QList< QByteArray > translateText(const QString &text) const override {
+			const QJsonArray content{ QJsonObject{ { "type", "input_text" }, { "text", text } } };
+			const QJsonObject item{ { "type", "message" }, { "role", "user" }, { "content", content } };
+			return { typed("conversation.item.create", { { "item", item } }), typed("response.create") };
+		}
+
 	protected:
 		virtual QJsonObject session() const {
 			const QJsonObject format{ { "type", "audio/pcm" }, { "rate", OUTPUT_RATE } };
@@ -344,7 +359,6 @@ namespace {
 			return typed("session.input_audio_buffer.append", { { "audio", base64(pcm) } });
 		}
 
-		int trailingSilenceMs() const override { return 2000; }
 		bool hasTurns() const override { return false; }
 		int idleTimeoutMs() const override { return CONTINUOUS_IDLE_TIMEOUT_MS; }
 		bool isStreaming() const override { return true; }
@@ -400,13 +414,15 @@ const QList< ProviderInfo > &Protocol::providers() {
 		  "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent",
 		  { "gemini-4-live-translate", "gemini-live-1", "gemini-4-live" },
 		  "https://aistudio.google.com/apikey",
-		  true },
+		  true,
+		  "gemini-4-live" },
 		{ "openai",
 		  "OpenAI Realtime",
 		  "wss://api.openai.com/v1/realtime",
 		  { "gpt-realtime-translate", "gpt-realtime-2.1" },
 		  "https://platform.openai.com/api-keys",
-		  true },
+		  true,
+		  "gpt-realtime-2.1" },
 		{ "grok",
 		  "Grok Voice",
 		  "wss://api.grok.com/v1/realtime",
@@ -450,6 +466,11 @@ Capabilities Protocol::capabilities(const QString &provider, const QString &mode
 		return { false, true, true, true, false };
 	}
 	return { true, true, true, true };
+}
+
+QString Protocol::ownSpeechModel(const QString &provider, const QString &model) {
+	const QString &conversationModel = Protocol::provider(provider)->conversationModel;
+	return capabilities(provider, model).bidirectional || conversationModel.isEmpty() ? model : conversationModel;
 }
 
 Pricing Protocol::pricing(const QString &provider, const QString &model) {

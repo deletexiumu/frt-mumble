@@ -4185,6 +4185,10 @@ This field describes the size of an LCD device. The size is given either in pixe
         <source>The service doesn&apos;t answer</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The corrected text could not be translated</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>LiveTranslate::Service</name>
@@ -4206,6 +4210,10 @@ This field describes the size of an LCD device. The size is given either in pixe
     </message>
     <message>
         <source>Stopped listening after a minute</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This is still being translated. Please try again afterwards.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

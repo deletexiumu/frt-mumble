@@ -8,6 +8,11 @@ While you are deafened, the server doesn't send any audio, so that there is noth
 In order to find out how to say something in another language, select the language at the bottom of the page and hold
 the button while speaking. This is translated for you only: Nothing is transmitted to the server meanwhile, regardless
 of the transmission mode. The translation can be copied and played.
+If something was misunderstood, the original text can be corrected and translated once more, or the translation can be
+edited. An edited translation is played with a voice of the browser.
+
+What you say is translated by a conversation model once you have finished, even if a dedicated translation model is
+selected for the others. The latter translate while listening, which is faster but less accurate.
 
 **The audio is sent to the service that you select.** Make sure that the people you are talking to agree with that. If
 the audio must not leave your network, use a self-hosted model.

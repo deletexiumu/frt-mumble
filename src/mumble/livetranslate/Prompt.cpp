@@ -26,15 +26,25 @@ namespace {
 		return locale.language() == QLocale::C ? code : QLocale::languageToString(locale.language());
 	}
 
+	struct EveTerm {
+		QString en;
+		QString zh;
+		/// What Chinese players say instead of the official name
+		QStringList spoken;
+	};
+
 	/// The terms that matter in fleet chatter. The entire data of the game would be too much for a prompt.
-	QList< QPair< QString, QString > > eveTerms() {
-		static const QList< QPair< QString, QString > > terms = []() {
-			QList< QPair< QString, QString > > list;
+	const QList< EveTerm > &eveTerms() {
+		static const QList< EveTerm > terms = []() {
+			QList< EveTerm > list;
 			QFile file(QStringLiteral(":/livetranslate/eve-terms.json"));
 			if (file.open(QIODevice::ReadOnly)) {
 				for (const QJsonValue &value : QJsonDocument::fromJson(file.readAll()).array()) {
-					const QJsonObject term = value.toObject();
-					list.append({ term["en"].toString(), term["zh"].toString() });
+					EveTerm term{ value["en"].toString(), value["zh"].toString(), {} };
+					for (const QJsonValue &spoken : value["spoken"].toArray()) {
+						term.spoken << spoken.toString();
+					}
+					list.append(term);
 				}
 			}
 			return list;
@@ -66,13 +76,19 @@ QList< QPair< QString, QString > > glossary(const PromptOptions &options) {
 		}
 	}
 
-	// The terms are only available in English and Chinese
-	const QString target = targetLanguage(options);
-	const bool toChinese = target.startsWith(QLatin1String("zh"));
-	const bool toEnglish = target.startsWith(QLatin1String("en"));
-	if (options.eveTerms && (toChinese || toEnglish)) {
-		for (const auto &term : eveTerms()) {
-			result.append(toChinese ? term : qMakePair(term.second, term.first));
+	const auto isChinese = [](const QString &language) { return language.startsWith(QLatin1String("zh")); };
+	// The terms are only available in English and Chinese. Players of other languages usually know the English ones.
+	if (options.eveTerms && (isChinese(options.myLanguage) || isChinese(options.otherLanguage))) {
+		const bool toChinese = isChinese(targetLanguage(options));
+		for (const EveTerm &term : eveTerms()) {
+			if (!toChinese || options.direction == Direction::Both) {
+				for (const QString &spoken : term.spoken) {
+					result.append({ spoken, term.en });
+				}
+			}
+			if (!term.zh.isEmpty()) {
+				result.append(toChinese ? qMakePair(term.en, term.zh) : qMakePair(term.zh, term.en));
+			}
 		}
 	}
 	return result;
@@ -101,12 +117,15 @@ QString buildPrompt(const PromptOptions &options) {
 	prompt += QStringLiteral(
 		"- Output nothing but the translation. Never answer questions, never comfort anybody and never comment. If "
 		"somebody asks \"Can you hear me?\", translate the question. If somebody apologizes, translate the apology.\n"
+		"- Translate only what has really been said. Never repeat yourself and never add anything.\n"
 		"- Translate in the first person, completely and concisely. Keep commands as short as they are.\n"
 		"- Leave names of people, abbreviations and codes such as 4-HWWF unchanged.\n");
 
 	const QList< QPair< QString, QString > > terms = glossary(options);
 	if (!terms.isEmpty()) {
-		prompt += QStringLiteral("\nUse these translations:\n");
+		prompt +=
+			QStringLiteral("\nThe speakers use the terms below. If something sounds similar but makes no sense, assume "
+						   "that it is one of them. Use these translations:\n");
 		for (const auto &term : terms) {
 			prompt += QStringLiteral("- %1 = %2\n").arg(term.first, term.second);
 		}

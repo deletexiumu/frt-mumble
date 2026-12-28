@@ -101,6 +101,8 @@ struct ProviderInfo {
 	QStringList models;
 	QString keyUrl;
 	bool needsKey;
+	/// A model that translates complete utterances. Empty if there is none or if all of them do.
+	QString conversationModel = {};
 };
 
 /// Translates between the events of a live API and those of Mumble. Doesn't perform any I/O.
@@ -111,6 +113,10 @@ public:
 	static const ProviderInfo *provider(const QString &id);
 	static Capabilities capabilities(const QString &provider, const QString &model);
 	static Pricing pricing(const QString &provider, const QString &model);
+
+	/// @returns The model for translating what the user prepares to say. Accuracy matters more than speed then, so that
+	/// the models that translate while listening are avoided.
+	static QString ownSpeechModel(const QString &provider, const QString &model);
 
 	/// The address of the list of models that the service offers. It accepts the same headers as url().
 	static QUrl modelsUrl(const SessionConfig &config);
@@ -133,10 +139,13 @@ public:
 	virtual QByteArray audio(const QByteArray &pcm) const = 0;
 	/// Messages that have to be sent after the last audio of an utterance
 	virtual QList< QByteArray > endSpeech() const { return {}; }
+	/// Messages that let the model translate a text instead of speech. Empty if it isn't able to.
+	virtual QList< QByteArray > translateText(const QString &) const { return {}; }
 	virtual QList< ServerEvent > parse(const QByteArray &message) const = 0;
 
 	virtual unsigned int inputRate() const { return 24000; }
-	/// Silence that has to follow an utterance in order for the model to finish the translation
+	/// Silence that has to follow an utterance in order for the model to finish the translation. Models without turns
+	/// receive silence until they are done instead.
 	virtual int trailingSilenceMs() const { return 0; }
 	/// Whether the model reports the end of a translation. If not, it has to be guessed.
 	virtual bool hasTurns() const { return true; }

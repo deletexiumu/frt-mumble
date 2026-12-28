@@ -107,7 +107,13 @@ function showNotice(text, isError = false) {
 }
 
 function applyStatus(next) {
+	const wasCapturing = status && status.capturing;
 	status = next;
+	if (status.capturing && !wasCapturing) {
+		player.stop();
+	} else if (!status.capturing && wasCapturing) {
+		player.play();
+	}
 	const active = status.state === "connecting" || status.state === "running";
 
 	$("status").dataset.state = status.state;
@@ -212,6 +218,8 @@ function applyState(next) {
 	$("voice-field").hidden = !capabilities.voice;
 	setValue("voice", settings().voice || "");
 	fillSelect($("speakLanguage"), LANGUAGES, config.speakLanguage);
+	$("speak-hint").textContent = "只在这里翻译，按住期间不会发到频道"
+		+ (state.ownModel === state.model ? "" : `。为了更准，这里改用 ${state.ownModel}`);
 	$("lanes").value = config.lanes;
 	$("threshold").value = config.threshold;
 
@@ -360,7 +368,21 @@ function updateCaption(caption) {
 	}
 
 	const entry = old || createCaption(caption);
+	if (entry.caption.final && !caption.final) {
+		// Is being translated once more
+		player.finish(entry.replay);
+		entry.previous = { target: entry.caption.target, chunks: entry.chunks };
+		entry.chunks = [];
+		entry.replay = null;
+	}
 	entry.caption = caption;
+	if (caption.final && entry.previous) {
+		// If the translation failed, the previous one has been restored
+		if (caption.target === entry.previous.target && !entry.chunks.length) {
+			entry.chunks = entry.previous.chunks;
+		}
+		entry.previous = null;
+	}
 	renderCaption(entry);
 	if (!old) {
 		captions.set(caption.id, entry);
@@ -434,14 +456,82 @@ function createTools(entry) {
 		return button;
 	};
 	// Only available if the audio arrived while this page was open
-	entry.playButton = add("播放译文", () => { entry.replay = player.replay(entry.chunks, entry.caption.final); });
-	entry.playButton.hidden = true;
+	entry.playButton = add("播放译文", () => playTranslation(entry));
 	entry.copyButton = add("复制译文", async (button) => {
 		await navigator.clipboard.writeText(entry.caption.target.trim());
 		button.textContent = "已复制";
 		setTimeout(() => { button.textContent = "复制译文"; }, 1500);
 	});
+	entry.editButton = add("修改", () => editCaption(entry));
 	return tools;
+}
+
+function playTranslation(entry) {
+	if (entry.caption.edited || !entry.chunks.length) {
+		// The service only spoke the original translation, if at all
+		player.speak(entry.caption.target, entry.caption.language);
+	} else {
+		entry.replay = player.replay(entry.chunks, entry.caption.final);
+	}
+}
+
+/// Replaces the texts of the caption with fields until the user is done
+function editCaption(entry) {
+	const editor = document.createElement("form");
+	editor.className = "editor";
+	const addField = (label, value) => {
+		const field = document.createElement("label");
+		field.className = "field";
+		const name = document.createElement("span");
+		name.textContent = label;
+		const input = document.createElement("textarea");
+		input.rows = 2;
+		input.value = value.trim();
+		field.append(name, input);
+		editor.append(field);
+		return input;
+	};
+	const source = addField("原文", entry.caption.source);
+	const target = addField("译文", entry.caption.target);
+
+	const actions = document.createElement("div");
+	actions.className = "editor-actions";
+	const close = () => {
+		editor.remove();
+		entry.element.classList.remove("editing");
+		entry.editButton.focus();
+	};
+	const addAction = (label, isPrimary, action) => {
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = isPrimary ? "button primary" : "button";
+		button.textContent = label;
+		button.addEventListener("click", () => {
+			action();
+			close();
+		});
+		actions.append(button);
+	};
+	const { id } = entry.caption;
+	if (state.canRetranslate) {
+		addAction("按原文重新翻译", true, () => {
+			if (source.value.trim()) {
+				post("retranslate", { id, source: source.value });
+			}
+		});
+	}
+	addAction("保存译文", !state.canRetranslate, () => {
+		if (target.value.trim() && target.value.trim() !== entry.caption.target.trim()) {
+			post("edit", { id, target: target.value });
+		}
+	});
+	addAction("取消", false, () => {});
+	editor.append(actions);
+	editor.addEventListener("submit", (event) => event.preventDefault());
+
+	entry.element.classList.add("editing");
+	entry.element.lastElementChild.append(editor);
+	source.focus();
 }
 
 function handleAudio({ caption, pcm }) {
@@ -449,7 +539,7 @@ function handleAudio({ caption, pcm }) {
 	if (entry && entry.caption.own) {
 		// Is always generated, but might not be wanted right now
 		entry.chunks.push(pcm);
-		entry.playButton.hidden = false;
+		renderCaption(entry);
 		if (entry.replay) {
 			player.append(entry.replay, pcm);
 			return;
@@ -470,7 +560,7 @@ function speakerColor(name) {
 	return speakerColors.get(name);
 }
 
-function renderCaption({ element, target, source, caption, copyButton }) {
+function renderCaption({ element, target, source, caption, chunks, playButton, copyButton, editButton }) {
 	// Models that can't stay silent are told to answer with a dash
 	const translation = /^[\s\-–—.…]*$/.test(caption.target) ? "" : caption.target.trim();
 	const original = caption.source.trim();
@@ -485,6 +575,9 @@ function renderCaption({ element, target, source, caption, copyButton }) {
 	element.hidden = same && !caption.own && $("hideSame").checked;
 	if (copyButton) {
 		copyButton.hidden = !translation;
+		// The audio arrives later than the text
+		playButton.hidden = !translation || (!caption.final && !chunks.length);
+		editButton.hidden = !caption.final;
 	}
 	target.replaceChildren(...(same || untranslated ? glossary.mark(original) : glossary.mark(translation)));
 	source.replaceChildren(...(untranslated ? ["没有收到译文"] : same ? [] : glossary.mark(original)));
@@ -566,6 +659,13 @@ const player = {
 		}
 	},
 	/// The audio arrives in real time, that is, long after the text. If it isn't complete, the rest has to be appended.
+	/// Uses a voice of the browser
+	speak(text, language) {
+		this.stop();
+		const utterance = new SpeechSynthesisUtterance(text);
+		utterance.lang = language;
+		speechSynthesis.speak(utterance);
+	},
 	replay(chunks, complete) {
 		this.stop();
 		const entry = { id: null, chunks: [...chunks], complete };
@@ -592,7 +692,8 @@ const player = {
 	},
 	/// Only the first caption is played, so that people who talked at the same time are read out one after another
 	play() {
-		if (microphone.isActive) {
+		// The microphone would pick it up, even if another page is being used for speaking
+		if (microphone.isActive || (status && status.capturing)) {
 			return;
 		}
 		while (this.queue.length) {
@@ -621,6 +722,7 @@ const player = {
 		this.time += buffer.duration;
 	},
 	stop() {
+		speechSynthesis.cancel();
 		this.queue.forEach((entry) => { entry.isStopped = true; });
 		if (this.context) {
 			this.context.close();
@@ -667,10 +769,6 @@ const microphone = {
 		}
 		this.send(active);
 		this.render();
-		if (!active) {
-			// Mumble keeps listening for a moment
-			setTimeout(() => player.play(), 500);
-		}
 	},
 	render() {
 		const isCapturing = this.isActive && status && status.capturing;

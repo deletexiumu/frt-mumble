@@ -48,6 +48,16 @@ void Interpreter::endSpeech(quint32 session, qint64 now) {
 	}
 }
 
+void Interpreter::translateText(const Caption &caption, const QString &source, qint64 now) {
+	const auto utterance = std::make_shared< Utterance >();
+	utterance->session   = caption.session;
+	utterance->start     = now;
+	utterance->ended     = true;
+	utterance->caption   = caption;
+	utterance->source    = source;
+	m_waiting.append(utterance);
+}
+
 void Interpreter::tick(qint64 now) {
 	for (auto it = m_speakers.begin(); it != m_speakers.end();) {
 		process(it->first, it->second.stream->poll(now), now);
@@ -60,6 +70,12 @@ void Interpreter::tick(qint64 now) {
 	for (Lane *lane : m_lanes) {
 		lane->poll(now);
 	}
+}
+
+bool Interpreter::isBusy(qint64 now) const {
+	return !m_waiting.isEmpty() || std::any_of(m_lanes.begin(), m_lanes.end(), [now](const Lane *lane) {
+		return !lane->isIdle() || lane->isRecent(now);
+	});
 }
 
 bool Interpreter::isWorking() const {
@@ -173,6 +189,10 @@ void Interpreter::assignLanes(qint64 now) {
 		}
 
 		m_waiting.removeFirst();
+		if (utterance->caption) {
+			best->translateText(*utterance->caption, utterance->source);
+			continue;
+		}
 		best->begin(utterance->session, utterance->speaker, utterance->start);
 		best->write(utterance->pcm);
 		utterance->pcm.clear();
@@ -185,8 +205,9 @@ void Interpreter::assignLanes(qint64 now) {
 }
 
 void Interpreter::connectLanes(qint64 now) {
-	const bool isUnavailable = std::all_of(m_lanes.begin(), m_lanes.end(),
-										   [](const Lane *lane) { return !lane->isReady() && lane->hasFailed(); });
+	const bool isUnavailable = !m_lanes.isEmpty() && std::all_of(m_lanes.begin(), m_lanes.end(), [](const Lane *lane) {
+		return !lane->isReady() && lane->hasFailed();
+	});
 	// Keep trying in order to notice when the service is available again
 	qsizetype needed = qMax< qsizetype >(m_waiting.size(), isUnavailable && m_keepAvailable ? 1 : 0);
 
@@ -211,7 +232,7 @@ void Interpreter::connectLanes(qint64 now) {
 void Interpreter::dropWaiting(qint64 now) {
 	// A translation that is far behind is of no use
 	qsizetype skipped = m_waiting.removeIf([now](const std::shared_ptr< Utterance > &utterance) {
-		return utterance->ended && now - utterance->start > MAX_WAITING_SECONDS * 1000;
+		return utterance->ended && !utterance->caption && now - utterance->start > MAX_WAITING_SECONDS * 1000;
 	});
 
 	qint64 waitingBytes = 0;
