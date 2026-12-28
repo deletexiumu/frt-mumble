@@ -2,6 +2,37 @@
 <!DOCTYPE TS>
 <TS version="2.1">
 <context>
+    <name>AccessibilityAccessDialog</name>
+    <message>
+        <source>Allow Mumble to receive shortcuts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Push-to-talk and other shortcuts don&apos;t work yet, because macOS has to allow Mumble to receive them.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Open the System Settings, drag the icon below into the list and make sure that Mumble is switched on. This window closes as soon as it worked.&lt;/p&gt;&lt;p&gt;If there already is a Mumble on the list, remove it first.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble application, drag into the list in the System Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drag me into the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don&apos;t ask again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not Now</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ACLEditor</name>
     <message>
         <source>Deny</source>
@@ -3776,7 +3807,7 @@ Label of the server. This is what the server will be named like in your server l
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open System Settings</source>
+        <source>Grant Access...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3917,7 +3948,7 @@ Without this option enabled, using Mumble&apos;s global shortcuts in privileged 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Shortcuts don&apos;t work at the moment, including push-to-talk.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;macOS only lets Mumble receive shortcuts if it is allowed to in the System Settings under Privacy &amp;amp; Security, Accessibility. Shortcuts will work as soon as you have allowed it.&lt;/p&gt;&lt;p&gt;If Mumble is already on that list, remove it and add it again, as the entry belongs to a different version of Mumble.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <source>&lt;b&gt;Shortcuts don&apos;t work at the moment, including push-to-talk.&lt;/b&gt; macOS has to allow Mumble to receive them first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

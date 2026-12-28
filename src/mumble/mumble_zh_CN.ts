@@ -2,6 +2,37 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN">
 <context>
+    <name>AccessibilityAccessDialog</name>
+    <message>
+        <source>Allow Mumble to receive shortcuts</source>
+        <translation>允许 Mumble 接收快捷键</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Push-to-talk and other shortcuts don&apos;t work yet, because macOS has to allow Mumble to receive them.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Open the System Settings, drag the icon below into the list and make sure that Mumble is switched on. This window closes as soon as it worked.&lt;/p&gt;&lt;p&gt;If there already is a Mumble on the list, remove it first.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;macOS 还没有允许 Mumble 接收按键，所以按键发言和其他快捷键目前用不了。&lt;/b&gt;&lt;/p&gt;&lt;p&gt;请打开系统设置，把下面的图标拖进列表，并确认 Mumble 的开关是打开的。授权成功后，这个窗口会自动关闭。&lt;/p&gt;&lt;p&gt;如果列表里已经有 Mumble，请先把它删掉。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Mumble application, drag into the list in the System Settings</source>
+        <translation>Mumble 应用，请拖进系统设置的列表</translation>
+    </message>
+    <message>
+        <source>Drag me into the list</source>
+        <translation>把我拖进列表</translation>
+    </message>
+    <message>
+        <source>Don&apos;t ask again</source>
+        <translation>不再提醒</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>打开系统设置</translation>
+    </message>
+    <message>
+        <source>Not Now</source>
+        <translation>以后再说</translation>
+    </message>
+</context>
+<context>
     <name>ACLEditor</name>
     <message>
         <source>Deny</source>
@@ -3826,8 +3857,8 @@ Label of the server. This is what the server will be named like in your server l
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mumble 目前仅支持鼠标按钮和键盘修饰键（Alt、Ctrl、Cmd 等）作为全局快捷键。&lt;/p&gt;&lt;p&gt;如果您希望更灵活，可以在系统辅助功能偏好设置中启用&lt;span style=&quot; font-style:italic;&quot;&gt;辅助设备访问&lt;/span&gt;。但请注意，此更改还可能允许恶意程序读取键盘上键入的内容。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Open System Settings</source>
-        <translation>打开系统设置</translation>
+        <source>Grant Access...</source>
+        <translation>授权...</translation>
     </message>
     <message>
         <source>Skip</source>
@@ -3969,8 +4000,8 @@ Without this option enabled, using Mumble&apos;s global shortcuts in privileged 
         <translation>快捷键输入组合</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Shortcuts don&apos;t work at the moment, including push-to-talk.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;macOS only lets Mumble receive shortcuts if it is allowed to in the System Settings under Privacy &amp;amp; Security, Accessibility. Shortcuts will work as soon as you have allowed it.&lt;/p&gt;&lt;p&gt;If Mumble is already on that list, remove it and add it again, as the entry belongs to a different version of Mumble.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;快捷键目前无法使用，包括按键发言。&lt;/b&gt;&lt;/p&gt;&lt;p&gt;macOS 要求先在“系统设置 → 隐私与安全性 → 辅助功能”中允许 Mumble，它才能收到快捷键。允许后立即生效，不用重启 Mumble。&lt;/p&gt;&lt;p&gt;如果列表里已经有 Mumble，请先删除再重新添加，因为那一项属于另一个版本的 Mumble。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;b&gt;Shortcuts don&apos;t work at the moment, including push-to-talk.&lt;/b&gt; macOS has to allow Mumble to receive them first.</source>
+        <translation>&lt;b&gt;快捷键目前用不了，包括按键发言。&lt;/b&gt;需要先在 macOS 里允许 Mumble 接收按键。</translation>
     </message>
     <message>
         <source>Unassigned</source>
