@@ -93,11 +93,23 @@ CGEventRef GlobalShortcutMac::callback(CGEventTapProxy proxy, CGEventType type,
 GlobalShortcutMac::GlobalShortcutMac()
     : loop(nullptr)
     , port(nullptr)
-    , modmask(static_cast<CGEventFlags>(0)) {
+    , modmask(static_cast<CGEventFlags>(0))
+    , kbdLayout(nullptr) {
 #ifndef QT_NO_DEBUG
 	qWarning("GlobalShortcutMac: Debug build detected. Disabling shortcut engine.");
 	return;
 #endif
+
+	{
+		TISInputSourceRef inputSource = TISCopyCurrentKeyboardInputSource();
+		if (inputSource) {
+			CFDataRef data = static_cast<CFDataRef>(TISGetInputSourceProperty(inputSource, kTISPropertyUnicodeKeyLayoutData));
+			if (data)
+				kbdLayout = reinterpret_cast<UCKeyboardLayout *>(const_cast<UInt8 *>(CFDataGetBytePtr(data)));
+		}
+	}
+	if (! kbdLayout)
+		qWarning("GlobalShortcutMac: No keyboard layout mapping available. Unable to perform key translation.");
 
 	CGEventMask evmask = CGEventMaskBit(kCGEventLeftMouseDown) |
 	                     CGEventMaskBit(kCGEventLeftMouseUp) |
@@ -124,19 +136,6 @@ GlobalShortcutMac::GlobalShortcutMac()
 		qWarning("GlobalShortcutMac: Unable to create EventTap. Global Shortcuts will not be available.");
 		return;
 	}
-
-	kbdLayout = nullptr;
-
-	{
-		TISInputSourceRef inputSource = TISCopyCurrentKeyboardInputSource();
-		if (inputSource) {
-			CFDataRef data = static_cast<CFDataRef>(TISGetInputSourceProperty(inputSource, kTISPropertyUnicodeKeyLayoutData));
-			if (data)
-				kbdLayout = reinterpret_cast<UCKeyboardLayout *>(const_cast<UInt8 *>(CFDataGetBytePtr(data)));
-		}
-	}
-	if (! kbdLayout)
-		qWarning("GlobalShortcutMac: No keyboard layout mapping available. Unable to perform key translation.");
 
 	start(QThread::TimeCriticalPriority);
 }
