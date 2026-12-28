@@ -18,6 +18,7 @@
 #include "GlobalShortcutButtons.h"
 
 #include <QtCore/QSortFilterProxyModel>
+#include <QtGui/QDesktopServices>
 #include <QtGui/QHelpEvent>
 #include <QtWidgets/QItemEditorFactory>
 #include <QtWidgets/QToolTip>
@@ -637,18 +638,15 @@ GlobalShortcutConfig::GlobalShortcutConfig(Settings &st) : ConfigWidget(st) {
 #ifdef Q_OS_MACOS
 	// Help Mac users enable accessibility access for Mumble...
 	label->setText(tr("<html><head/><body>"
+					  "<p><b>Shortcuts don't work at the moment, including push-to-talk.</b></p>"
 					  "<p>"
-					  "Mumble can currently only use mouse buttons and keyboard modifier keys (Alt, Ctrl, Cmd, "
-					  "etc.) for global shortcuts."
+					  "macOS only lets Mumble receive shortcuts if it is allowed to in the System Settings under "
+					  "Privacy &amp; Security, Accessibility. Shortcuts will work as soon as you have allowed it."
 					  "</p>"
 					  "<p>"
-					  "If you want more flexibility, you can add Mumble as a trusted accessibility program in the "
-					  "Privacy & Security section "
-					  "of your Mac's System Settings."
+					  "If Mumble is already on that list, remove it and add it again, as the entry belongs to a "
+					  "different version of Mumble."
 					  "</p>"
-					  "<p>"
-					  "In System Settings, open Privacy & Security, then scroll to find Accessibility in the list. "
-					  "Finally, add Mumble to the list of trusted accessibility programs."
 					  "</body></html>"));
 #endif
 }
@@ -678,6 +676,13 @@ void GlobalShortcutConfig::on_qpbSkipWarning_clicked() {
 	// we don't expect the user to click Apply for their choice to work.
 	Global::get().s.bSuppressMacEventTapWarning = s.bSuppressMacEventTapWarning = true;
 	qwWarningContainer->setVisible(false);
+}
+
+void GlobalShortcutConfig::on_qpbOpenSystemSettings_clicked() {
+#ifdef Q_OS_MACOS
+	QDesktopServices::openUrl(
+		QUrl(QLatin1String("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")));
+#endif
 }
 
 void GlobalShortcutConfig::commit() {

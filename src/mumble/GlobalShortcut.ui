@@ -58,6 +58,13 @@
             </spacer>
            </item>
            <item>
+            <widget class="QPushButton" name="qpbOpenSystemSettings">
+             <property name="text">
+              <string>Open System Settings</string>
+             </property>
+            </widget>
+           </item>
+           <item>
             <widget class="QPushButton" name="qpbSkipWarning">
              <property name="text">
               <string>Skip</string>
