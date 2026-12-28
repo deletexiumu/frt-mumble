@@ -59,6 +59,11 @@ Include support for reporting crashes to the Mumble developers.
 Prints extended information during the search for the needed dependencies
 (Default: OFF)
 
+### deepfilternet
+
+Use DeepFilterNet3 for high-quality noise reduction (needs cargo to build).
+(Default: ON)
+
 ### display-install-paths
 
 Print out base install paths during project configuration

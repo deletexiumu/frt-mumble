@@ -195,6 +195,13 @@ private:
 	/// The lag is that of the bundled RNNoise version.
 	std::array< float, 2 * 480 > m_rnnoiseInputHistory = {};
 #endif
+#ifdef USE_DEEPFILTERNET
+	struct MumbleDf *m_deepFilter = nullptr;
+	/// The attenuation limit that m_deepFilter currently uses, in dB
+	float m_deepFilterAttenuationLimit = 0.0f;
+	static float deepFilterAttenuationLimit();
+	void denoiseWithDeepFilter(short *samples);
+#endif
 	bool selectCodec();
 	void selectNoiseCancel();
 
