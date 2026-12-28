@@ -69,6 +69,17 @@ public:
 	void clearChannelExpansion(const QByteArray &server_cert_digest, unsigned int channel_id);
 	void clearChannelExpansions(const QByteArray &server_cert_digest);
 
+	enum class ChannelUsage { Entered = 0, Listened = 1 };
+
+	/// @returns The IDs of the channels of the given server that have been used in the given way, starting with the
+	/// 	most frequently used one. The longer ago a usage is, the less it counts.
+	QList< unsigned int > getFrequentChannels(const QByteArray &server_cert_digest, ChannelUsage usage);
+	/// @param onlyIfUnknown Whether to do nothing if the channel has already been used in this way
+	void recordChannelUsage(const QByteArray &server_cert_digest, unsigned int channel_id, ChannelUsage usage,
+							bool onlyIfUnknown = false);
+	void clearChannelUsage(const QByteArray &server_cert_digest, unsigned int channel_id);
+	void clearChannelUsages(const QByteArray &server_cert_digest);
+
 	QMap< UnresolvedServerAddress, unsigned int > getPingCache();
 	void setPingCache(const QMap< UnresolvedServerAddress, unsigned int > &cache);
 

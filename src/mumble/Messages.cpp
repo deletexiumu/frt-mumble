@@ -141,6 +141,17 @@ void MainWindow::msgServerSync(const MumbleProto::ServerSync &msg) {
 	pmModel->ensureSelfVisible();
 	pmModel->recheckLinks();
 
+	// Channels that have been used before their usage was recorded shouldn't have to be searched for once again
+	if (user->cChannel->cParent) {
+		// Servers put users into the root channel by default, so being in there doesn't mean anything
+		Global::get().db->recordChannelUsage(Global::get().sh->qbaDigest, user->cChannel->iId,
+											 Database::ChannelUsage::Entered, true);
+	}
+	for (unsigned int channelID : Global::get().channelListenerManager->getListenedChannelsForUser(msg.session())) {
+		Global::get().db->recordChannelUsage(Global::get().sh->qbaDigest, channelID, Database::ChannelUsage::Listened,
+											 true);
+	}
+
 	// Reset the mechanism for using and recycling target IDs for setting up
 	// VoiceTargets
 	qmTargetUse.clear();
@@ -425,6 +436,8 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 
 				if (pDst == pSelf) {
 					if (pSrc == pSelf) {
+						Global::get().db->recordChannelUsage(Global::get().sh->qbaDigest, channel->iId,
+															 Database::ChannelUsage::Entered);
 						Global::get().l->log(Log::SelfChannelJoin,
 											 tr("You joined %1.").arg(Log::formatChannel(channel)));
 					} else {
@@ -505,6 +518,7 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 		QString logMsg;
 		if (pDst == pSelf) {
 			logMsg = tr("You started listening to %1").arg(Log::formatChannel(c));
+			Global::get().db->recordChannelUsage(Global::get().sh->qbaDigest, c->iId, Database::ChannelUsage::Listened);
 		} else if (pSelf && pSelf->cChannel == c) {
 			logMsg = tr("%1 started listening to your channel").arg(Log::formatClientUser(pDst, Log::Target));
 		}
@@ -1018,6 +1032,7 @@ void MainWindow::msgChannelRemove(const MumbleProto::ChannelRemove &msg) {
 	if (c && (c->iId != 0)) {
 		c->clearFilterMode();
 		pmModel->forgetExpansion(c);
+		Global::get().db->clearChannelUsage(Global::get().sh->qbaDigest, c->iId);
 
 		if (Global::get().mw->m_searchDialog) {
 			QMetaObject::invokeMethod(Global::get().mw->m_searchDialog, "on_channelRemoved", Qt::QueuedConnection,

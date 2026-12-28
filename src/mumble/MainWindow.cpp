@@ -79,12 +79,14 @@
 #include <QtGui/QWindow>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QInputDialog>
+#include <QtWidgets/QLabel>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QScrollBar>
 #include <QtWidgets/QTabBar>
 #include <QtWidgets/QToolTip>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWhatsThis>
+#include <QtWidgets/QWidgetAction>
 
 #include "widgets/BanDialog.h"
 #include "widgets/ResponsiveImageDialog.h"
@@ -173,6 +175,9 @@ MainWindow::MainWindow(QWidget *p)
 	qmDeveloper = new QMenu(tr("&Developer"), this);
 
 	m_expansionMenu = new QMenu(tr("Channels &Expanded by Default"), this);
+
+	m_frequentChannelsMenu = new QMenu(this);
+	QObject::connect(m_frequentChannelsMenu, &QMenu::aboutToShow, this, &MainWindow::updateFrequentChannelsMenu);
 
 	qaEmpty = new QAction(tr("No action available..."), this);
 	qaEmpty->setEnabled(false);
@@ -569,6 +574,7 @@ void MainWindow::setupGui() {
 	QObject::connect(this, &MainWindow::serverSynchronized, this, scheduleChannelStatusUpdate);
 	QObject::connect(this, &MainWindow::disconnectedFromServer, this, scheduleChannelStatusUpdate);
 
+	m_channelStatusBar->setFrequentChannelsMenu(m_frequentChannelsMenu);
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::channelClicked, pmModel, &UserModel::showChannel);
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::stopListeningRequested, this,
 					 [](unsigned int channelID) { Global::get().sh->stopListeningToChannel(channelID); });
@@ -927,15 +933,110 @@ void MainWindow::showLog(LogDocument *log) {
 	qteLog->moveCursor(QTextCursor::End);
 }
 
+/// @returns The names of the given channel's parents (except for the root channel), starting with the outermost one
+static QStringList getParentNames(const Channel *channel) {
+	QStringList names;
+	for (const Channel *parent = channel->cParent; parent && parent->cParent; parent = parent->cParent) {
+		names.prepend(parent->qsName);
+	}
+
+	return names;
+}
+
+void MainWindow::updateFrequentChannelsMenu() {
+	constexpr int MAX_CHANNELS   = 8;
+	constexpr int MAX_PATH_WIDTH = 40;
+
+	m_frequentChannelsMenu->clear();
+
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (!self) {
+		return;
+	}
+
+	const QByteArray digest = Global::get().sh->qbaDigest;
+
+	const auto addTitle = [this](const QString &text) {
+		// A disabled action would be hardly readable in some themes
+		QLabel *label = new QLabel(text, m_frequentChannelsMenu);
+		QFont font    = label->font();
+		font.setBold(true);
+		label->setFont(font);
+		label->setContentsMargins(8, 6, 8, 2);
+
+		QWidgetAction *title = new QWidgetAction(m_frequentChannelsMenu);
+		title->setDefaultWidget(label);
+
+		m_frequentChannelsMenu->addSeparator();
+		m_frequentChannelsMenu->addAction(title);
+	};
+	const auto addChannel = [this](const Channel *channel) {
+		const int maxPathWidth = fontMetrics().averageCharWidth() * MAX_PATH_WIDTH;
+		const QString path     = fontMetrics().elidedText(getParentNames(channel).join(QString::fromUtf8(" \u203a ")),
+                                                      Qt::ElideMiddle, maxPathWidth);
+
+		QString text = channel->qsName;
+		if (!path.isEmpty()) {
+			text += QString::fromUtf8("  \u2013  ") + path;
+		}
+
+		return m_frequentChannelsMenu->addAction(text.replace(QLatin1Char('&'), QLatin1String("&&")));
+	};
+
+	int count = 0;
+	for (unsigned int channelID : Global::get().db->getFrequentChannels(digest, Database::ChannelUsage::Entered)) {
+		const Channel *channel = Channel::get(channelID);
+		if (!channel || channel == self->cChannel || count == MAX_CHANNELS) {
+			continue;
+		}
+		if (count++ == 0) {
+			addTitle(tr("Often entered"));
+		}
+
+		QAction *action = addChannel(channel);
+		action->setEnabled(!channel->isInaccessible());
+		QObject::connect(action, &QAction::triggered, this,
+						 [channelID]() { Global::get().sh->joinChannel(Global::get().uiSession, channelID); });
+	}
+
+	count = 0;
+	for (unsigned int channelID : Global::get().db->getFrequentChannels(digest, Database::ChannelUsage::Listened)) {
+		const Channel *channel = Channel::get(channelID);
+		if (!channel || count == MAX_CHANNELS) {
+			continue;
+		}
+		if (count++ == 0) {
+			addTitle(tr("Often listened to"));
+		}
+
+		QAction *action = addChannel(channel);
+		action->setCheckable(true);
+		action->setChecked(Global::get().channelListenerManager->isListening(self->uiSession, channelID));
+		QObject::connect(action, &QAction::triggered, this, [channelID](bool listen) {
+			if (listen) {
+				Global::get().sh->startListeningToChannel(channelID);
+			} else {
+				Global::get().sh->stopListeningToChannel(channelID);
+			}
+		});
+	}
+
+	if (m_frequentChannelsMenu->isEmpty()) {
+		m_frequentChannelsMenu->addAction(tr("The channels you enter or listen to are going to show up here"))
+			->setEnabled(false);
+		return;
+	}
+
+	m_frequentChannelsMenu->addSeparator();
+	QObject::connect(m_frequentChannelsMenu->addAction(tr("Forget Frequent Channels")), &QAction::triggered, this,
+					 [digest]() { Global::get().db->clearChannelUsages(digest); });
+}
+
 void MainWindow::updateChannelStatusBar() {
 	QList< ChannelStatusBar::Entry > entries;
 
 	const auto addEntry = [&entries](ChannelBadge::Type type, const Channel *channel) {
-		QStringList path;
-		for (const Channel *parent = channel->cParent; parent && parent->cParent; parent = parent->cParent) {
-			path.prepend(parent->qsName);
-		}
-		entries.append({ type, channel->iId, channel->qsName, path });
+		entries.append({ type, channel->iId, channel->qsName, getParentNames(channel) });
 	};
 
 	const ClientUser *self = ClientUser::get(Global::get().uiSession);

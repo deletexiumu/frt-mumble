@@ -7,6 +7,7 @@
 
 #include <QtCore/QEvent>
 #include <QtGui/QPainter>
+#include <QtWidgets/QMenu>
 #include <QtWidgets/QStyle>
 #include <QtWidgets/QStyleOptionFocusRect>
 #include <QtWidgets/QToolButton>
@@ -33,14 +34,14 @@ ChannelStatusRow::ChannelStatusRow(ChannelBadge::Type type, const QString &name,
 	setAccessibleDescription(tr("Shows the channel in the channel tree"));
 
 	if (type == ChannelBadge::Listening) {
-		m_stopListening = new QToolButton(this);
-		m_stopListening->setText(QString::fromUtf8("\u2715"));
-		m_stopListening->setAutoRaise(true);
-		m_stopListening->setCursor(Qt::ArrowCursor);
-		m_stopListening->setFocusPolicy(Qt::TabFocus);
-		m_stopListening->setToolTip(tr("Stop listening to this channel"));
-		m_stopListening->setAccessibleName(tr("Stop listening to %1").arg(name));
-		connect(m_stopListening, &QToolButton::clicked, this, &ChannelStatusRow::stopListeningRequested);
+		m_button = new QToolButton(this);
+		m_button->setText(QString::fromUtf8("\u2715"));
+		m_button->setAutoRaise(true);
+		m_button->setCursor(Qt::ArrowCursor);
+		m_button->setFocusPolicy(Qt::TabFocus);
+		m_button->setToolTip(tr("Stop listening to this channel"));
+		m_button->setAccessibleName(tr("Stop listening to %1").arg(name));
+		connect(m_button, &QToolButton::clicked, this, &ChannelStatusRow::stopListeningRequested);
 	}
 }
 
@@ -48,12 +49,33 @@ QSize ChannelStatusRow::sizeHint() const {
 	return QSize(0, fontMetrics().height() + 2 * ROW_PADDING);
 }
 
+int ChannelStatusRow::buttonWidth() const {
+	if (!m_button) {
+		return 0;
+	}
+
+	return m_button->menu() ? m_button->sizeHint().width() : height();
+}
+
+void ChannelStatusRow::setFrequentChannelsMenu(QMenu *menu) {
+	m_button = new QToolButton(this);
+	m_button->setText(tr("Frequent"));
+	m_button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+	m_button->setAutoRaise(true);
+	m_button->setCursor(Qt::ArrowCursor);
+	m_button->setFocusPolicy(Qt::TabFocus);
+	m_button->setMenu(menu);
+	m_button->setPopupMode(QToolButton::InstantPopup);
+	m_button->setToolTip(tr("Enter or listen to a channel you frequently use"));
+	m_button->setAccessibleName(tr("Frequently used channels"));
+}
+
 void ChannelStatusRow::resizeEvent(QResizeEvent *event) {
 	QAbstractButton::resizeEvent(event);
 
-	if (m_stopListening) {
-		const QRect button(width() - height(), 0, height(), height());
-		m_stopListening->setGeometry(QStyle::visualRect(layoutDirection(), rect(), button));
+	if (m_button) {
+		const QRect button(width() - buttonWidth(), 0, buttonWidth(), height());
+		m_button->setGeometry(QStyle::visualRect(layoutDirection(), rect(), button));
 	}
 }
 
@@ -69,7 +91,7 @@ void ChannelStatusRow::paintEvent(QPaintEvent *) {
 	painter.fillRect(rect(), background);
 	painter.fillRect(toVisual(QRect(0, 0, EDGE_WIDTH, height())), ChannelBadge::color(m_type));
 
-	QRect remaining = rect().adjusted(EDGE_WIDTH + MARGIN, 0, m_stopListening ? -height() : -MARGIN, 0);
+	QRect remaining = rect().adjusted(EDGE_WIDTH + MARGIN, 0, -std::max(buttonWidth(), MARGIN), 0);
 
 	const QColor textColor = palette().color(QPalette::WindowText);
 	ChannelBadge::paint(painter, toVisual(remaining), m_type, font(), textColor, layoutDirection());
@@ -131,6 +153,11 @@ void ChannelStatusBar::setEntries(const QList< Entry > &entries) {
 	rebuild();
 }
 
+void ChannelStatusBar::setFrequentChannelsMenu(QMenu *menu) {
+	m_frequentChannelsMenu = menu;
+	rebuild();
+}
+
 void ChannelStatusBar::changeEvent(QEvent *event) {
 	QScrollArea::changeEvent(event);
 
@@ -154,6 +181,9 @@ void ChannelStatusBar::rebuild() {
 		connect(row, &ChannelStatusRow::clicked, this, [this, channelID]() { emit channelClicked(channelID); });
 		connect(row, &ChannelStatusRow::stopListeningRequested, this,
 				[this, channelID]() { emit stopListeningRequested(channelID); });
+		if (entry.type == ChannelBadge::Current && m_frequentChannelsMenu) {
+			row->setFrequentChannelsMenu(m_frequentChannelsMenu);
+		}
 		layout->addWidget(row);
 
 		if (i < MAX_VISIBLE_ROWS) {

@@ -99,6 +99,11 @@ public:
 	QMenu *m_expansionMenu;
 
 	void updateExpansionMenu();
+
+	/// Offers the channels the user frequently enters or listens to
+	QMenu *m_frequentChannelsMenu;
+
+	void updateFrequentChannelsMenu();
 	QIcon qiIcon, qiIconMutePushToMute, qiIconMuteSelf, qiIconMuteServer, qiIconDeafSelf, qiIconDeafServer,
 		qiIconMuteSuppressed;
 	QIcon qiTalkingOn, qiTalkingWhisper, qiTalkingShout, qiTalkingOff;
