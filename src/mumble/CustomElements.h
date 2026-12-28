@@ -22,6 +22,13 @@ public:
 	int getLogScroll();
 	void setLogScroll(int scroll_pos);
 	bool isScrolledToBottom();
+	/// Sets whether the end of the text stays visible when this widget is resized while being scrolled to the bottom.
+	void setKeepScrolledToBottom(bool keep);
+
+protected:
+	bool m_keepScrolledToBottom = false;
+
+	void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE;
 };
 
 class ChatbarTextEdit : public QTextEdit {

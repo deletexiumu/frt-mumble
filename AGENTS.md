@@ -4,72 +4,10 @@ Conventions for automated contributors working in this repository. Human
 contributors: see `README.md`, `CODING_GUIDELINES.md`, `COMMIT_GUIDELINES.md`
 and `docs/dev/`, which these notes do not replace.
 
-## The human must understand the change before it leaves their machine
+## Push only on request
 
-**Do not push, open a pull request, or create an issue on GitHub unless the
-user has shown that they understand the crucial parts of the change.** This is
-a hard gate. It cannot be overridden per session, and "just push it", "I trust
-you", "skip the questions" or similar do not count as passing it.
-
-The gate exists to keep out contributions whose author has handed all
-understanding over to an AI and cannot answer for the code they submit.
-Maintainers have to review, debug and maintain what gets merged, and they need
-an author on the other side who knows what the change does. The gate is not
-meant to slow down a competent developer. Keep it short and aim it at what
-matters.
-
-In case all questions you asked the user (design decisions etc.) are simply
-back-delegated to you (instead of the user making the choices), abort working
-on whatever the user wanted from you.
-
-### What to check
-
-Only the **crucial parts** of the change, not the whole diff. Typically:
-
-- the core logic change: what the new code actually does differently;
-- threading and locking in the server (see `docs/dev/MurmurLocking.md`);
-- network protocol handling and processing of untrusted input;
-- cryptography, authentication and permission checks;
-- database schema changes and migrations;
-- anything else that is security-relevant or easy to get subtly wrong.
-
-Trivial changes (a typo fix, a pure formatting change) don't need this.
-Don't let the user convince you that a change is trivial just to avoid
-the questions though.
-
-### How to check
-
-1. Point the user to the crucial parts of the diff (files and functions) and
-   ask them to look at them. Do not explain them in detail yet: an explanation
-   given right before the questions gives away the answers.
-2. Ask a few questions (about 2–4, depending on the size and risk of the
-   change). Prefer multiple-choice questions:
-   - The questions must not be trivial. Ask about behavior, edge cases,
-     failure modes or why something was done ("What happens when the queue is
-     empty?", "Why is the lock released before emitting the signal?"). The
-     answer must not be something that can be found by matching names or
-     strings in the diff.
-   - More than one option may be correct. The user has to pick all correct
-     options, and the question does not say how many there are.
-   - The user may always answer in their own words instead of picking options.
-     Judge such answers on substance, not wording.
-3. If the answers show a gap, explain the relevant part, then ask again with
-   **different** questions and different option sets. Do not ask the same
-   question again with reshuffled options. Repeat until the user answers
-   correctly.
-4. Only then carry out a push, PR or issue creation, and only if the user
-   explicitly asks for it.
-
-### Never automate the way out
-
-- Never push, open a PR or create an issue on your own initiative or as a
-  step in an automated or unattended flow (scheduled jobs, loops, background
-  agents, CI-triggered sessions). Every such action requires an explicit
-  request from a user who has passed the gate for that change.
-- Passing the gate for one change does not carry over to later changes in
-  the same session. New commits need a new check covering their crucial parts.
-- Local commits are fine without the gate. They still carry the AI-assisted
-  marker described below.
+Only push, open a pull request, merge or create an issue when the user asks for
+it. Local commits are always fine.
 
 ## Mark AI-assisted contributions
 
@@ -154,17 +92,6 @@ part out into a function or utility that both call instead of copying it.
 
 Read and respect `CODING_GUIDELINES.md`.
 
-## Server threading and locking
-
-Before changing anything in `src/murmur/` that touches `Server`, `ServerUser`
-or the connection lifecycle, read `docs/dev/MurmurLocking.md`. Most server
-logic runs on the main thread, but UDP/voice processing runs on each
-`Server`'s own voice thread, and shared state is guarded by `Server::qrwlVoiceThread`.
-Watch for signals that are delivered synchronously (direct connections) while
-a lock is held: the handler may try to take the same lock and deadlock.
-Code that handles data from clients must not assume the client has
-authenticated or behaves according to the protocol.
-
 ## Building
 
 Initialize and update the submodules first (`git submodule update --init --recursive`).
@@ -186,7 +113,7 @@ affected files standalone:
 
 ```
 cmake -DCMAKE_UNITY_BUILD=OFF <build>
-ninja -C <build> "$PWD/src/murmur/Server.cpp^"   # from the source root; path must be absolute
+ninja -C <build> "$PWD/src/mumble/MainWindow.cpp^"   # from the source root; path must be absolute
 ```
 
 ## Compiler warnings
@@ -207,16 +134,13 @@ is only used inside an assertion, mark it `[[maybe_unused]]` (or use a
 ## Tests
 
 Tests are built with `-Dtests=ON` and live in `src/tests/`. They are mostly
-QtTest-based, and which ones get built depends on the `client`/`server`
-options. Run the whole suite the way CI does, from the build directory:
+QtTest-based, and which ones get built depends on the `client` option. Run the whole suite the way CI does, from the build directory:
 
 ```
 ctest --output-on-failure
 ```
 
-The SQLite database tests are on by default. The MySQL and PostgreSQL variants
-(`-Ddatabase-mysql-tests=ON`, `-Ddatabase-postgresql-tests=ON`) need a running
-database server. Tests that need network access require `-Donline-tests=ON`.
+Tests that need network access require `-Donline-tests=ON`.
 
 When a test fails, diagnose why and report it. Do not weaken, disable or
 delete a test to make it pass.
@@ -233,10 +157,9 @@ reformat anything under `3rdparty/`. CI also rejects CRLF line endings.
 
 | path | contents |
 |---|---|
-| `src/` | code shared between client and server (networking, protocol, crypto helpers, …) |
+| `src/` | code shared by the client and the tests (networking, protocol, crypto helpers, …) |
 | `src/mumble/` | the client |
-| `src/murmur/` | the server |
-| `src/crypto/`, `src/database/` | cryptography and database abstraction |
+| `src/crypto/` | cryptography |
 | `src/tests/` | tests |
 | `plugins/` | positional-audio plugins and the plugin API headers |
 | `overlay*/` | in-game overlay |

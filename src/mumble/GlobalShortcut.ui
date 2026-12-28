@@ -58,6 +58,13 @@
             </spacer>
            </item>
            <item>
+            <widget class="QPushButton" name="qpbGrantAccess">
+             <property name="text">
+              <string>Grant Access...</string>
+             </property>
+            </widget>
+           </item>
+           <item>
             <widget class="QPushButton" name="qpbSkipWarning">
              <property name="text">
               <string>Skip</string>

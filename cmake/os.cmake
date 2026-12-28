@@ -38,11 +38,6 @@ if(WIN32)
 		"-D_CRT_SECURE_NO_WARNINGS"
 	)
 else()
-	if(${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD")
-		include_directories("/usr/local/include")
-		link_directories("/usr/local/lib")
-	endif()
-
 	find_package("OpenSSL" QUIET)
 
 	if(NOT OpenSSL_FOUND)

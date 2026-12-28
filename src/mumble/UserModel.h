@@ -6,6 +6,8 @@
 #ifndef MUMBLE_MUMBLE_USERMODEL_H_
 #define MUMBLE_MUMBLE_USERMODEL_H_
 
+#include "ChannelBadge.h"
+
 #include <QtCore/QAbstractItemModel>
 #include <QtCore/QHash>
 #include <QtCore/QObject>
@@ -78,11 +80,13 @@ protected:
 	QIcon qiAuthenticated, qiChannel, qiLinkedChannel, qiActiveChannel;
 	QIcon qiFriend;
 	QIcon qiComment, qiCommentSeen, qiFilter, qiPin;
-	QIcon qiLock_locked, qiLock_unlocked;
+	QIcon qiLock_locked;
 	QIcon qiEar;
 	ModelItem *miRoot;
 	QSet< Channel * > qsLinked;
 	QMap< QString, ClientUser * > qmHashes;
+	/// The channels that the user has explicitly expanded (true) or collapsed (false), by the channel's ID
+	QHash< unsigned int, bool > m_expansionChoices;
 
 	bool bClicked;
 
@@ -103,9 +107,21 @@ protected:
 	/// 	the parent of the provided item is used directly.
 	void removeChannelListener(ModelItem *item, ModelItem *citem = nullptr);
 
+	void updateBadges() const;
+
 public:
+	enum Role {
+		/// The ChannelBadge::Types (as an int) that apply to a channel
+		ChannelBadgesRole = Qt::UserRole
+	};
+
 	UserModel(QObject *parent = 0);
 	~UserModel() Q_DECL_OVERRIDE;
+
+	/// @returns How the local user is related to the given channel
+	ChannelBadge::Types getBadges(const Channel *c) const;
+	/// @returns The number of users and listeners in the given channel and its descendants
+	int getUserCount(const Channel *c) const;
 
 	QModelIndex index(ClientUser *, int column = 0) const;
 	QModelIndex index(Channel *, int column = 0) const;
@@ -191,8 +207,27 @@ public:
 
 	void removeAll();
 
-	void expandAll(Channel *c);
+	/// Expands the given channel and all of its parents
+	///
+	/// @param c The channel to expand
+	/// @param overrideUser Whether to also expand channels that the user has explicitly collapsed
+	void expandAll(Channel *c, bool overrideUser = true);
+	/// Collapses the given channel and its parents as long as they are empty and haven't been explicitly expanded by
+	/// the user
 	void collapseEmpty(Channel *c);
+
+	/// Expands and collapses all channels according to what the user has chosen for them. Channels that the user didn't
+	/// make a choice for are expanded if the settings say so or if they are related to the local user.
+	void applyExpansion();
+	/// Forgets which channels of the current server the user has expanded or collapsed and applies the default
+	void resetExpansion();
+
+	/// Loads which channels of the current server the user has expanded or collapsed in the past
+	void loadExpansionChoices();
+	/// Remembers that the user has expanded or collapsed the given channel
+	void rememberExpansion(const Channel *c, bool expanded);
+	/// Forgets whether the user has expanded or collapsed the given channel
+	void forgetExpansion(const Channel *c);
 
 	QVariant otherRoles(const QModelIndex &idx, int role) const;
 
@@ -211,7 +246,12 @@ public slots:
 	/// Invalidates the model data of the ClientUser triggering this slot.
 	void userStateChanged();
 	void on_channelListenerLocalVolumeAdjustmentChanged(unsigned int channelID, float oldValue, float newValue);
+	/// Expands the local user's channel (including all of its parents) and scrolls to the local user
 	void ensureSelfVisible();
+	/// Scrolls to the given channel, expanding its parents if necessary
+	void showChannel(unsigned int id);
+	/// Scrolls to the local user (or the collapsed channel they are hidden in) without expanding any channel
+	void scrollToSelf();
 	void recheckLinks();
 	void updateOverlay() const;
 	void forceVisualUpdate(Channel *c = nullptr);

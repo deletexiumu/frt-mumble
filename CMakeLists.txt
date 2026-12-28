@@ -40,7 +40,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_OSX_DEPLOYMENT_TARGET 15)
 
 
-include(pkg-utils)
 include(project-utils)
 include(TargetArch)
 include(CheckIPOSupported)
@@ -60,7 +59,6 @@ option(warnings-as-errors "All warnings are treated as errors." ON)
 option(use-timestamps "Allow using compile-time timestamps" ON)
 
 option(client "Build the client (Mumble)" ON)
-option(server "Build the server (Murmur)" ON)
 option(packaging "Build package." OFF)
 option(tests "Build tests." ${packaging})
 option(plugins "Build plugins." ON)
@@ -102,11 +100,9 @@ if(APPLE AND MUMBLE_TARGET_ARCH MATCHES ";")
 	set(MUMBLE_TARGET_ARCH "universal")
 endif()
 
-if(NOT ${CMAKE_SYSTEM_NAME} STREQUAL "OpenBSD" AND NOT APPLE)
-	option(overlay "Build overlay." ${client})
-	if(64_BIT AND NOT MUMBLE_TARGET_ARCH STREQUAL "arm64")
-		option(overlay-xcompile "Build 32 bit overlay library, necessary for the overlay to work with 32 bit processes." ${client})
-	endif()
+option(overlay "Build overlay." ${client})
+if(64_BIT AND NOT APPLE AND NOT MUMBLE_TARGET_ARCH STREQUAL "arm64")
+	option(overlay-xcompile "Build 32 bit overlay library, necessary for the overlay to work with 32 bit processes." ${client})
 endif()
 
 message(STATUS "##################################################")
@@ -142,8 +138,6 @@ if (WIN32)
 	set(MUMBLE_TARGET_OS "windows")
 elseif (APPLE)
 	set(MUMBLE_TARGET_OS "macos")
-elseif (UNIX)
-	set(MUMBLE_TARGET_OS "linux")
 else()
 	message(FATAL_ERROR "Unable to determine target OS")
 endif()
@@ -181,14 +175,8 @@ if(client OR overlay)
 	add_subdirectory(ipcutils)
 endif()
 
-if(overlay)
-        if(WIN32)
-                add_subdirectory(overlay)
-        else()
-                if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "arm|aarch64")
-                        add_subdirectory(overlay_gl)
-                endif()
-        endif()
+if(overlay AND WIN32)
+	add_subdirectory(overlay)
 endif()
 
 if(plugins AND client)
@@ -225,11 +213,9 @@ if (packaging AND WIN32)
 	message(STATUS "Using VC redist >= ${VC_REDIST_VERSION} as dependency")
 endif()
 
-if(client OR server)
+if(client)
 	add_subdirectory(src)
 endif()
-
-add_subdirectory(auxiliary_files)
 
 if(packaging)
 	file(COPY
@@ -253,7 +239,6 @@ if(packaging)
 
 		file(COPY
 			${CMAKE_SOURCE_DIR}/icons/mumble.ico
-			${CMAKE_SOURCE_DIR}/icons/murmur.ico
 			DESTINATION
 				${CMAKE_BINARY_DIR}/installer/icons
 		)

@@ -124,13 +124,18 @@ void OverlayConfig::refreshFpsDemo() {
 }
 
 void OverlayConfig::refreshFpsLive() {
-	if (s.os.bFps) {
+#ifdef Q_OS_MACOS
+	const bool showFps = false;
+#else
+	const bool showFps       = s.os.bFps;
+#endif
+	if (showFps) {
 		qgpiFpsLive->setPixmap(bpFpsDemo.scaled(bpFpsDemo.size() * fViewScale));
 		qgpiFpsLive->setOffset((-bpFpsDemo.qpBasePoint + QPoint(0, bpFpsDemo.iAscent)) * fViewScale);
 	} else {
 		qgpiFpsLive->setPixmap(QPixmap());
 	}
-	qgpiFpsLive->setItemVisible(s.os.bFps);
+	qgpiFpsLive->setItemVisible(showFps);
 }
 
 void OverlayConfig::refreshTimeLive() {
@@ -177,12 +182,23 @@ OverlayConfig::OverlayConfig(Settings &st)
 	// From Qt's documentation (Qt Widgets screenshot example):
 	// "Although this is unlikely to happen, applications should check for null
 	// pointers since there might be situations in which no screen is connected."
-	if (screen) {
+#ifdef Q_OS_MACOS
+	// Taking a screenshot would make macOS ask for the permission to record the screen
+	const bool canGrabScreen = false;
+#else
+	const bool canGrabScreen = true;
+#endif
+
+	if (screen && canGrabScreen) {
 		qpScreen = screen->grabWindow(0);
+		// The preview scene is laid out in device pixels
+		qpScreen.setDevicePixelRatio(1.0);
 	}
 
 	if (qpScreen.size().isEmpty()) {
-		qWarning() << __FUNCTION__ << "failed to grab screenshot, falling back.";
+		if (canGrabScreen) {
+			qWarning() << __FUNCTION__ << "failed to grab screenshot, falling back.";
+		}
 
 		if (screen) {
 			const QRect desktopSize = screen->geometry();
@@ -200,6 +216,11 @@ OverlayConfig::OverlayConfig(Settings &st)
 	// actions they perform are the same. The distinction is only there to inform
 	// users as to what's actually going on.
 	connect(qpbUpgrade, SIGNAL(clicked()), this, SLOT(on_qpbInstall_clicked()));
+
+#ifdef Q_OS_MACOS
+	// The frame rate of the game is unknown, as the overlay is not drawn by the game
+	qcbShowFps->hide();
+#endif
 }
 
 void OverlayConfig::updateOverlayExclusionModeState() {

@@ -70,12 +70,7 @@ public:
 	/// 	If this ACL neither grants nor denies any permissions, an empty String is returned.
 	explicit operator QString() const;
 
-#ifdef MURMUR
-	static bool hasPermission(ServerUser *p, Channel *c, QFlags< Perm > perm, ACLCache *cache);
-	static QFlags< Perm > effectivePermissions(ServerUser *p, Channel *c, ACLCache *cache);
-#else
 	static QString whatsThis(Perm p);
-#endif
 	static QString permName(QFlags< Perm > p);
 	static QString permName(Perm p);
 };

@@ -6,6 +6,7 @@
 #ifndef MUMBLE_MUMBLE_AUDIOCONFIGDIALOG_H_
 #define MUMBLE_MUMBLE_AUDIOCONFIGDIALOG_H_
 
+#include "AudioInput.h"
 #include "ConfigDialog.h"
 
 #include "ui_AudioInput.h"
@@ -20,6 +21,7 @@ private:
 
 protected:
 	QTimer *qtTick;
+	::AudioInput::LevelMonitor m_levelMonitor;
 	void hideEvent(QHideEvent *event) Q_DECL_OVERRIDE;
 	void showEvent(QShowEvent *event) Q_DECL_OVERRIDE;
 	void updateEchoEnableState();

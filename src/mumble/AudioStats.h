@@ -49,6 +49,7 @@ protected slots:
 	void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
 };
 
+#	include "AudioInput.h"
 #	include "ui_AudioStats.h"
 
 class AudioStats : public QDialog, public Ui::AudioStats {
@@ -57,6 +58,7 @@ private:
 	Q_DISABLE_COPY(AudioStats)
 protected:
 	QTimer *qtTick;
+	AudioInput::LevelMonitor m_levelMonitor;
 	bool bTalking;
 
 public:

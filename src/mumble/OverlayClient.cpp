@@ -99,16 +99,8 @@ bool OverlayClient::eventFilter(QObject *o, QEvent *e) {
 
 void OverlayClient::updateFPS() {
 	if (Global::get().s.os.bFps) {
-		const BasepointPixmap &pm =
-			OverlayTextLine(QString(QLatin1String("%1")).arg(static_cast< int >(framesPerSecond + 0.5f)),
-							Global::get().s.os.qfFps)
-				.createPixmap(Global::get().s.os.qcFps);
-		qgpiFPS->setVisible(true);
-		qgpiFPS->setPixmap(pm);
-		// offset to use basepoint
-		// TODO: settings are providing a top left anchor, so shift down by ascent
-		qgpiFPS->setOffset(-pm.qpBasePoint + QPoint(0, pm.iAscent));
-		qgpiFPS->updateRender();
+		qgpiFPS->showText(QString::number(static_cast< int >(framesPerSecond + 0.5f)), Global::get().s.os.qfFps,
+						  Global::get().s.os.qcFps);
 	} else {
 		qgpiFPS->setVisible(false);
 	}
@@ -116,21 +108,14 @@ void OverlayClient::updateFPS() {
 
 void OverlayClient::updateTime() {
 	if (Global::get().s.os.bTime) {
-		const BasepointPixmap &pm =
-			OverlayTextLine(QString(QLatin1String("%1")).arg(QTime::currentTime().toString()), Global::get().s.os.qfFps)
-				.createPixmap(Global::get().s.os.qcFps);
-		qgpiTime->setVisible(true);
-		qgpiTime->setPixmap(pm);
-		qgpiTime->setOffset(-pm.qpBasePoint + QPoint(0, pm.iAscent));
-		qgpiTime->updateRender();
+		qgpiTime->showText(QTime::currentTime().toString(), Global::get().s.os.qfFps, Global::get().s.os.qcFps);
 	} else {
 		qgpiTime->setVisible(false);
 	}
 }
 
-#if !defined(Q_OS_MACOS) || (defined(Q_OS_MACOS) && defined(USE_MAC_UNIVERSAL))
 void OverlayClient::updateMouse() {
-#	if defined(Q_OS_WIN)
+#if defined(Q_OS_WIN)
 	QPixmap pm;
 
 	HICON c = ::GetCursor();
@@ -177,12 +162,11 @@ void OverlayClient::updateMouse() {
 	}
 
 	qgpiCursor->setPixmap(pm);
-#	else
-#	endif
+#else
+#endif
 
 	qgpiCursor->setPos(iMouseX - iOffsetX, iMouseY - iOffsetY);
 }
-#endif
 
 // Qt gets very very unhappy if we embed or unmbed the widget that an event is called from.
 // This means that if any modal dialog is open, we'll be in a event loop of an object

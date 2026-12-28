@@ -58,9 +58,6 @@
 #	include <wincrypt.h>
 #	include <winsock2.h>
 #else
-#	if defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
-#		include <netinet/in.h>
-#	endif
 #	include <netinet/ip.h>
 #	include <sys/socket.h>
 #endif

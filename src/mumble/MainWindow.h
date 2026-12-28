@@ -7,6 +7,7 @@
 #define MUMBLE_MUMBLE_MAINWINDOW_H_
 
 #include <QtCore/QPointer>
+#include <QtCore/QTimer>
 #include <QtCore/QtGlobal>
 #include <QtNetwork/QAbstractSocket>
 #include <QtWidgets/QMainWindow>
@@ -47,6 +48,8 @@ namespace Search {
 class SearchDialog;
 }
 
+class AnnouncementPane;
+class ChannelStatusBar;
 class MenuLabel;
 class ListenerVolumeSlider;
 class UserLocalVolumeSlider;
@@ -78,10 +81,29 @@ private:
 	Q_DISABLE_COPY(MainWindow)
 public:
 	UserModel *pmModel;
+	ChannelStatusBar *m_channelStatusBar;
+	/// Used to combine multiple changes into a single update of the channel status bar
+	QTimer m_channelStatusTimer;
+	AnnouncementPane *m_announcementPane;
+	/// The hash of the currently displayed announcement
+	QByteArray m_announcementHash;
+	/// Contains all messages
+	LogDocument *m_fullLog;
+	/// Contains only the messages that are of interest to the local user
+	LogDocument *m_relevantLog;
 	QMenu *qmUser;
 	QMenu *qmChannel;
 	QMenu *qmListener;
 	QMenu *qmDeveloper;
+	/// Contains the settings about which channels to expand by default
+	QMenu *m_expansionMenu;
+
+	void updateExpansionMenu();
+
+	/// Offers the user's favorite channels as well as the ones they frequently enter or listen to
+	QMenu *m_frequentChannelsMenu;
+
+	void updateFrequentChannelsMenu();
 	QIcon qiIcon, qiIconMutePushToMute, qiIconMuteSelf, qiIconMuteServer, qiIconDeafSelf, qiIconDeafServer,
 		qiIconMuteSuppressed;
 	QIcon qiTalkingOn, qiTalkingWhisper, qiTalkingShout, qiTalkingOff;
@@ -147,6 +169,14 @@ public:
 	void setOnTop(bool top);
 	void setShowDockTitleBars(bool doShow);
 	void updateAudioToolTips();
+	void updateChannelStatusBar();
+	/// Logs the server's announcement and displays it permanently, collapsed if the user has already collapsed this
+	/// very announcement before
+	void setAnnouncement(const QString &html);
+	/// @returns The key under which the database keeps track of the current server's announcements
+	static QString announcementKey();
+	/// Displays the given log in the log view, scrolled to the most recent message
+	void showLog(LogDocument *log);
 	void updateUserModel();
 	void focusNextMainWidget();
 	QPair< QByteArray, QImage > openImageFile();
@@ -284,6 +314,7 @@ public slots:
 	void on_qaChannelUnlink_triggered();
 	void on_qaChannelUnlinkAll_triggered();
 	void on_qaChannelSendMessage_triggered();
+	void on_qaChannelFavorite_triggered();
 	void on_qaChannelHide_triggered();
 	void on_qaChannelPin_triggered();
 	void on_qaChannelCopyURL_triggered();

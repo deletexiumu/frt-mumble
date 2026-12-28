@@ -23,9 +23,18 @@ private:
 	Q_OBJECT
 	Q_DISABLE_COPY(PortAudioSystem)
 protected:
-	bool bOk;
+	/// Whether the library was loaded and all of its functions were resolved
+	bool m_loaded = false;
+	/// Whether the library was initialized successfully
+	bool bOk                       = false;
+	bool m_initializationAttempted = false;
+	QMutex m_initializationMutex;
 	QMutex qmWait;
 	QLibrary qlPortAudio;
+
+	/// Initializes the library when called for the first time, as that takes a noticeable amount of time
+	/// @returns Whether the library is initialized
+	bool initialize();
 
 	static int streamCallback(const void *input, void *output, unsigned long frames, const PaStreamCallbackTimeInfo *,
 							  PaStreamCallbackFlags statusFlags, void *isInput);

@@ -20,6 +20,7 @@
 #include "ServerHandler.h"
 #include "Usage.h"
 #include "User.h"
+#include "UserView.h"
 #include "VolumeAdjustment.h"
 #include "Global.h"
 
@@ -260,7 +261,6 @@ UserModel::UserModel(QObject *p) : QAbstractItemModel(p) {
 	qiFilter          = QIcon(QLatin1String("skin:filter.svg"));
 	qiPin             = QIcon(QLatin1String("skin:pin.svg"));
 	qiLock_locked     = QIcon(QLatin1String("skin:lock_locked.svg"));
-	qiLock_unlocked   = QIcon(QLatin1String("skin:lock_unlocked.svg"));
 	qiEar             = QIcon(QLatin1String("skin:ear.svg"));
 
 	ModelItem::bUsersTop = Global::get().s.bUserTop;
@@ -566,13 +566,8 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 						break;
 				}
 
-				// Show a lock icon for enter restricted channels
-				if (c->hasEnterRestrictions.load()) {
-					if (c->localUserCanEnter.load()) {
-						l << qiLock_unlocked;
-					} else {
-						l << qiLock_locked;
-					}
+				if (c->isInaccessible()) {
+					l << qiLock_locked;
 				}
 				return l;
 			case Qt::FontRole:
@@ -596,6 +591,8 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 					return qc;
 				}
 				break;
+			case ChannelBadgesRole:
+				return static_cast< int >(getBadges(c));
 			case Qt::AccessibleTextRole:
 				return Accessibility::channelToText(c);
 			case Qt::AccessibleDescriptionRole:
@@ -605,6 +602,50 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 		}
 	}
 	return QVariant();
+}
+
+ChannelBadge::Types UserModel::getBadges(const Channel *c) const {
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (!self) {
+		return ChannelBadge::None;
+	}
+
+	const auto isInside = [c](const Channel *descendant) {
+		while (descendant && descendant != c) {
+			descendant = descendant->cParent;
+		}
+		return descendant != nullptr;
+	};
+
+	ChannelBadge::Types badges = ChannelBadge::None;
+
+	if (self->cChannel == c) {
+		badges |= ChannelBadge::Current;
+	} else if (isInside(self->cChannel)) {
+		badges |= ChannelBadge::ContainsCurrent;
+	}
+
+	for (unsigned int channelID : Global::get().channelListenerManager->getListenedChannelsForUser(self->uiSession)) {
+		const Channel *listened = Channel::get(channelID);
+		if (listened == c) {
+			badges |= ChannelBadge::Listening;
+		} else if (isInside(listened)) {
+			badges |= ChannelBadge::ContainsListening;
+		}
+	}
+
+	return badges;
+}
+
+int UserModel::getUserCount(const Channel *c) const {
+	const ModelItem *item = ModelItem::c_qhChannels.value(c);
+
+	return item ? item->iUsers : 0;
+}
+
+void UserModel::updateBadges() const {
+	// Badges also depend on channels other than the one they are displayed for
+	Global::get().mw->qtvUsers->viewport()->update();
 }
 
 Qt::ItemFlags UserModel::flags(const QModelIndex &idx) const {
@@ -806,16 +847,13 @@ QVariant UserModel::otherRoles(const QModelIndex &idx, int role) const {
 												   "valign=\"middle\">%13</td></tr>"
 												   "<tr><td><img src=\"skin:lock_locked.svg\" height=64 /></td><td "
 												   "valign=\"middle\">%14</td></tr>"
-												   "<tr><td><img src=\"skin:lock_unlocked.svg\" height=64 /></td><td "
-												   "valign=\"middle\">%15</td></tr>"
 												   "</table>")
 							.arg(tr("This shows the flags the channel has, if any:"),
 								 tr("Channel has a new comment set (click to show)"),
 								 tr("Channel has a comment set, which you've already seen. (click to show)"),
 								 tr("Channel will be hidden when filtering is enabled"),
 								 tr("Channel will be pinned when filtering is enabled"),
-								 tr("Channel has access restrictions so that you can't enter it"),
-								 tr("Channel has access restrictions but you can enter nonetheless"));
+								 tr("Channel has access restrictions so that you can't enter it"));
 			}
 			break;
 	}
@@ -896,7 +934,7 @@ ModelItem *UserModel::moveItem(ModelItem *oldparent, ModelItem *newparent, Model
 	// Check whether the moved item is currently selected and if so, store it as a persistent
 	// model index in active. Also clear the selection as we're going to mess with the active
 	// item.
-	QTreeView *v             = Global::get().mw->qtvUsers;
+	UserView *v              = Global::get().mw->qtvUsers;
 	QItemSelectionModel *sel = v->selectionModel();
 	QPersistentModelIndex active;
 	QModelIndex oindex = createIndex(oldrow, 0, oldItem);
@@ -977,13 +1015,13 @@ ModelItem *UserModel::moveItem(ModelItem *oldparent, ModelItem *newparent, Model
 	if (expanded) {
 		// If the old item (or rather the parent it has been living in) has been expanded,
 		// restore that state for the new item.
-		v->expand(index(newItem));
+		v->setExpandedAutomatically(index(newItem), true);
 	}
 
 	return newItem;
 }
 
-void UserModel::expandAll(Channel *c) {
+void UserModel::expandAll(Channel *c, bool overrideUser) {
 	QStack< Channel * > chans;
 
 	while (c) {
@@ -992,22 +1030,103 @@ void UserModel::expandAll(Channel *c) {
 	}
 	while (!chans.isEmpty()) {
 		c = chans.pop();
-		Global::get().mw->qtvUsers->setExpanded(index(c), true);
+		if (overrideUser || m_expansionChoices.value(c->iId, true)) {
+			Global::get().mw->qtvUsers->setExpandedAutomatically(index(c), true);
+		}
 	}
 }
 
 void UserModel::collapseEmpty(Channel *c) {
 	while (c) {
 		ModelItem *mi = ModelItem::c_qhChannels.value(c);
-		if (mi->iUsers == 0)
-			Global::get().mw->qtvUsers->setExpanded(index(c), false);
-		else
+		if (mi->iUsers != 0)
 			break;
+		if (!m_expansionChoices.value(c->iId, false))
+			Global::get().mw->qtvUsers->setExpandedAutomatically(index(c), false);
 		c = c->cParent;
 	}
 }
 
+void UserModel::applyExpansion() {
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (!self) {
+		return;
+	}
+
+	QList< const Channel * > ownChannels = { self->cChannel };
+	if (Global::get().s.bExpandListenedChannels) {
+		for (unsigned int channelID :
+			 Global::get().channelListenerManager->getListenedChannelsForUser(self->uiSession)) {
+			ownChannels << Channel::get(channelID);
+		}
+	}
+
+	QSet< const Channel * > related;
+	for (const Channel *c : ownChannels) {
+		while (c) {
+			related.insert(c);
+			c = c->cParent;
+		}
+	}
+
+	const Settings::ChannelExpand mode = Global::get().s.ceExpand;
+	for (auto it = ModelItem::c_qhChannels.cbegin(); it != ModelItem::c_qhChannels.cend(); ++it) {
+		const Channel *c = it.key();
+		ModelItem *item  = it.value();
+
+		const bool expandByDefault = !c->cParent || related.contains(c) || mode == Settings::AllChannels
+									 || (mode == Settings::ChannelsWithUsers && item->iUsers > 0);
+
+		Global::get().mw->qtvUsers->setExpandedAutomatically(index(item),
+															 m_expansionChoices.value(c->iId, expandByDefault));
+	}
+}
+
+void UserModel::resetExpansion() {
+	if (!Global::get().uiSession) {
+		return;
+	}
+
+	m_expansionChoices.clear();
+	Global::get().db->clearChannelExpansions(Global::get().sh->qbaDigest);
+
+	applyExpansion();
+	scrollToSelf();
+}
+
+void UserModel::loadExpansionChoices() {
+	m_expansionChoices = Global::get().db->getChannelExpansions(Global::get().sh->qbaDigest);
+}
+
+void UserModel::rememberExpansion(const Channel *c, bool expanded) {
+	m_expansionChoices.insert(c->iId, expanded);
+	Global::get().db->setChannelExpansion(Global::get().sh->qbaDigest, c->iId, expanded);
+}
+
+void UserModel::forgetExpansion(const Channel *c) {
+	if (m_expansionChoices.remove(c->iId)) {
+		Global::get().db->clearChannelExpansion(Global::get().sh->qbaDigest, c->iId);
+	}
+}
+
 void UserModel::ensureSelfVisible() {
+	if (!Global::get().uiSession)
+		return;
+
+	expandAll(ClientUser::get(Global::get().uiSession)->cChannel);
+	scrollToSelf();
+}
+
+void UserModel::showChannel(unsigned int id) {
+	Channel *c = Channel::get(id);
+	if (!c)
+		return;
+
+	expandAll(c);
+	Global::get().mw->qtvUsers->scrollTo(index(c), QAbstractItemView::PositionAtCenter);
+}
+
+void UserModel::scrollToSelf() {
 	if (!Global::get().uiSession)
 		return;
 
@@ -1133,11 +1252,6 @@ void UserModel::moveUser(ClientUser *p, Channel *np) {
 
 	item = moveItem(opi, pi, item);
 
-	if (p->uiSession == Global::get().uiSession) {
-		ensureSelfVisible();
-		recheckLinks();
-	}
-
 	while (opi) {
 		opi->iUsers--;
 		opi = opi->parent;
@@ -1147,8 +1261,15 @@ void UserModel::moveUser(ClientUser *p, Channel *np) {
 		pi = pi->parent;
 	}
 
+	if (p->uiSession == Global::get().uiSession) {
+		applyExpansion();
+		ensureSelfVisible();
+		recheckLinks();
+		updateBadges();
+	}
+
 	if (Global::get().s.ceExpand == Settings::ChannelsWithUsers) {
-		expandAll(np);
+		expandAll(np, false);
 		collapseEmpty(oc);
 	}
 
@@ -1376,8 +1497,8 @@ Channel *UserModel::addChannel(unsigned int id, Channel *p, const QString &name)
 	citem->qlChildren.insert(row, item);
 	endInsertRows();
 
-	if (Global::get().s.ceExpand == Settings::AllChannels)
-		Global::get().mw->qtvUsers->setExpanded(index(item), true);
+	if (m_expansionChoices.value(c->iId, Global::get().s.ceExpand == Settings::AllChannels))
+		Global::get().mw->qtvUsers->setExpandedAutomatically(index(item), true);
 
 
 	emit channelAdded(c->iId);
@@ -1402,7 +1523,12 @@ void UserModel::addChannelListener(ClientUser *p, Channel *c) {
 		citem = citem->parent;
 	}
 
+	if (p->uiSession == Global::get().uiSession) {
+		applyExpansion();
+	}
+
 	updateOverlay();
+	updateBadges();
 }
 
 void UserModel::removeChannelListener(const ClientUser *p, const Channel *c) {
@@ -1460,6 +1586,7 @@ void UserModel::setSelectedChannelListener(unsigned int userSession, unsigned in
 
 	QTreeView *v = Global::get().mw->qtvUsers;
 	if (v) {
+		expandAll(Channel::get(channelID));
 		v->setCurrentIndex(idx);
 	}
 }
@@ -1501,10 +1628,15 @@ void UserModel::removeChannelListener(ModelItem *item, ModelItem *citem) {
 		citem = citem->parent;
 	}
 
+	if (p->uiSession == Global::get().uiSession) {
+		applyExpansion();
+	}
+
 	if (Global::get().s.ceExpand == Settings::ChannelsWithUsers)
 		collapseEmpty(c);
 
 	updateOverlay();
+	updateBadges();
 
 	delete item;
 }
@@ -1569,7 +1701,7 @@ void UserModel::moveChannel(Channel *c, Channel *p) {
 		pi = pi->parent;
 	}
 
-	ensureSelfVisible();
+	scrollToSelf();
 
 	if (Global::get().s.ceExpand == Settings::ChannelsWithUsers) {
 		collapseEmpty(oc);
@@ -1659,6 +1791,7 @@ void UserModel::setSelectedUser(unsigned int session) {
 
 	QTreeView *v = Global::get().mw->qtvUsers;
 	if (v) {
+		expandAll(ClientUser::get(session)->cChannel);
 		v->setCurrentIndex(idx);
 	}
 }
@@ -1703,6 +1836,7 @@ void UserModel::setSelectedChannel(unsigned int id) {
 
 	QTreeView *v = Global::get().mw->qtvUsers;
 	if (v) {
+		expandAll(Channel::get(id)->cParent);
 		v->setCurrentIndex(idx);
 	}
 }
