@@ -423,7 +423,7 @@ struct Settings {
 	QByteArray qbaMinimalViewState       = {};
 	bool preventWindowStates             = false;
 	WindowLayout wlWindowLayout          = LayoutClassic;
-	ChannelExpand ceExpand               = ChannelsWithUsers;
+	ChannelExpand ceExpand               = NoChannels;
 	ChannelDrag ceChannelDrag            = Ask;
 	ChannelDrag ceUserDrag               = Move;
 	bool bMinimalView                    = false;
