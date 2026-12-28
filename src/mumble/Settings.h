@@ -273,6 +273,8 @@ struct Settings {
 	NoiseCancel noiseCancelMode     = NoiseCancelSpeex;
 	int iSpeexNoiseCancelStrength   = -30;
 	quint64 uiAudioInputChannelMask = 0xffffffffffffffffULL;
+	/// The maximum attenuation of RNNoise in dB, or 0 for no limit
+	int iRNNoiseAttenuationLimit = 30;
 
 	// Idle auto actions
 	unsigned int iIdleTime           = 5 * 60;
