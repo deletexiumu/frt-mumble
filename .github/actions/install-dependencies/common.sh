@@ -142,51 +142,23 @@ make_build_env_available() {
 	fi
 }
 
-configure_database_tables() {
-	if [[ -x "$( which sudo )" ]]; then
-		sudo_cmd="sudo"
-	else
-		sudo_cmd=""
+# Downloads a file with aria2c. Own (self-hosted) machines keep a copy in the runner's tool
+# cache and reuse it in later runs.
+download() {
+	local url="$1"
+	local out="$2"
+
+	if [[ "$RUNNER_ENVIRONMENT" != "self-hosted" || -z "$RUNNER_TOOL_CACHE" ]]; then
+		aria2c "$url" --out "$out"
+		return
 	fi
 
-	while [[ "$#" -gt 0 ]]; do
-		case "$1" in
-			"mysql")
-				local sql_statements='CREATE DATABASE `mumble_test-db`;'
-				sql_statements+="CREATE USER 'mumble_test-user'@'localhost' IDENTIFIED BY 'MumbleTestPassword';"
-				sql_statements+="GRANT ALL PRIVILEGES ON \`mumble_test-db\`.* TO 'mumble_test-user'@'localhost';"
-
-				if $sudo_cmd mysql --user=root -e "SELECT 1" 2> /dev/null; then
-					# Passwordless
-					mysql_cmd=( $sudo_cmd mysql --user=root )
-				else
-					mysql_cmd=( $sudo_cmd mysql --user=root --password="root" )
-				fi
-
-				echo "$sql_statements" | "${mysql_cmd[@]}"
-				;;
-
-			"postgresql")
-				local sql_statements='CREATE DATABASE "mumble_test-db";'
-				sql_statements+="CREATE USER \"mumble_test-user\" ENCRYPTED PASSWORD 'MumbleTestPassword';"
-				sql_statements+='ALTER DATABASE "mumble_test-db" OWNER TO "mumble_test-user";'
-
-				if [[ -n "$sudo_cmd" ]] && id -u postgres > /dev/null 1>&1; then
-					# User postgres exists and we can use sudo to execute commands as that user
-					psql_cmd=( "$sudo_cmd" -u postgres psql )
-				else
-					psql_cmd=( psql -d postgres )
-				fi
-
-				echo "$sql_statements" | "${psql_cmd[@]}"
-				;;
-
-			*)
-				echo "Unsupported database '$1'" 1>&2
-				exit 1
-				;;
-		esac
-
-		shift
-	done
+	local cache_dir="$RUNNER_TOOL_CACHE/downloads"
+	local cached="$cache_dir/$( basename "$url" )"
+	if [[ ! -f "$cached" ]]; then
+		mkdir -p "$cache_dir"
+		aria2c "$url" --dir "$cache_dir" --out "$( basename "$url" ).part"
+		mv "$cached.part" "$cached"
+	fi
+	cp "$cached" "$out"
 }
