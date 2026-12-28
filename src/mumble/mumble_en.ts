@@ -3035,6 +3035,18 @@ Are you sure you wish to replace your certificate?
         <source>Stop listening to %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Frequent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter or listen to a channel you frequently use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frequently used channels</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ChatbarTextEdit</name>
@@ -5231,6 +5243,22 @@ The setting only applies for new messages, the already shown ones will retain th
         <source>CTRL + Scroll to change selected user&apos;s volume</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Only yours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expand channels while you are listening to them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expand channels you are listening to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This sets which channels to automatically expand. &lt;i&gt;Only yours&lt;/i&gt; will expand the channel you are in and, if enabled, the ones you are listening to. &lt;i&gt;Only with users&lt;/i&gt; will additionally expand and collapse channels as users join and leave them, while &lt;i&gt;All&lt;/i&gt; will expand all channels.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -7275,6 +7303,54 @@ the channel&apos;s context menu.</source>
     </message>
     <message>
         <source>%1 left %2 and disconnected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Channels &amp;Expanded by Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only &amp;Yours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;With Users</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expand Channels You Are &amp;Listening To</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Often entered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Often listened to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Forget Frequent Channels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your favorite channels and the ones you use often are going to show up here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Favorite Channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Offer this channel at the top of the menu with the frequently used channels</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -3076,6 +3076,18 @@ Are you sure you wish to replace your certificate?
         <source>Stop listening to %1</source>
         <translation>停止监听 %1</translation>
     </message>
+    <message>
+        <source>Frequent</source>
+        <translation>常用</translation>
+    </message>
+    <message>
+        <source>Enter or listen to a channel you frequently use</source>
+        <translation>进入或监听收藏和常用的频道</translation>
+    </message>
+    <message>
+        <source>Frequently used channels</source>
+        <translation>常用频道</translation>
+    </message>
 </context>
 <context>
     <name>ChatbarTextEdit</name>
@@ -5293,6 +5305,22 @@ The setting only applies for new messages, the already shown ones will retain th
         <source>CTRL + Scroll to change selected user&apos;s volume</source>
         <translation>CTRL + 滚轮更改已选用户音量</translation>
     </message>
+    <message>
+        <source>Only yours</source>
+        <translation>仅自己的频道</translation>
+    </message>
+    <message>
+        <source>Expand channels while you are listening to them</source>
+        <translation>监听频道时将其展开</translation>
+    </message>
+    <message>
+        <source>Expand channels you are listening to</source>
+        <translation>展开正在监听的频道</translation>
+    </message>
+    <message>
+        <source>This sets which channels to automatically expand. &lt;i&gt;Only yours&lt;/i&gt; will expand the channel you are in and, if enabled, the ones you are listening to. &lt;i&gt;Only with users&lt;/i&gt; will additionally expand and collapse channels as users join and leave them, while &lt;i&gt;All&lt;/i&gt; will expand all channels.</source>
+        <translation>设置自动展开哪些频道。&lt;i&gt;仅自己的频道&lt;/i&gt;会展开您所在的频道，并在启用相应选项时展开您正在监听的频道。&lt;i&gt;仅有用户时&lt;/i&gt;还会随着用户的进出展开和折叠频道，&lt;i&gt;全部&lt;/i&gt;则会展开所有频道。</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
@@ -7343,6 +7371,54 @@ the channel&apos;s context menu.</source>
     <message>
         <source>%1 left %2 and disconnected.</source>
         <translation>%1 离开 %2 并断开连接。</translation>
+    </message>
+    <message>
+        <source>Channels &amp;Expanded by Default</source>
+        <translation>默认展开的频道(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Only &amp;Yours</source>
+        <translation>仅自己的频道(&amp;Y)</translation>
+    </message>
+    <message>
+        <source>&amp;With Users</source>
+        <translation>有人的频道(&amp;W)</translation>
+    </message>
+    <message>
+        <source>&amp;All</source>
+        <translation>全部频道(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Expand Channels You Are &amp;Listening To</source>
+        <translation>展开正在监听的频道(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>收藏</translation>
+    </message>
+    <message>
+        <source>Often entered</source>
+        <translation>常进入</translation>
+    </message>
+    <message>
+        <source>Often listened to</source>
+        <translation>常监听</translation>
+    </message>
+    <message>
+        <source>Forget Frequent Channels</source>
+        <translation>清除常用记录</translation>
+    </message>
+    <message>
+        <source>Your favorite channels and the ones you use often are going to show up here</source>
+        <translation>收藏的频道和常用的频道会显示在这里</translation>
+    </message>
+    <message>
+        <source>&amp;Favorite Channel</source>
+        <translation>收藏频道(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Offer this channel at the top of the menu with the frequently used channels</source>
+        <translation>将此频道固定在“常用”菜单的最上方</translation>
     </message>
 </context>
 <context>
