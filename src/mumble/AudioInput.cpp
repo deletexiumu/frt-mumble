@@ -981,7 +981,7 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 			rnnoise_process_frame(denoiseState, denoiseFrames, denoiseFrames);
 
 			// Mixing the unprocessed signal back in at this level caps the attenuation at the configured limit
-			const int attenuationLimit = Global::get().s.iRNNoiseAttenuationLimit;
+			const int attenuationLimit = Global::get().s.iNoiseAttenuationLimit;
 			const float dryGain =
 				attenuationLimit > 0 ? std::pow(10.0f, -static_cast< float >(attenuationLimit) / 20.0f) : 0.0f;
 

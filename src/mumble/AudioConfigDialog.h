@@ -27,7 +27,7 @@ protected:
 	void updateEchoEnableState();
 
 	void showSpeexNoiseSuppressionSlider(bool show);
-	void updateRNNoiseAttenuationLimitVisibility();
+	void updateNoiseAttenuationLimitVisibility();
 
 public:
 	/// The unique name of this ConfigWidget
@@ -64,7 +64,7 @@ public slots:
 	void on_qsTransmitMin_valueChanged();
 	void on_qsTransmitMax_valueChanged();
 	void on_qsSpeexNoiseSupStrength_valueChanged(int v);
-	void on_qsRNNoiseAttenuationLimit_valueChanged(int v);
+	void on_qsNoiseAttenuationLimit_valueChanged(int v);
 	void on_qcbTransmit_currentIndexChanged(int v);
 	void on_qcbSystem_currentIndexChanged(int);
 	void on_Tick_timeout();
