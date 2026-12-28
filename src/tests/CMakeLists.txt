@@ -28,6 +28,9 @@ if(client)
 	add_subdirectory("TestXMLTools")
 	add_subdirectory("TestSettingsJSONSerialization")
 	add_subdirectory("OverlayTest")
+	if(live-translate)
+		add_subdirectory("TestLiveTranslate")
+	endif()
 endif()
 
 # Shared tests

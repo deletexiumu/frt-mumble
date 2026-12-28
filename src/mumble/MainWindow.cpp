@@ -92,6 +92,10 @@
 #include "widgets/ResponsiveImageDialog.h"
 #include "widgets/SemanticSlider.h"
 
+#ifdef USE_LIVE_TRANSLATE
+#	include "livetranslate/Service.h"
+#endif
+
 #ifdef Q_OS_WIN
 #	include <dbt.h>
 #endif
@@ -643,6 +647,19 @@ void MainWindow::setupGui() {
 
 	connect(qtvUsers->selectionModel(), SIGNAL(currentChanged(const QModelIndex &, const QModelIndex &)),
 			SLOT(qtvUserCurrentChanged(const QModelIndex &, const QModelIndex &)));
+
+#ifdef USE_LIVE_TRANSLATE
+	// Changing the UI file would reset the layout of existing users
+	QAction *qaLiveTranslation =
+		new QAction(QIcon(QLatin1String("skin:actions/live-translation.svg")), tr("Live &Translation..."), this);
+	qaLiveTranslation->setWhatsThis(
+		tr("This opens a web page which shows a live translation of what the others are saying."));
+	connect(qaLiveTranslation, &QAction::triggered, this, &MainWindow::openLiveTranslation);
+	for (QWidget *widget : std::initializer_list< QWidget * >{ qtIconToolbar, qmSelf }) {
+		const QList< QAction * > actions = widget->actions();
+		widget->insertAction(actions.value(actions.indexOf(qaRecording) + 1), qaLiveTranslation);
+	}
+#endif
 
 	// QtCreator and uic.exe do not allow adding arbitrary widgets
 	// such as a MUComboBox to a QToolbar, even though they are supported.
@@ -3142,6 +3159,17 @@ void MainWindow::setAudioDeaf(bool deaf) {
 void MainWindow::on_qaRecording_triggered() {
 	recording();
 }
+
+#ifdef USE_LIVE_TRANSLATE
+void MainWindow::openLiveTranslation() {
+	const QUrl url = Global::get().liveTranslate->open();
+	if (url.isEmpty()) {
+		Global::get().l->log(Log::Warning, tr("Unable to start the web server for the live translation."));
+		return;
+	}
+	QDesktopServices::openUrl(url);
+}
+#endif
 
 void MainWindow::on_qaAudioTTS_triggered() {
 	enableAudioTTS(qaAudioTTS->isChecked());

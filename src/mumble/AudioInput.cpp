@@ -16,6 +16,9 @@
 #include "User.h"
 #include "Utils.h"
 #include "VoiceRecorder.h"
+#ifdef USE_LIVE_TRANSLATE
+#	include "livetranslate/Service.h"
+#endif
 #include "Global.h"
 
 #include <opus.h>
@@ -921,8 +924,9 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 	ClientUser *p    = ClientUser::get(Global::get().uiSession);
 	const bool muted = Global::get().s.bMute
 					   || ((Global::get().s.lmLoopMode != Settings::Local) && p && (p->bMute || p->bSuppress))
-					   || Global::get().bPushToMute || (voiceTargetID < 0);
-	const bool muteCue = Global::get().s.bTxMuteCue && !Global::get().bPushToMute && !Global::get().s.bDeaf;
+					   || Global::get().bPushToMute || Global::get().suppressTransmission || (voiceTargetID < 0);
+	const bool muteCue = Global::get().s.bTxMuteCue && !Global::get().bPushToMute && !Global::get().suppressTransmission
+						 && !Global::get().s.bDeaf;
 
 	// Echo cancellation and noise suppression are by far the most expensive part of the input pipeline. Skip them
 	// while their result can't be heard by anyone: nothing can be transmitted right now, no audio stream has to be
@@ -1016,6 +1020,11 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 		}
 	}
 	m_processingSkipped = skipProcessing;
+
+#ifdef USE_LIVE_TRANSLATE
+	// The channels of the microphone have already been mixed
+	Global::get().liveTranslate->addMicrophone(SAMPLE_RATE, psSource, iFrameSize);
+#endif
 
 	if (continuous) {
 		// Continuous transmission is enabled
