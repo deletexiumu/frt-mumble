@@ -756,6 +756,8 @@ if(live-translate)
 	target_sources(mumble_client_lib
 		PRIVATE
 			"livetranslate/AudioTap.h"
+			"livetranslate/Interpreter.cpp"
+			"livetranslate/Interpreter.h"
 			"livetranslate/Lane.cpp"
 			"livetranslate/Lane.h"
 			"livetranslate/Prompt.cpp"
