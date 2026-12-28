@@ -531,6 +531,14 @@ void Database::clearChannelExpansion(const QByteArray &server_cert_digest, const
 	execQueryAndLogFailure(query);
 }
 
+void Database::clearChannelExpansions(const QByteArray &server_cert_digest) {
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("DELETE FROM `channel_expansions` WHERE `server_cert_digest` = ?"));
+	query.addBindValue(server_cert_digest);
+	execQueryAndLogFailure(query);
+}
+
 QMap< UnresolvedServerAddress, unsigned int > Database::getPingCache() {
 	QSqlQuery query(db);
 	QMap< UnresolvedServerAddress, unsigned int > map;

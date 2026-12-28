@@ -172,6 +172,8 @@ MainWindow::MainWindow(QWidget *p)
 
 	qmDeveloper = new QMenu(tr("&Developer"), this);
 
+	m_expansionMenu = new QMenu(tr("Channels &Expanded by Default"), this);
+
 	qaEmpty = new QAction(tr("No action available..."), this);
 	qaEmpty->setEnabled(false);
 
@@ -2436,12 +2438,42 @@ void MainWindow::on_qmConfig_aboutToShow() {
 	qmConfig->addSeparator();
 	qmConfig->addAction(qaConfigMinimal);
 	qmConfig->addAction(qaFilterToggle);
+	updateExpansionMenu();
+	qmConfig->addMenu(m_expansionMenu);
 
 	qaTalkingUIToggle->setChecked(Global::get().talkingUI && Global::get().talkingUI->isVisible());
 
 	qmConfig->addAction(qaTalkingUIToggle);
 	if (Global::get().s.bMinimalView)
 		qmConfig->addAction(qaConfigHideFrame);
+}
+
+void MainWindow::updateExpansionMenu() {
+	m_expansionMenu->clear();
+
+	const auto addMode = [this](const QString &text, Settings::ChannelExpand mode) {
+		QAction *action = m_expansionMenu->addAction(text);
+		action->setCheckable(true);
+		action->setChecked(Global::get().s.ceExpand == mode);
+		// Selecting a mode always applies it to all channels, so this is also a way of tidying up the channel tree
+		QObject::connect(action, &QAction::triggered, this, [this, mode]() {
+			Global::get().s.ceExpand = mode;
+			pmModel->resetExpansion();
+		});
+	};
+	addMode(tr("Only &Yours"), Settings::NoChannels);
+	addMode(tr("&With Users"), Settings::ChannelsWithUsers);
+	addMode(tr("&All"), Settings::AllChannels);
+
+	m_expansionMenu->addSeparator();
+
+	QAction *listened = m_expansionMenu->addAction(tr("Expand Channels You Are &Listening To"));
+	listened->setCheckable(true);
+	listened->setChecked(Global::get().s.bExpandListenedChannels);
+	QObject::connect(listened, &QAction::triggered, this, [this](bool checked) {
+		Global::get().s.bExpandListenedChannels = checked;
+		pmModel->applyExpansion();
+	});
 }
 
 void MainWindow::qmChannel_aboutToShow() {
@@ -4370,7 +4402,15 @@ void MainWindow::openConfigDialog() {
 		}
 	});
 
+	const Settings::ChannelExpand oldExpansion = Global::get().s.ceExpand;
+
 	if (dlg->exec() == QDialog::Accepted) {
+		if (Global::get().s.ceExpand != oldExpansion) {
+			pmModel->resetExpansion();
+		} else {
+			pmModel->applyExpansion();
+		}
+
 		setupView(false);
 		showRaiseWindow();
 		updateTransmitModeComboBox(Global::get().s.atTransmit);

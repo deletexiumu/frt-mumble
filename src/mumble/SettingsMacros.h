@@ -148,6 +148,7 @@
 	PROCESS(ui, THEME_DARK_STYLE_KEY, themeDarkStyleName)                        \
 	PROCESS(ui, THEME_METHOD_KEY, styleType)                                     \
 	PROCESS(ui, CHANNEL_EXPANSION_MODE_KEY, ceExpand)                            \
+	PROCESS(ui, EXPAND_LISTENED_CHANNELS_KEY, bExpandListenedChannels)           \
 	PROCESS(ui, CHANNEL_DRAG_MODE_KEY, ceChannelDrag)                            \
 	PROCESS(ui, USER_DRAG_MODE_KEY, ceUserDrag)                                  \
 	PROCESS(ui, ALWAYS_ON_TOP_KEY, aotbAlwaysOnTop)                              \

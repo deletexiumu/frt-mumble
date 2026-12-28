@@ -216,6 +216,12 @@ public:
 	/// the user
 	void collapseEmpty(Channel *c);
 
+	/// Expands and collapses all channels according to what the user has chosen for them. Channels that the user didn't
+	/// make a choice for are expanded if the settings say so or if they are related to the local user.
+	void applyExpansion();
+	/// Forgets which channels of the current server the user has expanded or collapsed and applies the default
+	void resetExpansion();
+
 	/// Loads which channels of the current server the user has expanded or collapsed in the past
 	void loadExpansionChoices();
 	/// Remembers that the user has expanded or collapsed the given channel

@@ -60,7 +60,7 @@ LookConfig::LookConfig(Settings &st) : ConfigWidget(st) {
 		qcbLanguage->addItem(displayName, QVariant(cc));
 	}
 
-	qcbExpand->addItem(tr("None"), Settings::NoChannels);
+	qcbExpand->addItem(tr("Only yours"), Settings::NoChannels);
 	qcbExpand->addItem(tr("Only with users"), Settings::ChannelsWithUsers);
 	qcbExpand->addItem(tr("All"), Settings::AllChannels);
 
@@ -226,6 +226,7 @@ void LookConfig::load(const Settings &r) {
 	loadComboBox(qcbAlwaysOnTop, r.aotbAlwaysOnTop);
 
 	loadComboBox(qcbExpand, r.ceExpand);
+	loadCheckBox(qcbExpandListened, r.bExpandListenedChannels);
 	loadComboBox(qcbChannelDrag, r.ceChannelDrag);
 	loadComboBox(qcbUserDrag, r.ceUserDrag);
 	loadCheckBox(qcbUsersTop, r.bUserTop);
@@ -298,9 +299,10 @@ void LookConfig::save() const {
 		s.wlWindowLayout = Settings::LayoutCustom;
 	}
 
-	s.ceExpand      = static_cast< Settings::ChannelExpand >(qcbExpand->currentIndex());
-	s.ceChannelDrag = static_cast< Settings::ChannelDrag >(qcbChannelDrag->currentIndex());
-	s.ceUserDrag    = static_cast< Settings::ChannelDrag >(qcbUserDrag->currentIndex());
+	s.ceExpand                = static_cast< Settings::ChannelExpand >(qcbExpand->currentIndex());
+	s.bExpandListenedChannels = qcbExpandListened->isChecked();
+	s.ceChannelDrag           = static_cast< Settings::ChannelDrag >(qcbChannelDrag->currentIndex());
+	s.ceUserDrag              = static_cast< Settings::ChannelDrag >(qcbUserDrag->currentIndex());
 
 	if (qcbUsersTop->isChecked() != s.bUserTop) {
 		s.bUserTop              = qcbUsersTop->isChecked();

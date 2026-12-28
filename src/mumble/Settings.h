@@ -424,6 +424,7 @@ struct Settings {
 	bool preventWindowStates             = false;
 	WindowLayout wlWindowLayout          = LayoutClassic;
 	ChannelExpand ceExpand               = NoChannels;
+	bool bExpandListenedChannels         = true;
 	ChannelDrag ceChannelDrag            = Ask;
 	ChannelDrag ceUserDrag               = Move;
 	bool bMinimalView                    = false;
