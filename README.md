@@ -14,9 +14,9 @@
 Mumble is an Open Source, low-latency and high-quality voice-chat program
 written on top of Qt and Opus.
 
-There are two modules in Mumble; the client (mumble) and the server (mumble-server formerly known as murmur).
-The client works on Windows, Linux, FreeBSD, OpenBSD, and macOS,
-while the server should work on anything Qt can be installed on.
+This repository only contains the client (mumble). The server (mumble-server, formerly known as murmur) is
+maintained in [the upstream repository](https://github.com/mumble-voip/mumble).
+The client works on Windows, Linux, FreeBSD, OpenBSD, and macOS.
 
 The documentation of the project can be found on [the website](https://www.mumble.info/documentation/).
 

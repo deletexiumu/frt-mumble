@@ -127,13 +127,11 @@ jobs:
           build/mumble
           build/Mumble.app
           build/Mumble*.dmg
-          build/mumble-server
           build/**/mumble*.msi
           build/**/mumble*.exe
           build/**/plugins/*.pdb
           build/**/mumble.pdb
           build/**/mumble_ol*.pdb
-          build/**/mumble-server.pdb
           build/**/rnnoise.pdb
           build/**/speexdsp.pdb
 

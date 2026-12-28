@@ -13,10 +13,8 @@
 #include <QtCore/QSet>
 #include <QtCore/QString>
 
-#ifdef MUMBLE
-#	include <atomic>
-#	include "ChannelFilterMode.h"
-#endif
+#include "ChannelFilterMode.h"
+#include <atomic>
 
 class User;
 class Group;
@@ -45,7 +43,6 @@ public:
 	QHash< QString, Group * > qhGroups;
 	QList< ChanACL * > qlACL;
 
-#ifdef MUMBLE
 	/// A flag indicating whether this channel has enter restrictions (ACL denying ENTER) in place
 	std::atomic< bool > hasEnterRestrictions;
 	/// A flag indicating whether the local user is currently able to enter this channel. In theory this should
@@ -53,7 +50,6 @@ public:
 	/// to the client), but in the end, it's the server who decides whether the user can enter. This flag is only
 	/// meant for UI purposes and should not be used influence actual behaviour.
 	std::atomic< bool > localUserCanEnter;
-#endif
 
 	QSet< Channel * > qsPermLinks;
 	QHash< Channel *, int > qhLinks;
@@ -69,7 +65,6 @@ public:
 	Channel(unsigned int id, const QString &name, QObject *p = nullptr);
 	~Channel();
 
-#ifdef MUMBLE
 	unsigned int uiPermissions;
 
 	ChannelFilterMode m_filterMode;
@@ -86,7 +81,6 @@ public:
 	static void remove(Channel *);
 
 	void addClientUser(ClientUser *p);
-#endif
 	static bool lessThan(const Channel *, const Channel *);
 
 	size_t getLevel() const;

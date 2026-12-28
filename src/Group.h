@@ -27,15 +27,6 @@ public:
 	QSet< int > qsRemove;
 	QSet< int > qsTemporary;
 	Group(Channel *assoc, const QString &name);
-
-#ifdef MURMUR
-	QSet< int > members();
-	static QSet< QString > groupNames(Channel *c);
-	static Group *getGroup(Channel *c, QString name);
-
-	static bool appliesToUser(const Channel &currentChannel, const Channel &aclChannel, QString groupSpecification,
-							  const ServerUser &user);
-#endif
 };
 
 #endif
