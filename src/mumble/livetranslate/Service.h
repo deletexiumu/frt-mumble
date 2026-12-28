@@ -7,9 +7,8 @@
 #define MUMBLE_MUMBLE_LIVETRANSLATE_SERVICE_H_
 
 #include "AudioTap.h"
-#include "Lane.h"
+#include "Interpreter.h"
 #include "Prompt.h"
-#include "SpeechStream.h"
 #include "WebServer.h"
 
 #include <QtCore/QDir>
@@ -21,7 +20,6 @@
 #include <atomic>
 #include <functional>
 #include <memory>
-#include <unordered_map>
 
 class ClientUser;
 
@@ -60,27 +58,12 @@ public:
 private:
 	enum class State { Idle, Connecting, Running, Error };
 
-	struct Utterance {
-		quint32 session = 0;
-		QString speaker;
-		qint64 start = 0;
-		/// Audio that hasn't been passed to a lane yet
-		QByteArray pcm;
-		bool ended = false;
-		Lane *lane = nullptr;
-	};
-	struct Speaker {
-		std::unique_ptr< SpeechStream > stream;
-		std::shared_ptr< Utterance > utterance;
-	};
-
 	void loadConfig();
 	void saveConfig() const;
 	/// Applies the settings that the web page sent
 	void updateConfig(const QJsonObject &changes);
 	QString providerSetting(const char *key) const;
 	QString model() const;
-	int maxLanes() const;
 	SessionConfig sessionConfig() const;
 	PromptOptions promptOptions() const;
 
@@ -96,16 +79,12 @@ private:
 	void showWarning(const QString &message);
 	void updateState(qint64 now);
 	void broadcastState();
-	Lane *createLane();
-	void removeLanes();
-	void handleFailure(Lane *lane, const QString &reason, bool rejected);
+	Interpreter *createInterpreter(const SessionConfig &config, const Interpreter::Options &options);
+	/// Sets the pointer to nullptr
+	void removeInterpreter(Interpreter *&interpreter);
 	void handleCaption(const Caption &caption);
 
 	void tick();
-	void process(quint32 session, const SpeechStream::Result &result, qint64 now);
-	void assignLanes(qint64 now);
-	void connectLanes(qint64 now);
-	void dropWaiting(qint64 now);
 	void broadcastStatus(qint64 now);
 
 	const QDir m_directory;
@@ -121,20 +100,13 @@ private:
 	QString m_message;
 	/// Time at which m_message disappears or 0
 	qint64 m_messageUntil = 0;
-	/// Whether the service accepted at least one session of the current run
-	bool m_wasAccepted    = false;
 	qint64 m_lastAttended = 0;
-	/// Parameters of the current run
-	unsigned int m_inputRate = 0;
-	int m_maxUtteranceMs     = 0;
 
-	QList< Lane * > m_lanes;
-	std::unordered_map< quint32, Speaker > m_speakers;
-	/// Utterances that no lane is available for yet
-	QList< std::shared_ptr< Utterance > > m_waiting;
+	/// Only exists while the translation is running
+	Interpreter *m_interpreter = nullptr;
 	QList< Caption > m_captions;
 
-	qint64 m_sentBytes     = 0;
+	double m_sentSeconds   = 0;
 	qint64 m_receivedBytes = 0;
 	int m_skipped          = 0;
 	qint64 m_lastBroadcast = 0;

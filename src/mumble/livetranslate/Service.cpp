@@ -12,8 +12,6 @@
 #include <QtCore/QRandomGenerator>
 #include <QtCore/QSaveFile>
 
-#include <algorithm>
-
 namespace LiveTranslate {
 
 namespace {
@@ -22,10 +20,7 @@ namespace {
 	constexpr int DEFAULT_PORT               = 8766;
 	constexpr int MAX_LANES                  = 4;
 	constexpr int WARNING_MS                 = 15 * 1000;
-	constexpr int MAX_UTTERANCE_MS           = 20 * 1000;
 	constexpr qsizetype MAX_CAPTIONS         = 300;
-	constexpr qint64 MAX_WAITING_SECONDS     = 30;
-	constexpr qint64 SPEAKER_EXPIRATION_MS   = 60 * 1000;
 	constexpr qint64 BYTES_PER_SAMPLE        = 2;
 	constexpr qint64 OUTPUT_BYTES_PER_SECOND = 24000 * BYTES_PER_SAMPLE;
 
@@ -181,10 +176,6 @@ QString Service::model() const {
 	return model.isEmpty() ? Protocol::provider(m_config["provider"].toString())->models.first() : model;
 }
 
-int Service::maxLanes() const {
-	return qBound(1, m_config["lanes"].toInt(), MAX_LANES);
-}
-
 PromptOptions Service::promptOptions() const {
 	PromptOptions options;
 	const QString direction = m_config["direction"].toString();
@@ -228,10 +219,11 @@ WebServer::Response Service::handleRequest(const QByteArray &method, const QByte
 
 	if (path == "/api/config") {
 		const SessionConfig oldConfig = sessionConfig();
-		const QJsonValue oldThreshold = m_config["threshold"];
+		const QJsonObject oldValues   = m_config;
 		updateConfig(body);
 		if (m_running
-			&& (sessionConfig() != oldConfig || m_config["threshold"] != oldThreshold || m_lanes.size() > maxLanes())) {
+			&& (sessionConfig() != oldConfig || m_config["threshold"] != oldValues["threshold"]
+				|| m_config["lanes"] != oldValues["lanes"])) {
 			start();
 		}
 	} else if (path == "/api/start") {
@@ -296,29 +288,22 @@ QJsonObject Service::status() const {
 												   { State::Connecting, "connecting" },
 												   { State::Running, "running" },
 												   { State::Error, "error" } };
-	QJsonArray speaking;
-	for (const auto &[session, speaker] : m_speakers) {
-		if (speaker.stream->isSpeaking()) {
-			speaking << m_environment.speakerName(session);
-		}
-	}
+	const QStringList speaking                 = m_interpreter ? m_interpreter->speaking() : QStringList();
 	return { { "type", "status" },
 			 { "state", names.value(m_state) },
 			 { "message", m_message },
 			 { "connected", m_environment.isConnected() },
 			 { "deafened", m_environment.isDeafened() },
-			 { "speaking", speaking } };
+			 { "speaking", QJsonArray::fromStringList(speaking) } };
 }
 
 QJsonObject Service::statistics() const {
-	const double inputSeconds =
-		m_inputRate ? static_cast< double >(m_sentBytes) / static_cast< double >(m_inputRate * BYTES_PER_SAMPLE) : 0;
 	const double outputSeconds =
 		static_cast< double >(m_receivedBytes) / static_cast< double >(OUTPUT_BYTES_PER_SECOND);
 	const Pricing pricing = Protocol::pricing(m_config["provider"].toString(), model());
 	return { { "type", "statistics" },
-			 { "seconds", inputSeconds },
-			 { "cost", (inputSeconds * pricing.input + outputSeconds * pricing.output) / 60 },
+			 { "seconds", m_sentSeconds },
+			 { "cost", (m_sentSeconds * pricing.input + outputSeconds * pricing.output) / 60 },
 			 { "hasPrice", pricing.input > 0 },
 			 { "skipped", m_skipped } };
 }
@@ -339,32 +324,70 @@ void Service::start() {
 		return;
 	}
 
-	const std::unique_ptr< Protocol > protocol = Protocol::create(config);
-	m_inputRate                                = protocol->inputRate();
-	m_maxUtteranceMs                           = protocol->isStreaming() ? 0 : MAX_UTTERANCE_MS;
-	m_wasAccepted                              = false;
-	m_lastAttended                             = QDateTime::currentMSecsSinceEpoch();
-	m_sentBytes                                = 0;
-	m_receivedBytes                            = 0;
-	m_skipped                                  = 0;
+	m_sentSeconds   = 0;
+	m_receivedBytes = 0;
+	m_skipped       = 0;
+	m_lastAttended  = QDateTime::currentMSecsSinceEpoch();
 
 	// Discard what is left from the previous run
 	AudioTap::Block block;
 	while (m_tap.pop(block)) {
 	}
 
-	setState(State::Connecting);
+	Interpreter::Options options;
+	options.maxLanes      = qBound(1, m_config["lanes"].toInt(), MAX_LANES);
+	options.threshold     = static_cast< float >(m_config["threshold"].toDouble());
+	options.keepAvailable = true;
+
+	m_interpreter = createInterpreter(config, options);
+	connect(m_interpreter, &Interpreter::rejected, this, [this](const QString &reason) {
+		stop();
+		setState(State::Error, reason);
+	});
 	// Connecting right away reveals problems before somebody speaks
-	createLane()->connectToService();
+	m_interpreter->connectToService();
+
+	setState(State::Connecting);
 	m_running = true;
 }
 
 void Service::stop() {
 	m_running = false;
-	removeLanes();
-	m_waiting.clear();
-	m_speakers.clear();
+	removeInterpreter(m_interpreter);
 	setState(State::Idle);
+}
+
+Interpreter *Service::createInterpreter(const SessionConfig &config, const Interpreter::Options &options) {
+	Interpreter *interpreter = new Interpreter(config, options, m_environment.speakerName, this);
+	connect(interpreter, &Interpreter::captionChanged, this, &Service::handleCaption);
+	connect(interpreter, &Interpreter::audioReceived, this, [this](quint64 captionID, const QByteArray &pcm) {
+		m_receivedBytes += pcm.size();
+		m_server->broadcast({ { "type", "audio" },
+							  { "caption", QString::number(captionID) },
+							  { "pcm", QString::fromLatin1(pcm.toBase64()) } });
+	});
+	connect(interpreter, &Interpreter::audioSent, this, [this](double seconds) { m_sentSeconds += seconds; });
+	connect(interpreter, &Interpreter::utterancesSkipped, this, [this](int count) { m_skipped += count; });
+	connect(interpreter, &Interpreter::warning, this, &Service::showWarning);
+	return interpreter;
+}
+
+void Service::removeInterpreter(Interpreter *&interpreter) {
+	if (!interpreter) {
+		return;
+	}
+	interpreter->disconnect(this);
+	// Might be called by a signal of the interpreter
+	interpreter->deleteLater();
+	interpreter = nullptr;
+
+	// Nothing is going to complete these anymore
+	for (Caption &caption : m_captions) {
+		if (!caption.final) {
+			caption.final = true;
+			m_server->broadcast({ { "type", "caption" }, { "caption", toJson(caption) } });
+		}
+	}
 }
 
 void Service::setState(State state, const QString &message) {
@@ -387,11 +410,7 @@ void Service::updateState(qint64 now) {
 		return;
 	}
 
-	// A lane that isn't connected because it isn't needed at the moment is fine, too
-	const bool isWorking = m_wasAccepted && std::any_of(m_lanes.begin(), m_lanes.end(), [](const Lane *lane) {
-							   return lane->isReady() || !lane->hasFailed();
-						   });
-	m_state              = isWorking ? State::Running : State::Connecting;
+	m_state = m_interpreter->isWorking() ? State::Running : State::Connecting;
 }
 
 void Service::broadcastState() {
@@ -399,62 +418,6 @@ void Service::broadcastState() {
 	// Whatever follows must not be compared to something that was sent earlier
 	m_lastStatus     = {};
 	m_lastStatistics = {};
-}
-
-Lane *Service::createLane() {
-	Lane *lane = new Lane(sessionConfig(), this);
-	m_lanes.append(lane);
-
-	connect(lane, &Lane::ready, this, [this]() { m_wasAccepted = true; });
-	connect(lane, &Lane::warning, this, &Service::showWarning);
-	connect(lane, &Lane::audioSent, this, [this](qsizetype bytes) { m_sentBytes += bytes; });
-	connect(lane, &Lane::captionChanged, this, &Service::handleCaption);
-	connect(lane, &Lane::audioReceived, this, [this](quint64 captionID, const QByteArray &pcm) {
-		m_receivedBytes += pcm.size();
-		m_server->broadcast({ { "type", "audio" },
-							  { "caption", QString::number(captionID) },
-							  { "pcm", QString::fromLatin1(pcm.toBase64()) } });
-	});
-	connect(lane, &Lane::failed, this,
-			[this, lane](const QString &reason, bool rejected) { handleFailure(lane, reason, rejected); });
-	return lane;
-}
-
-void Service::removeLanes() {
-	for (Lane *lane : m_lanes) {
-		lane->disconnect(this);
-		// Might be called by a signal of the lane
-		lane->deleteLater();
-	}
-	m_lanes.clear();
-
-	// Nothing is going to complete these anymore
-	for (Caption &caption : m_captions) {
-		if (!caption.final) {
-			caption.final = true;
-			m_server->broadcast({ { "type", "caption" }, { "caption", toJson(caption) } });
-		}
-	}
-}
-
-void Service::handleFailure(Lane *lane, const QString &reason, bool rejected) {
-	qWarning("LiveTranslate: %s", qUtf8Printable(reason));
-
-	if (rejected && !m_wasAccepted) {
-		stop();
-		setState(State::Error, reason);
-		return;
-	}
-	showWarning(reason);
-
-	for (auto &entry : m_speakers) {
-		const std::shared_ptr< Utterance > &utterance = entry.second.utterance;
-		if (utterance && utterance->lane == lane) {
-			// Continue with what is still to come
-			utterance->lane = nullptr;
-			m_waiting.prepend(utterance);
-		}
-	}
 }
 
 void Service::handleCaption(const Caption &caption) {
@@ -488,24 +451,9 @@ void Service::tick() {
 	if (m_running) {
 		AudioTap::Block block;
 		while (m_tap.pop(block)) {
-			Speaker &speaker = m_speakers[block.session];
-			if (!speaker.stream) {
-				speaker.stream = std::make_unique< SpeechStream >(
-					m_inputRate, static_cast< float >(m_config["threshold"].toDouble()), m_maxUtteranceMs);
-			}
-			process(block.session, speaker.stream->push(block.samples, block.sampleRate, now), now);
+			m_interpreter->addAudio(block, now);
 		}
-		for (auto it = m_speakers.begin(); it != m_speakers.end();) {
-			process(it->first, it->second.stream->poll(now), now);
-			it = now - it->second.stream->lastAudio() > SPEAKER_EXPIRATION_MS ? m_speakers.erase(it) : std::next(it);
-		}
-
-		assignLanes(now);
-		connectLanes(now);
-		dropWaiting(now);
-		for (Lane *lane : m_lanes) {
-			lane->poll(now);
-		}
+		m_interpreter->tick(now);
 
 		if (m_server->hasListeners()) {
 			m_lastAttended = now;
@@ -517,116 +465,6 @@ void Service::tick() {
 
 	updateState(now);
 	broadcastStatus(now);
-}
-
-void Service::process(quint32 session, const SpeechStream::Result &result, qint64 now) {
-	std::shared_ptr< Utterance > &utterance = m_speakers[session].utterance;
-
-	if (result.started) {
-		utterance          = std::make_shared< Utterance >();
-		utterance->session = session;
-		utterance->speaker = m_environment.speakerName(session);
-		utterance->start   = now;
-		m_waiting.append(utterance);
-	}
-	if (!utterance) {
-		return;
-	}
-
-	if (utterance->lane) {
-		utterance->lane->write(result.pcm);
-	} else {
-		utterance->pcm += result.pcm;
-	}
-
-	if (result.ended) {
-		utterance->ended = true;
-		if (utterance->lane) {
-			utterance->lane->end();
-		}
-		utterance.reset();
-	}
-}
-
-void Service::assignLanes(qint64 now) {
-	while (!m_waiting.isEmpty()) {
-		const std::shared_ptr< Utterance > utterance = m_waiting.first();
-
-		Lane *best         = nullptr;
-		int bestPreference = 0;
-		bool canExpand     = m_lanes.size() < maxLanes();
-		for (Lane *lane : m_lanes) {
-			if (!lane->isReady()) {
-				canExpand |= !lane->hasFailed();
-				continue;
-			}
-			if (!lane->isIdle()) {
-				continue;
-			}
-			// Staying with the same speaker lets the service make use of the context. Text that arrives late might be
-			// mistaken for that of another speaker.
-			const int preference = lane->session() == utterance->session ? 3 : lane->isSettled(now) ? 2 : 1;
-			if (preference > bestPreference) {
-				best           = lane;
-				bestPreference = preference;
-			}
-		}
-		if (!best || (bestPreference == 1 && canExpand)) {
-			break;
-		}
-
-		m_waiting.removeFirst();
-		best->begin(utterance->session, utterance->speaker, utterance->start);
-		best->write(utterance->pcm);
-		utterance->pcm.clear();
-		if (utterance->ended) {
-			best->end();
-		} else {
-			utterance->lane = best;
-		}
-	}
-}
-
-void Service::connectLanes(qint64 now) {
-	// Without a working lane, keep trying in order to notice when the service is available again
-	const bool isUnavailable = std::all_of(m_lanes.begin(), m_lanes.end(),
-										   [](const Lane *lane) { return !lane->isReady() && lane->hasFailed(); });
-	qsizetype needed         = qMax< qsizetype >(m_waiting.size(), isUnavailable ? 1 : 0);
-
-	for (Lane *lane : m_lanes) {
-		if (lane->isConnecting()) {
-			--needed;
-		}
-	}
-	for (Lane *lane : m_lanes) {
-		if (needed > 0 && !lane->isReady() && !lane->isConnecting() && !lane->isBackingOff(now)) {
-			lane->connectToService();
-			--needed;
-		}
-	}
-	while (needed > 0 && m_lanes.size() < maxLanes() && !isUnavailable) {
-		createLane()->connectToService();
-		--needed;
-	}
-}
-
-void Service::dropWaiting(qint64 now) {
-	// A translation that is far behind is of no use
-	m_skipped += static_cast< int >(m_waiting.removeIf([now](const std::shared_ptr< Utterance > &utterance) {
-		return utterance->ended && now - utterance->start > MAX_WAITING_SECONDS * 1000;
-	}));
-
-	qint64 waitingBytes = 0;
-	for (qsizetype i = m_waiting.size() - 1; i >= 0; --i) {
-		waitingBytes += m_waiting[i]->pcm.size();
-		if (waitingBytes > MAX_WAITING_SECONDS * m_inputRate * BYTES_PER_SAMPLE) {
-			m_waiting[i]->pcm.clear();
-			if (m_waiting[i]->ended) {
-				m_waiting.removeAt(i);
-			}
-			++m_skipped;
-		}
-	}
 }
 
 void Service::broadcastStatus(qint64 now) {

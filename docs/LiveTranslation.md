@@ -40,7 +40,8 @@ The code is located in `src/mumble/livetranslate`:
 - `Protocol` translates between the events of a service and those of Mumble. It doesn't perform any I/O.
 - `Lane` is one connection to the service. It handles one utterance at a time, which is how the translation is attributed
   to its speaker. If several people talk at once, there are several lanes.
-- `Service` assigns the utterances to the lanes and holds the configuration and the captions.
+- `Interpreter` assigns the utterances to the lanes.
+- `Service` holds the configuration and the captions.
 - `WebServer` serves the page from the `web` directory. Requests to `/api/` require a token, which is part of the address
   that Mumble opens.
 
