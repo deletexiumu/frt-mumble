@@ -199,6 +199,8 @@ struct Settings {
 	enum ServerShow { ShowPopulated, ShowReachable, ShowAll };
 	enum TalkState { Passive, Talking, Whispering, Shouting, MutedTalking };
 	enum IdleAction { Nothing, Deafen, Mute };
+	// Speex can't be selected any more and only stands in for RNNoise where that is unavailable. Both is only read from
+	// settings saved by older versions.
 	enum NoiseCancel { NoiseCancelOff, NoiseCancelSpeex, NoiseCancelRNN, NoiseCancelBoth, NoiseCancelDeepFilterNet };
 	enum MessageLog {
 		LogNone         = 0x00,
