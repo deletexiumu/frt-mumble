@@ -27,7 +27,6 @@ on whatever the user wanted from you.
 Only the **crucial parts** of the change, not the whole diff. Typically:
 
 - the core logic change: what the new code actually does differently;
-- threading and locking in the server (see `docs/dev/MurmurLocking.md`);
 - network protocol handling and processing of untrusted input;
 - cryptography, authentication and permission checks;
 - database schema changes and migrations;
@@ -154,17 +153,6 @@ part out into a function or utility that both call instead of copying it.
 
 Read and respect `CODING_GUIDELINES.md`.
 
-## Server threading and locking
-
-Before changing anything in `src/murmur/` that touches `Server`, `ServerUser`
-or the connection lifecycle, read `docs/dev/MurmurLocking.md`. Most server
-logic runs on the main thread, but UDP/voice processing runs on each
-`Server`'s own voice thread, and shared state is guarded by `Server::qrwlVoiceThread`.
-Watch for signals that are delivered synchronously (direct connections) while
-a lock is held: the handler may try to take the same lock and deadlock.
-Code that handles data from clients must not assume the client has
-authenticated or behaves according to the protocol.
-
 ## Building
 
 Initialize and update the submodules first (`git submodule update --init --recursive`).
@@ -186,7 +174,7 @@ affected files standalone:
 
 ```
 cmake -DCMAKE_UNITY_BUILD=OFF <build>
-ninja -C <build> "$PWD/src/murmur/Server.cpp^"   # from the source root; path must be absolute
+ninja -C <build> "$PWD/src/mumble/MainWindow.cpp^"   # from the source root; path must be absolute
 ```
 
 ## Compiler warnings
@@ -207,16 +195,13 @@ is only used inside an assertion, mark it `[[maybe_unused]]` (or use a
 ## Tests
 
 Tests are built with `-Dtests=ON` and live in `src/tests/`. They are mostly
-QtTest-based, and which ones get built depends on the `client`/`server`
-options. Run the whole suite the way CI does, from the build directory:
+QtTest-based, and which ones get built depends on the `client` option. Run the whole suite the way CI does, from the build directory:
 
 ```
 ctest --output-on-failure
 ```
 
-The SQLite database tests are on by default. The MySQL and PostgreSQL variants
-(`-Ddatabase-mysql-tests=ON`, `-Ddatabase-postgresql-tests=ON`) need a running
-database server. Tests that need network access require `-Donline-tests=ON`.
+Tests that need network access require `-Donline-tests=ON`.
 
 When a test fails, diagnose why and report it. Do not weaken, disable or
 delete a test to make it pass.
@@ -233,10 +218,9 @@ reformat anything under `3rdparty/`. CI also rejects CRLF line endings.
 
 | path | contents |
 |---|---|
-| `src/` | code shared between client and server (networking, protocol, crypto helpers, …) |
+| `src/` | code shared by the client and the tests (networking, protocol, crypto helpers, …) |
 | `src/mumble/` | the client |
-| `src/murmur/` | the server |
-| `src/crypto/`, `src/database/` | cryptography and database abstraction |
+| `src/crypto/` | cryptography |
 | `src/tests/` | tests |
 | `plugins/` | positional-audio plugins and the plugin API headers |
 | `overlay*/` | in-game overlay |
