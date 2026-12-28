@@ -724,7 +724,7 @@
         </property>
         <layout class="QVBoxLayout" name="verticalLayout">
          <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_2">
+          <layout class="QVBoxLayout" name="horizontalLayout_2">
            <item>
             <widget class="QRadioButton" name="qrbNoiseSupDeactivated">
              <property name="toolTip">
@@ -741,20 +741,20 @@
            <item>
             <widget class="QRadioButton" name="qrbNoiseSupSpeex">
              <property name="toolTip">
-              <string>Use the noise suppression algorithm provided by Speex.</string>
+              <string>Use the noise suppression algorithm provided by Speex. It needs the least CPU time, but only removes steady noise.</string>
              </property>
              <property name="text">
-              <string notr="true">Speex</string>
+              <string>Speex (lowest CPU usage, steady noise only)</string>
              </property>
             </widget>
            </item>
            <item>
             <widget class="QRadioButton" name="qrbNoiseSupRNNoise">
              <property name="toolTip">
-              <string>Use the noise suppression algorithm provided by RNNoise.</string>
+              <string>Use the noise suppression algorithm provided by RNNoise. It is a small neural network that removes most kinds of noise at little CPU cost.</string>
              </property>
              <property name="text">
-              <string notr="true">RNNoise</string>
+              <string>RNNoise (recommended for low-end computers)</string>
              </property>
             </widget>
            </item>
@@ -764,7 +764,7 @@
               <string>Use a combination of Speex and RNNoise to do noise suppression.</string>
              </property>
              <property name="text">
-              <string>Both</string>
+              <string>Both (RNNoise followed by Speex)</string>
              </property>
             </widget>
            </item>
