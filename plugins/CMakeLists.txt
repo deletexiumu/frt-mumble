@@ -26,8 +26,8 @@ if(${CMAKE_BUILD_TYPE} MATCHES Debug)
 	)
 endif()
 
-if(WIN32 OR (UNIX AND CMAKE_SYSTEM_NAME STREQUAL "Linux"))
-	# Plugins available on Windows and Linux
+if(WIN32)
+	# Plugins available on Windows only
 	list(APPEND AVAILABLE_PLUGINS
 		"amongus"
 		"aoc"
@@ -115,14 +115,10 @@ foreach(CURRENT_PLUGIN IN LISTS AVAILABLE_PLUGINS)
 		# Shared library on Windows (e.g. ".dll")
 		set_target_properties(${CURRENT_PLUGIN} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins")
 		install(TARGETS ${CURRENT_PLUGIN} RUNTIME DESTINATION "${MUMBLE_INSTALL_PLUGINDIR}" COMPONENT mumble_client)
-	elseif(UNIX)
-		if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
-			target_compile_definitions(${CURRENT_PLUGIN} PRIVATE "OS_LINUX")
-		elseif(APPLE)
-			target_compile_definitions(${CURRENT_PLUGIN} PRIVATE "OS_MACOS")
-		endif()
+	elseif(APPLE)
+		target_compile_definitions(${CURRENT_PLUGIN} PRIVATE "OS_MACOS")
 
-		# Shared library on UNIX (e.g. ".so")
+		# Shared library on macOS (e.g. ".dylib")
 		set_target_properties(${CURRENT_PLUGIN} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins")
 		install(TARGETS ${CURRENT_PLUGIN} LIBRARY DESTINATION "${MUMBLE_INSTALL_PLUGINDIR}" COMPONENT mumble_client)
 	endif()

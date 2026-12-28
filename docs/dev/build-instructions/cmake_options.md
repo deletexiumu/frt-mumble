@@ -9,11 +9,6 @@ An example would be `cmake -Dtests=ON ..`.
 
 ## Available options
 
-### alsa
-
-Build support for ALSA.
-(Default: ON)
-
 ### asio
 
 Build support for ASIO audio input.
@@ -57,11 +52,6 @@ Build support for CoreAudio.
 ### crash-report
 
 Include support for reporting crashes to the Mumble developers.
-(Default: ON)
-
-### dbus
-
-Enable DBus support/interface
 (Default: ON)
 
 ### debug-dependency-search
@@ -119,11 +109,6 @@ Whether or not tests that need a working internet connection should be included
 Build a heavily optimized version, specific to the machine it's being compiled on.
 (Default: OFF)
 
-### oss
-
-Build support for OSS.
-(Default: ON)
-
 ### overlay
 
 Build overlay.
@@ -138,11 +123,6 @@ Build 32 bit overlay library, necessary for the overlay to work with 32 bit proc
 
 Build package.
 (Default: OFF)
-
-### pipewire
-
-Build support for PipeWire.
-(Default: ON)
 
 ### plugin-callback-debug
 
@@ -162,11 +142,6 @@ Build plugins.
 ### portaudio
 
 Build support for PortAudio
-(Default: ON)
-
-### pulseaudio
-
-Build support for PulseAudio.
 (Default: ON)
 
 ### qssldiffiehellmanparameters
@@ -193,11 +168,6 @@ Use RNNoise for machine learning noise reduction.
 
 Prevent rebuilding installer MSI files from source. Used to be able to include signed MSI files in the bundle.
 (Default: OFF)
-
-### speechd
-
-Build support for Speech Dispatcher.
-(Default: ON)
 
 ### static
 
@@ -229,11 +199,6 @@ Include languages other than English.
 Check for updates by default.
 (Default: ON)
 
-### use-pkgconf-install-paths
-
-Try to query install paths from pkgconf - this is incompatible to using CMAKE_INSTALL_PREFIX
-(Default: OFF)
-
 ### use-timestamps
 
 Allow using compile-time timestamps
@@ -252,11 +217,6 @@ Build support for WASAPI.
 ### xboxinput
 
 Build support for global shortcuts from Xbox controllers via the XInput DLL.
-(Default: ON)
-
-### xinput2
-
-Build support for XI2.
 (Default: ON)
 
 ### zeroconf

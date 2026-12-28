@@ -12,8 +12,4 @@ add_library(gtav SHARED
 	"../ProcessWindows.cpp"
 )
 
-if(WIN32)
-	target_sources(gtav PRIVATE "../HostWindows.cpp")
-else()
-	target_sources(gtav PRIVATE "../HostLinux.cpp")
-endif()
+target_sources(gtav PRIVATE "../HostWindows.cpp")

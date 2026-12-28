@@ -6,19 +6,14 @@
 #ifndef PROCESSBASE_H_
 #define PROCESSBASE_H_
 
-#ifdef OS_WINDOWS
-#	include "HostWindows.h"
+#include "HostWindows.h"
 using Host = HostWindows;
-#else
-#	include "HostLinux.h"
-using Host = HostLinux;
-#endif
 
 #include <map>
 #include <vector>
 
 /// Abstract class.
-/// Only defines stuff that can be used with both Linux and Windows processes.
+/// Only defines stuff that can be used with all Windows processes.
 class ProcessBase : public Host {
 protected:
 	bool m_ok;

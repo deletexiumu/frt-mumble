@@ -13,11 +13,6 @@
 #	include <ws2tcpip.h>
 #else
 #	include <arpa/inet.h>
-#	if defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
-#		include <netinet/in.h>
-#		include <sys/socket.h>
-#		include <sys/types.h>
-#	endif
 #endif
 
 #include <cassert>
@@ -129,8 +124,8 @@ std::string HostAddress::toStdString() const {
 }
 
 bool HostAddress::isV6() const {
-	std::uint64_t firstEightBytes      = *(reinterpret_cast< const std::uint64_t * >(m_byteRepresentation.data()));
-	std::uint16_t bytesNineAndTen      = *(reinterpret_cast< const std::uint16_t * >(&m_byteRepresentation[8]));
+	std::uint64_t firstEightBytes      = *(reinterpret_cast< const std::uint64_t      *>(m_byteRepresentation.data()));
+	std::uint16_t bytesNineAndTen      = *(reinterpret_cast< const std::uint16_t      *>(&m_byteRepresentation[8]));
 	std::uint16_t bytesElevenAndTwelve = *(reinterpret_cast< const std::uint16_t * >(&m_byteRepresentation[10]));
 	return firstEightBytes != 0 || bytesNineAndTen != 0 || bytesElevenAndTwelve != 0xFFFF;
 }

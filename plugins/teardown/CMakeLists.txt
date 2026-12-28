@@ -10,8 +10,4 @@ add_library(teardown SHARED
 	"../ProcessBase.cpp"
 	"../ProcessWindows.cpp")
 
-if(WIN32)
-	target_sources(teardown PRIVATE "../HostWindows.cpp")
-else()
-	target_sources(teardown PRIVATE "../HostLinux.cpp")
-endif()
+target_sources(teardown PRIVATE "../HostWindows.cpp")

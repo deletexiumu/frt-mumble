@@ -10,8 +10,4 @@ add_library(grounded SHARED
 	"../ProcessBase.cpp"
 	"../ProcessWindows.cpp")
 
-if(WIN32)
-	target_sources(grounded PRIVATE "../HostWindows.cpp")
-else()
-	target_sources(grounded PRIVATE "../HostLinux.cpp")
-endif()
+target_sources(grounded PRIVATE "../HostWindows.cpp")

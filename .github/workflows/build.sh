@@ -22,8 +22,6 @@ if ! [[ "$build_type" = "static" ]]; then
 fi
 
 case "$os" in
-	"ubuntu")
-		;;
 	"windows")
 		if ! [[ "$arch" = "x86_64" ]]; then
 			echo "Unsupported architecture '$arch'"

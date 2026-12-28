@@ -8,9 +8,6 @@
 
 #include "mumble_positional_audio_utils.h"
 
-#ifdef OS_LINUX
-#	include "ProcessLinux.h"
-#endif
 #include "ProcessWindows.h"
 
 #include <cstring>
@@ -19,11 +16,7 @@
 
 std::unique_ptr< ProcessBase > proc;
 
-#ifdef OS_WINDOWS
 static constexpr bool isWin32 = true;
-#else
-static bool isWin32 = false;
-#endif
 
 #include "client.h"
 #include "common.h"
@@ -187,12 +180,7 @@ static int fetch(float *avatarPos, float *avatarFront, float *avatarTop, float *
 }
 
 static bool tryInit(const std::multimap< std::wstring, unsigned long long int > &pids) {
-	const std::vector< std::string > names{
-#ifdef OS_LINUX
-		"hl2_linux",
-#endif
-		"left4dead2.exe", "left4dead.exe"
-	};
+	const std::vector< std::string > names{ "left4dead2.exe", "left4dead.exe" };
 
 	for (const auto &name : names) {
 		const auto iter = pids.find(std::wstring(name.cbegin(), name.cend()));
@@ -201,16 +189,7 @@ static bool tryInit(const std::multimap< std::wstring, unsigned long long int > 
 		}
 
 		const auto id = iter->second;
-#ifdef OS_WINDOWS
 		proc.reset(new ProcessWindows(id, name));
-#else
-		isWin32 = HostLinux::isWine(id);
-		if (isWin32) {
-			proc.reset(new ProcessWindows(id, name));
-		} else {
-			proc.reset(new ProcessLinux(id, name));
-		}
-#endif
 		if (proc->isOk()) {
 			return true;
 		}
