@@ -243,6 +243,11 @@ Database::Database(const QString &dbname) {
 			   + QString::number(
 				   static_cast< int >(ChannelFilterMode::HIDE))); // Upgrade path, failing this query is not noteworthy
 
+	execQueryAndLogFailure(query,
+						   QLatin1String("CREATE TABLE IF NOT EXISTS `channel_expansions` (`server_cert_digest` TEXT "
+										 "NOT NULL, `channel_id` INTEGER NOT NULL, `expanded` INTEGER NOT NULL, "
+										 "PRIMARY KEY (`server_cert_digest`, `channel_id`))"));
+
 	execQueryAndLogFailure(query, QLatin1String("CREATE TABLE IF NOT EXISTS `pingcache` (`id` INTEGER PRIMARY KEY "
 												"AUTOINCREMENT, `hostname` TEXT, `port` INTEGER, `ping` INTEGER)"));
 	execQueryAndLogFailure(
@@ -486,6 +491,43 @@ void Database::setChannelFilterMode(const QByteArray &server_cert_digest, const 
 	query.bindValue(0, server_cert_digest);
 	query.bindValue(1, channel_id);
 
+	execQueryAndLogFailure(query);
+}
+
+QHash< unsigned int, bool > Database::getChannelExpansions(const QByteArray &server_cert_digest) {
+	QSqlQuery query(db);
+	QHash< unsigned int, bool > expansions;
+
+	query.prepare(
+		QLatin1String("SELECT `channel_id`, `expanded` FROM `channel_expansions` WHERE `server_cert_digest` = ?"));
+	query.addBindValue(server_cert_digest);
+	execQueryAndLogFailure(query);
+	while (query.next()) {
+		expansions.insert(query.value(0).toUInt(), query.value(1).toBool());
+	}
+
+	return expansions;
+}
+
+void Database::setChannelExpansion(const QByteArray &server_cert_digest, const unsigned int channel_id,
+								   const bool expanded) {
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("INSERT OR REPLACE INTO `channel_expansions` (`server_cert_digest`, `channel_id`, "
+								"`expanded`) VALUES (?, ?, ?)"));
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	query.addBindValue(expanded);
+	execQueryAndLogFailure(query);
+}
+
+void Database::clearChannelExpansion(const QByteArray &server_cert_digest, const unsigned int channel_id) {
+	QSqlQuery query(db);
+
+	query.prepare(
+		QLatin1String("DELETE FROM `channel_expansions` WHERE `server_cert_digest` = ? AND `channel_id` = ?"));
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
 	execQueryAndLogFailure(query);
 }
 

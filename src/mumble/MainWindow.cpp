@@ -3582,6 +3582,7 @@ void MainWindow::serverConnected() {
 	Channel *root = Channel::get(ROOT_CHANNEL_ID);
 	pmModel->renameChannel(root, tr("Root"));
 	pmModel->setCommentHash(root, QByteArray());
+	pmModel->loadExpansionChoices();
 	root->uiPermissions = 0;
 
 	qtvUsers->setRowHidden(0, QModelIndex(), false);

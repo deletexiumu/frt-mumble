@@ -39,6 +39,8 @@ private:
 
 	int m_iconTotalDimension;
 	qt_unique_ptr< UserDelegate > m_userDelegate;
+	/// Whether the item that is currently being expanded or collapsed was not toggled by the user
+	bool m_automaticExpansion = false;
 	void adjustIcons();
 
 protected:
@@ -50,6 +52,8 @@ protected:
 public:
 	UserView(QWidget *);
 	void keyboardSearch(const QString &search) Q_DECL_OVERRIDE;
+	/// Expands or collapses the given index without treating this as a choice made by the user
+	void setExpandedAutomatically(const QModelIndex &index, bool expanded);
 	/// Scrolls to the given index. In contrast to QTreeView's implementation, this does not expand collapsed
 	/// parents. If the index is hidden inside a collapsed item, that item is scrolled to instead.
 	void scrollTo(const QModelIndex &index, ScrollHint hint = EnsureVisible) Q_DECL_OVERRIDE;
@@ -58,6 +62,7 @@ public:
 
 public slots:
 	void nodeActivated(const QModelIndex &idx);
+	void nodeExpansionChanged(const QModelIndex &idx, bool expanded);
 	void updateChannel(const QModelIndex &index);
 };
 

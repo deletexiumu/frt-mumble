@@ -83,6 +83,8 @@ protected:
 	ModelItem *miRoot;
 	QSet< Channel * > qsLinked;
 	QMap< QString, ClientUser * > qmHashes;
+	/// The channels that the user has explicitly expanded (true) or collapsed (false), by the channel's ID
+	QHash< unsigned int, bool > m_expansionChoices;
 
 	bool bClicked;
 
@@ -192,8 +194,20 @@ public:
 	void removeAll();
 
 	/// Expands the given channel and all of its parents
-	void expandAll(Channel *c);
+	///
+	/// @param c The channel to expand
+	/// @param overrideUser Whether to also expand channels that the user has explicitly collapsed
+	void expandAll(Channel *c, bool overrideUser = true);
+	/// Collapses the given channel and its parents as long as they are empty and haven't been explicitly expanded by
+	/// the user
 	void collapseEmpty(Channel *c);
+
+	/// Loads which channels of the current server the user has expanded or collapsed in the past
+	void loadExpansionChoices();
+	/// Remembers that the user has expanded or collapsed the given channel
+	void rememberExpansion(const Channel *c, bool expanded);
+	/// Forgets whether the user has expanded or collapsed the given channel
+	void forgetExpansion(const Channel *c);
 
 	QVariant otherRoles(const QModelIndex &idx, int role) const;
 
