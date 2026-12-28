@@ -1011,6 +1011,14 @@ void UserModel::ensureSelfVisible() {
 	if (!Global::get().uiSession)
 		return;
 
+	expandAll(ClientUser::get(Global::get().uiSession)->cChannel);
+	scrollToSelf();
+}
+
+void UserModel::scrollToSelf() {
+	if (!Global::get().uiSession)
+		return;
+
 	Global::get().mw->qtvUsers->scrollTo(index(ClientUser::get(Global::get().uiSession)));
 }
 
@@ -1460,6 +1468,7 @@ void UserModel::setSelectedChannelListener(unsigned int userSession, unsigned in
 
 	QTreeView *v = Global::get().mw->qtvUsers;
 	if (v) {
+		expandAll(Channel::get(channelID));
 		v->setCurrentIndex(idx);
 	}
 }
@@ -1569,7 +1578,7 @@ void UserModel::moveChannel(Channel *c, Channel *p) {
 		pi = pi->parent;
 	}
 
-	ensureSelfVisible();
+	scrollToSelf();
 
 	if (Global::get().s.ceExpand == Settings::ChannelsWithUsers) {
 		collapseEmpty(oc);
@@ -1659,6 +1668,7 @@ void UserModel::setSelectedUser(unsigned int session) {
 
 	QTreeView *v = Global::get().mw->qtvUsers;
 	if (v) {
+		expandAll(ClientUser::get(session)->cChannel);
 		v->setCurrentIndex(idx);
 	}
 }
@@ -1703,6 +1713,7 @@ void UserModel::setSelectedChannel(unsigned int id) {
 
 	QTreeView *v = Global::get().mw->qtvUsers;
 	if (v) {
+		expandAll(Channel::get(id)->cParent);
 		v->setCurrentIndex(idx);
 	}
 }
