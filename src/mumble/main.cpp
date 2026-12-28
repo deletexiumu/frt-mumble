@@ -55,6 +55,7 @@
 
 #include <QLocale>
 #include <QScreen>
+#include <QSslCertificate>
 #include <QtCore/QProcess>
 #include <QtGui/QDesktopServices>
 #include <QtWidgets/QMessageBox>
@@ -62,6 +63,7 @@
 
 #include <algorithm>
 #include <exception>
+#include <future>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -410,6 +412,11 @@ int main(int argc, char **argv) {
 #endif
 
 	MumbleSSL::initialize();
+
+	// Qt loads the system's CA certificates the first time that a certificate is used, which takes about 100 ms on
+	// macOS. Get that done in the background while the rest of the client starts up.
+	std::future< void > sslWarmUp = std::async(std::launch::async, []() { QSslCertificate(); });
+
 	CLIOptions options = parseCLI(argc, argv);
 
 	if (options.quit) {
