@@ -42,7 +42,8 @@ namespace {
 				 { "start", caption.start },
 				 { "source", caption.source },
 				 { "target", caption.target },
-				 { "final", caption.final } };
+				 { "final", caption.final },
+				 { "edited", caption.edited } };
 	}
 
 	bool isSameService(const SessionConfig &a, const SessionConfig &b) {
@@ -221,17 +222,17 @@ SessionConfig Service::sessionConfig() const {
 	return sessionConfig(promptOptions());
 }
 
-SessionConfig Service::ownSessionConfig() const {
+SessionConfig Service::ownSessionConfig(const QString &language) const {
 	PromptOptions options = promptOptions();
 	options.direction     = Direction::ToOther;
 
-	const QString language = m_config["speakLanguage"].toString();
 	if (language != options.otherLanguage) {
 		options.otherLanguage      = language;
 		options.customTranslations = false;
 	}
 
 	SessionConfig config = sessionConfig(options);
+	config.model         = Protocol::ownSpeechModel(config.provider, config.model);
 	// The user might want to play the translation to somebody
 	config.wantAudio = true;
 	return config;
@@ -292,6 +293,10 @@ WebServer::Response Service::handleRequest(const QByteArray &method, const QByte
 		} else {
 			hold();
 		}
+	} else if (path == "/api/retranslate") {
+		retranslate(body["id"].toString().toULongLong(), body["source"].toString().trimmed());
+	} else if (path == "/api/edit") {
+		editTranslation(body["id"].toString().toULongLong(), body["target"].toString().trimmed());
 	} else if (path == "/api/clear") {
 		m_captions.clear();
 	} else {
@@ -326,6 +331,8 @@ QJsonObject Service::state() const {
 
 	const Capabilities capabilities = Protocol::capabilities(m_config["provider"].toString(), model());
 
+	const SessionConfig own = ownSessionConfig(m_config["speakLanguage"].toString());
+
 	QJsonArray captions;
 	for (const Caption &caption : m_captions) {
 		captions << toJson(caption);
@@ -336,6 +343,8 @@ QJsonObject Service::state() const {
 			 { "available", available },
 			 { "model", model() },
 			 { "models", QJsonArray::fromStringList(m_models) },
+			 { "ownModel", own.model },
+			 { "canRetranslate", !Protocol::create(own)->translateText(QStringLiteral("x")).isEmpty() },
 			 { "capabilities", QJsonObject{ { "bidirectional", capabilities.bidirectional },
 											{ "glossary", capabilities.glossary },
 											{ "textOnly", capabilities.textOnly },
@@ -365,7 +374,7 @@ QJsonObject Service::statistics() const {
 	const Pricing pricing = Protocol::pricing(m_config["provider"].toString(), model());
 	return { { "type", "statistics" },
 			 { "seconds", m_sentSeconds },
-			 { "cost", (m_sentSeconds * pricing.input + m_generatedSeconds * pricing.output) / 60 },
+			 { "cost", m_cost },
 			 { "hasPrice", pricing.input > 0 },
 			 { "skipped", m_skipped } };
 }
@@ -410,10 +419,10 @@ void Service::start() {
 		return;
 	}
 
-	m_sentSeconds      = 0;
-	m_generatedSeconds = 0;
-	m_skipped          = 0;
-	m_lastAttended     = QDateTime::currentMSecsSinceEpoch();
+	m_sentSeconds  = 0;
+	m_cost         = 0;
+	m_skipped      = 0;
+	m_lastAttended = QDateTime::currentMSecsSinceEpoch();
 
 	// Discard what is left from the previous run
 	AudioTap::Block block;
@@ -464,8 +473,14 @@ Interpreter *Service::createInterpreter(const SessionConfig &config, const Inter
 							  { "caption", QString::number(captionID) },
 							  { "pcm", QString::fromLatin1(pcm.toBase64()) } });
 	});
-	connect(interpreter, &Interpreter::audioSent, this, [this](double seconds) { m_sentSeconds += seconds; });
-	connect(interpreter, &Interpreter::audioGenerated, this, [this](double seconds) { m_generatedSeconds += seconds; });
+	// Own speech might use another model than the one that is selected
+	const Pricing pricing = Protocol::pricing(config.provider, config.model);
+	connect(interpreter, &Interpreter::audioSent, this, [this, pricing](double seconds) {
+		m_sentSeconds += seconds;
+		m_cost += seconds * pricing.input / 60;
+	});
+	connect(interpreter, &Interpreter::audioGenerated, this,
+			[this, pricing](double seconds) { m_cost += seconds * pricing.output / 60; });
 	connect(interpreter, &Interpreter::utterancesSkipped, this, [this](int count) { m_skipped += count; });
 	connect(interpreter, &Interpreter::warning, this, &Service::showWarning);
 	return interpreter;
@@ -475,7 +490,7 @@ void Service::removeInterpreter(Interpreter *&interpreter) {
 	if (!interpreter) {
 		return;
 	}
-	const bool isOwn = interpreter == m_ownInterpreter;
+	const bool isOwn = interpreter != m_interpreter;
 	interpreter->disconnect(this);
 	// Might be called by a signal of the interpreter
 	interpreter->deleteLater();
@@ -514,7 +529,7 @@ void Service::startCapture() {
 	// Pressed again before the end of the previous utterance was processed
 	endCapture(now);
 
-	const SessionConfig config = ownSessionConfig();
+	const SessionConfig config = ownSessionConfig(m_config["speakLanguage"].toString());
 	const QString problem      = findProblem(config);
 	if (!problem.isEmpty()) {
 		showWarning(problem);
@@ -522,15 +537,11 @@ void Service::startCapture() {
 	}
 
 	if (m_ownInterpreter && m_ownInterpreter->config() != config) {
-		removeInterpreter(m_ownInterpreter);
+		// Might still be busy with the previous utterance
+		m_finishing.append(std::exchange(m_ownInterpreter, nullptr));
 	}
 	if (!m_ownInterpreter) {
-		m_ownInterpreter = createInterpreter(config, {});
-		connect(m_ownInterpreter, &Interpreter::rejected, this, [this](const QString &reason) {
-			endCapture(QDateTime::currentMSecsSinceEpoch());
-			removeInterpreter(m_ownInterpreter);
-			showWarning(reason);
-		});
+		m_ownInterpreter = createOwnInterpreter(config);
 	}
 
 	m_gotMicrophone = false;
@@ -539,6 +550,65 @@ void Service::startCapture() {
 	m_isCapturing = true;
 
 	m_ownInterpreter->connectToService();
+}
+
+Interpreter *Service::createOwnInterpreter(const SessionConfig &config) {
+	Interpreter *interpreter = createInterpreter(config, {});
+	connect(interpreter, &Interpreter::rejected, this, [this, interpreter](const QString &reason) {
+		if (interpreter == m_ownInterpreter) {
+			endCapture(QDateTime::currentMSecsSinceEpoch());
+			m_ownInterpreter = nullptr;
+		}
+		m_finishing.removeOne(interpreter);
+		// Never had a session and thus doesn't have any captions that would have to be completed
+		interpreter->disconnect(this);
+		interpreter->deleteLater();
+		showWarning(reason);
+	});
+	return interpreter;
+}
+
+void Service::retranslate(quint64 captionID, const QString &source) {
+	for (const Caption &caption : m_captions) {
+		if (caption.id != captionID || caption.session != OWN_SESSION) {
+			continue;
+		}
+		if (!caption.final) {
+			// Might have been corrected in another page
+			showWarning(tr("This is still being translated. Please try again afterwards."));
+			return;
+		}
+
+		const SessionConfig config = ownSessionConfig(caption.language);
+		const QString problem      = findProblem(config);
+		if (!problem.isEmpty()) {
+			showWarning(problem);
+			return;
+		}
+		// Corrections of the same caption have to be processed one after another
+		Interpreter *interpreter = nullptr;
+		for (Interpreter *candidate : m_finishing + QList< Interpreter * >{ m_ownInterpreter }) {
+			if (candidate && candidate->config() == config) {
+				interpreter = candidate;
+			}
+		}
+		if (!interpreter) {
+			interpreter = createOwnInterpreter(config);
+			m_finishing.append(interpreter);
+		}
+		interpreter->connectToService();
+		interpreter->translateText(caption, source, QDateTime::currentMSecsSinceEpoch());
+		return;
+	}
+}
+
+void Service::editTranslation(quint64 captionID, const QString &target) {
+	for (Caption &caption : m_captions) {
+		if (caption.id == captionID && caption.session == OWN_SESSION && caption.final) {
+			caption.target = target;
+			caption.edited = true;
+		}
+	}
 }
 
 void Service::endCapture(qint64 now) {
@@ -655,6 +725,12 @@ void Service::tick() {
 	}
 	if (m_ownInterpreter) {
 		m_ownInterpreter->tick(now);
+	}
+	for (qsizetype i = m_finishing.size() - 1; i >= 0; --i) {
+		m_finishing[i]->tick(now);
+		if (!m_finishing[i]->isBusy(now)) {
+			m_finishing.takeAt(i)->deleteLater();
+		}
 	}
 
 	updateState(now);

@@ -19,6 +19,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 
 namespace LiveTranslate {
@@ -49,9 +50,13 @@ public:
 	void addAudio(const AudioTap::Block &block, qint64 now);
 	/// Ends the current utterance of the speaker. Otherwise, it ends after a pause.
 	void endSpeech(quint32 session, qint64 now);
+	/// Translates the corrected source of a caption
+	void translateText(const Caption &caption, const QString &source, qint64 now);
 	/// Has to be called regularly
 	void tick(qint64 now);
 
+	/// Whether anything is still being translated or waiting for it
+	bool isBusy(qint64 now) const;
 	/// Whether the service is available
 	bool isWorking() const;
 	/// The names of those who are speaking at the moment
@@ -76,6 +81,9 @@ private:
 		/// Audio that hasn't been passed to a lane yet
 		QByteArray pcm;
 		bool ended = false;
+		/// If set, its corrected source is translated instead of the audio
+		std::optional< Caption > caption;
+		QString source;
 		Lane *lane = nullptr;
 	};
 	struct Speaker {

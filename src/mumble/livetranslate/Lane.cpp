@@ -94,7 +94,7 @@ void Lane::disconnectFromService() {
 	m_items.clear();
 }
 
-void Lane::begin(quint32 session, const QString &speaker, qint64 start) {
+void Lane::startUtterance(quint32 session, const QString &speaker, qint64 start) {
 	m_phase        = Phase::Speaking;
 	m_session      = session;
 	m_speaker      = speaker;
@@ -105,7 +105,10 @@ void Lane::begin(quint32 session, const QString &speaker, qint64 start) {
 	m_silentMs     = MAX_SILENCE_MS;
 	m_sentMs       = 0;
 	++m_utterances;
+}
 
+void Lane::begin(quint32 session, const QString &speaker, qint64 start) {
+	startUtterance(session, speaker, start);
 	send(m_protocol->beginSpeech());
 	// Shows that somebody is speaking before there is any text
 	emit captionChanged(currentCaption());
@@ -128,7 +131,26 @@ void Lane::end() {
 
 	m_phase        = Phase::Finishing;
 	m_finishedAt   = QDateTime::currentMSecsSinceEpoch();
+	m_silenceUntil = m_finishedAt;
 	m_turnComplete = false;
+}
+
+void Lane::translateText(const Caption &caption, const QString &source) {
+	startUtterance(caption.session, caption.speaker, caption.start);
+
+	Caption next  = caption;
+	next.language = m_config.targetLanguage;
+	next.source   = source;
+	next.target   = QString();
+	next.final    = false;
+	next.edited   = false;
+	m_original    = caption;
+	m_captions.append(next);
+	emit captionChanged(next);
+
+	send(m_protocol->translateText(source));
+	m_phase      = Phase::Finishing;
+	m_finishedAt = QDateTime::currentMSecsSinceEpoch();
 }
 
 void Lane::poll(qint64 now) {
@@ -140,11 +162,23 @@ void Lane::poll(qint64 now) {
 	}
 
 	if (m_phase == Phase::Finishing) {
+		if (!m_protocol->hasTurns()) {
+			// The model only proceeds while it receives audio
+			const qint64 duration = std::clamp< qint64 >(now - m_silenceUntil, 0, 1000);
+			const qint64 samples  = duration * m_protocol->inputRate() / 1000;
+			m_silenceUntil        = now;
+			send({ m_protocol->audio(QByteArray(samples * static_cast< qint64 >(sizeof(qint16)), '\0')) });
+			emit audioSent(samples * static_cast< qint64 >(sizeof(qint16)));
+		}
+
 		const qint64 quiet = now - qMax(m_lastEvent, m_finishedAt);
 		if (m_protocol->isStreaming()) {
 			const bool hasText = !m_captions.isEmpty() && !m_captions.last().target.isEmpty();
-			if (now - qMax(m_lastText, m_finishedAt) >= MAX_FINISHING_MS + m_sentMs
-				|| quiet >= (m_turnComplete ? QUIET_AFTER_TURN_MS : hasText ? QUIET_MS : QUIET_WITHOUT_TEXT_MS)) {
+			if (now - m_finishedAt >= MAX_FINISHING_MS + m_sentMs) {
+				// The model might be repeating itself endlessly. None of that must reach the next utterance.
+				disconnectFromService();
+				finishUtterance();
+			} else if (quiet >= (m_turnComplete ? QUIET_AFTER_TURN_MS : hasText ? QUIET_MS : QUIET_WITHOUT_TEXT_MS)) {
 				if (m_gotEvents) {
 					finishUtterance();
 				} else {
@@ -162,6 +196,10 @@ void Lane::poll(qint64 now) {
 			m_failures = 0;
 		}
 	}
+}
+
+bool Lane::isRecent(qint64 now) const {
+	return m_socket && now - m_lastEvent < SETTLE_MS;
 }
 
 bool Lane::isSettled(qint64 now) const {
@@ -197,7 +235,6 @@ void Lane::handleEvent(const ServerEvent &event) {
 
 	// Audio needs a closer look, as it might be silent
 	if (event.type != Type::Ready && event.type != Type::GoAway && event.type != Type::Audio) {
-		m_lastText = QDateTime::currentMSecsSinceEpoch();
 		noteActivity(event.type != Type::Error);
 	}
 
@@ -366,6 +403,11 @@ void Lane::appendSource(const ServerEvent &event) {
 
 void Lane::finishCaption() {
 	if (!m_captions.isEmpty() && !m_captions.last().final) {
+		if (m_original && m_captions.last().target.trimmed().isEmpty()) {
+			m_captions.last() = *m_original;
+			emit warning(tr("The corrected text could not be translated"));
+		}
+		m_original.reset();
 		m_captions.last().final = true;
 		emit captionChanged(m_captions.last());
 	}

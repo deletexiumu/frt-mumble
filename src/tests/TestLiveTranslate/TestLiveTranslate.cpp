@@ -32,6 +32,13 @@ QJsonObject json(const QByteArray &data) {
 	return QJsonDocument::fromJson(data).object();
 }
 
+/// Whether this is the silence that Gemini receives after an utterance
+bool isSilence(const QJsonObject &message) {
+	const QString data = message["realtimeInput"].toObject()["audio"].toObject()["data"].toString();
+	return !data.isEmpty() && QByteArray::fromBase64(data.toLatin1()).count('\0') > 1000
+		   && QByteArray::fromBase64(data.toLatin1()).count('\0') == QByteArray::fromBase64(data.toLatin1()).size();
+}
+
 /// A translation service that runs in this process
 class MockService : public QObject {
 public:
@@ -350,6 +357,10 @@ private slots:
 		QCOMPARE(targetLanguage(options), QStringLiteral("en"));
 		QVERIFY(buildPrompt(options).contains("- 皇冠蜥级 = basi"));
 		QVERIFY(buildPrompt(options).contains("- 暴风舰队型 = CFNI"));
+		QVERIFY(buildPrompt(options).contains("- 轻拦 = dictor"));
+		QVERIFY(buildPrompt(options).contains("- 重拦 = hic"));
+		QVERIFY(buildPrompt(options).contains("- 轻重拦 = DICs and HICs"));
+		QVERIFY(buildPrompt(options).contains("- 后勤 = logi"));
 
 		options.direction     = Direction::Both;
 		options.eveTerms      = false;
@@ -371,7 +382,8 @@ private slots:
 		QCOMPARE(setup["generationConfig"].toObject()["translationConfig"].toObject()["targetLanguageCode"].toString(),
 				 QStringLiteral("zh-Hans"));
 		QVERIFY(protocol->beginSpeech().isEmpty());
-		QVERIFY(json(protocol->endSpeech().first())["realtimeInput"].toObject()["audioStreamEnd"].toBool());
+		QVERIFY(protocol->endSpeech().isEmpty());
+		QVERIFY(protocol->translateText("x").isEmpty());
 		QVERIFY(!protocol->hasTurns());
 
 		const auto events = protocol->parse(
@@ -392,6 +404,7 @@ private slots:
 		QVERIFY(setup["realtimeInputConfig"].toObject()["automaticActivityDetection"].toObject()["disabled"].toBool());
 		QVERIFY(json(protocol->beginSpeech().first())["realtimeInput"].toObject().contains("activityStart"));
 		QVERIFY(json(protocol->endSpeech().first())["realtimeInput"].toObject().contains("activityEnd"));
+		QVERIFY(json(protocol->translateText("x").first())["clientContent"].toObject()["turnComplete"].toBool());
 		QVERIFY(protocol->parse(R"({"serverContent":{"turnComplete":true}})").first().type == Type::TurnComplete);
 	}
 
@@ -633,7 +646,8 @@ private slots:
 		MockService mock([](MockService::Client &client, const QJsonObject &message) {
 			if (message.contains("setup")) {
 				MockService::send(client, QJsonObject{ { "setupComplete", QJsonObject() } });
-			} else if (message["realtimeInput"].toObject().contains("audioStreamEnd")) {
+			} else if (isSilence(message) && !client.socket->property("isDone").toBool()) {
+				client.socket->setProperty("isDone", true);
 				MockService::send(client,
 								  { { "serverContent",
 									  QJsonObject{ { "inputTranscription", QJsonObject{ { "text", "Hello" } } },
@@ -650,15 +664,13 @@ private slots:
 	}
 
 	void continuousSilence() {
-		// Long enough to be split if somebody else said it
-		const QString text = "This is a sentence that has got more than sixty characters in total.";
 		// After the translation, Gemini continues to send silence in real time until the connection is closed
-		MockService mock([text](MockService::Client &client, const QJsonObject &message) {
+		MockService mock([](MockService::Client &client, const QJsonObject &message) {
 			if (message.contains("setup")) {
 				MockService::send(client, QJsonObject{ { "setupComplete", QJsonObject() } });
 				return;
 			}
-			if (!message["realtimeInput"].toObject().contains("audioStreamEnd")) {
+			if (!isSilence(message) || client.socket->findChild< QTimer * >()) {
 				return;
 			}
 			const auto audio = [](const QByteArray &pcm) {
@@ -670,7 +682,7 @@ private slots:
 			};
 			MockService::send(
 				client,
-				{ { "serverContent", QJsonObject{ { "outputTranscription", QJsonObject{ { "text", text } } } } } });
+				{ { "serverContent", QJsonObject{ { "outputTranscription", QJsonObject{ { "text", "Hello" } } } } } });
 			// 100 ms of audio per 100 ms: two seconds of speech, then silence
 			QTimer *timer      = new QTimer(client.socket);
 			QTcpSocket *socket = client.socket;
@@ -687,9 +699,8 @@ private slots:
 		QTcpSocket page;
 		fixture.configure("gemini", "gemini-4-live-translate", mock.url(), { { "lanes", 1 }, { "wantAudio", true } });
 		fixture.listen(page);
-		fixture.request("POST", "/api/speak", { { "active", true } });
-		fixture.speakIntoMicrophone(400);
-		fixture.request("POST", "/api/speak", { { "active", false } });
+		fixture.request("POST", "/api/start");
+		fixture.speak(1, 400);
 		QTRY_COMPARE(fixture.state()["captions"].toArray().size(), 1);
 		QTest::qWait(1800);
 		// The text is complete, but the speech is not
@@ -707,11 +718,157 @@ private slots:
 		QCOMPARE(fixture.state()["statistics"].toObject()["cost"].toDouble(), cost);
 
 		// The next one leads to a new connection
-		fixture.request("POST", "/api/speak", { { "active", true } });
-		fixture.speakIntoMicrophone(400);
-		fixture.request("POST", "/api/speak", { { "active", false } });
+		fixture.speak(2, 400);
 		QTRY_COMPARE(fixture.state()["captions"].toArray().size(), 2);
 		QCOMPARE(mock.clients.size(), std::size_t(2));
+	}
+
+	void corrections() {
+		QStringList texts;
+		MockService mock([&texts](MockService::Client &client, const QJsonObject &message) {
+			const QString type = message["type"].toString();
+			if (type == "session.update") {
+				MockService::send(client, "session.updated");
+			} else if (type == "conversation.item.create") {
+				texts << message["item"].toObject()["content"].toArray()[0].toObject()["text"].toString();
+			} else if (type == "response.create") {
+				MockService::send(client, "response.output_text.delta",
+								  { { "delta", QString("Translation %1").arg(texts.size()) } });
+				MockService::send(client, "response.done");
+			}
+		});
+		Fixture fixture;
+		fixture.configure("custom", "model", mock.url(), { { "speakLanguage", "fr" } });
+		QTcpSocket page;
+		fixture.listen(page);
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		fixture.speakIntoMicrophone(500);
+		fixture.request("POST", "/api/speak", { { "active", false } });
+		const auto caption = [&fixture]() { return fixture.state()["captions"].toArray()[0].toObject(); };
+		QTRY_COMPARE(fixture.state()["captions"].toArray().size(), 1);
+		QTRY_VERIFY(caption()["final"].toBool());
+		QVERIFY(fixture.state()["canRetranslate"].toBool());
+
+		// The language that has been selected in the meantime doesn't matter
+		fixture.request("POST", "/api/config", { { "speakLanguage", "es" } });
+		const QJsonValue id = caption()["id"];
+		fixture.request("POST", "/api/retranslate", { { "id", id }, { "source", "轻拦" } });
+		QTRY_COMPARE(caption()["target"].toString(), QStringLiteral("Translation 1"));
+		QCOMPARE(texts, QStringList{ "轻拦" });
+		QCOMPARE(caption()["source"].toString(), QStringLiteral("轻拦"));
+		QCOMPARE(caption()["language"].toString(), QStringLiteral("fr"));
+		QCOMPARE(caption()["id"], id);
+		QTRY_VERIFY(caption()["final"].toBool());
+		QCOMPARE(fixture.state()["captions"].toArray().size(), 1);
+
+		fixture.request("POST", "/api/edit", { { "id", id }, { "target", "Dictor" } });
+		QCOMPARE(caption()["target"].toString(), QStringLiteral("Dictor"));
+		QVERIFY(caption()["edited"].toBool());
+	}
+
+	void correctionsInAnotherLanguage() {
+		int requests = 0;
+		MockService mock([&requests](MockService::Client &client, const QJsonObject &message) {
+			const QString type = message["type"].toString();
+			if (type == "session.update") {
+				// The last session takes longer, so that several corrections are waiting for it
+				QTcpSocket *socket = client.socket;
+				QTimer::singleShot(requests < 4 ? 0 : 500, socket, [socket]() {
+					MockService::Client target;
+					target.socket = socket;
+					MockService::send(target, "session.updated");
+				});
+			} else if (type == "response.create") {
+				++requests;
+				if (requests == 2) {
+					// The second utterance takes a while
+					return;
+				}
+				if (requests == 4) {
+					MockService::close(client, 1011, "Internal error");
+					return;
+				}
+				MockService::send(client, "response.output_text.delta", { { "delta", QString::number(requests) } });
+				MockService::send(client, "response.done");
+			}
+		});
+		Fixture fixture;
+		fixture.configure("custom", "model", mock.url());
+		const auto speak = [&fixture](const QString &language) {
+			fixture.request("POST", "/api/config", { { "speakLanguage", language } });
+			fixture.request("POST", "/api/speak", { { "active", true } });
+			fixture.speakIntoMicrophone(500);
+			fixture.request("POST", "/api/speak", { { "active", false } });
+		};
+		const auto caption = [&fixture](int index) {
+			// Unlike the operator, at() is safe if there is no such caption yet
+			return fixture.state()["captions"].toArray().at(index).toObject();
+		};
+		speak("fr");
+		QTRY_COMPARE(caption(0)["target"].toString(), QStringLiteral("1"));
+		speak("es");
+		QTRY_COMPARE(requests, 2);
+
+		// Has an own connection and doesn't disturb the pending utterance
+		fixture.request("POST", "/api/retranslate", { { "id", caption(0)["id"] }, { "source", "a" } });
+		QTRY_COMPARE(caption(0)["target"].toString(), QStringLiteral("3"));
+		QTRY_VERIFY(caption(0)["final"].toBool());
+		QVERIFY(!caption(1)["final"].toBool());
+
+		// Must not be ignored silently
+		fixture.request("POST", "/api/retranslate", { { "id", caption(1)["id"] }, { "source", "x" } });
+		QTRY_VERIFY(fixture.state()["status"].toObject()["message"].toString().contains("still being translated"));
+		QCOMPARE(requests, 3);
+
+		// Failures must not destroy what is already there
+		fixture.request("POST", "/api/retranslate", { { "id", caption(0)["id"] }, { "source", "b" } });
+		QTRY_COMPARE(requests, 4);
+		QTRY_VERIFY(caption(0)["final"].toBool());
+		QCOMPARE(caption(0)["target"].toString(), QStringLiteral("3"));
+		QCOMPARE(caption(0)["source"].toString(), QStringLiteral("a"));
+
+		// The last correction wins
+		fixture.request("POST", "/api/retranslate", { { "id", caption(0)["id"] }, { "source", "c" } });
+		fixture.request("POST", "/api/retranslate", { { "id", caption(0)["id"] }, { "source", "d" } });
+		QTRY_COMPARE_WITH_TIMEOUT(requests, 6, 15000);
+		QTRY_VERIFY(caption(0)["final"].toBool());
+		QCOMPARE(caption(0)["source"].toString(), QStringLiteral("d"));
+		QCOMPARE(caption(0)["target"].toString(), QStringLiteral("6"));
+	}
+
+	void endlessTranslation() {
+		// The model repeats itself as long as the connection is open
+		MockService mock([](MockService::Client &client, const QJsonObject &message) {
+			if (message.contains("setup")) {
+				MockService::send(client, QJsonObject{ { "setupComplete", QJsonObject() } });
+				QTimer *timer      = new QTimer(client.socket);
+				QTcpSocket *socket = client.socket;
+				connect(timer, &QTimer::timeout, socket, [socket]() {
+					MockService::Client target;
+					target.socket = socket;
+					MockService::send(
+						target, { { "serverContent",
+									QJsonObject{ { "outputTranscription", QJsonObject{ { "text", "la " } } } } } });
+				});
+				timer->start(1000);
+			}
+		});
+		Fixture fixture;
+		fixture.configure("gemini", "gemini-4-live-translate", mock.url(), { { "lanes", 1 } });
+		fixture.request("POST", "/api/start");
+		QTRY_COMPARE(fixture.statusName(), QStringLiteral("running"));
+		fixture.speak(1, 400);
+		QTRY_VERIFY_WITH_TIMEOUT(
+			!mock.clients.empty() && mock.clients[0]->socket->state() == QAbstractSocket::UnconnectedState, 35000);
+		QVERIFY(fixture.state()["captions"].toArray().last().toObject()["final"].toBool());
+	}
+
+	void ownSpeechModel() {
+		QCOMPARE(Protocol::ownSpeechModel("gemini", "gemini-4-live-translate"), QStringLiteral("gemini-4-live"));
+		QCOMPARE(Protocol::ownSpeechModel("gemini", "gemini-live-1"), QStringLiteral("gemini-live-1"));
+		QCOMPARE(Protocol::ownSpeechModel("openai", "gpt-realtime-translate"), QStringLiteral("gpt-realtime-2.1"));
+		QCOMPARE(Protocol::ownSpeechModel("qwen", "qwen3.8-livetranslate-flash-realtime"),
+				 QStringLiteral("qwen3.8-livetranslate-flash-realtime"));
 	}
 
 	void unsupportedDirection() {

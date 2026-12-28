@@ -73,7 +73,7 @@ private:
 	SessionConfig sessionConfig() const;
 	PromptOptions promptOptions() const;
 	/// The configuration for translating what the user of this client says
-	SessionConfig ownSessionConfig() const;
+	SessionConfig ownSessionConfig(const QString &language) const;
 	/// Fills in everything that doesn't depend on the languages
 	SessionConfig sessionConfig(const PromptOptions &options) const;
 	/// @returns Why the configuration can't be used or an empty string
@@ -103,6 +103,9 @@ private:
 	void hold();
 	void release();
 	void startCapture();
+	Interpreter *createOwnInterpreter(const SessionConfig &config);
+	void retranslate(quint64 captionID, const QString &source);
+	void editTranslation(quint64 captionID, const QString &target);
 	void endCapture(qint64 now);
 	void tickCapture(qint64 now);
 
@@ -129,6 +132,8 @@ private:
 
 	/// Translates what the user of this client says. Created on demand.
 	Interpreter *m_ownInterpreter = nullptr;
+	/// Interpreters for own speech in other languages. They are removed as soon as they are done.
+	QList< Interpreter * > m_finishing;
 	AudioTap m_microphone;
 	std::atomic< bool > m_isCapturing{ false };
 	bool m_gotMicrophone  = false;
@@ -145,10 +150,10 @@ private:
 	/// The models that the selected provider offers. Empty if they are unknown.
 	QStringList m_models;
 
-	double m_sentSeconds      = 0;
-	double m_generatedSeconds = 0;
-	int m_skipped             = 0;
-	qint64 m_lastBroadcast    = 0;
+	double m_sentSeconds   = 0;
+	double m_cost          = 0;
+	int m_skipped          = 0;
+	qint64 m_lastBroadcast = 0;
 	QJsonObject m_lastStatus;
 	QJsonObject m_lastStatistics;
 };

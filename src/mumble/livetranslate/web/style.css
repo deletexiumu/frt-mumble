@@ -238,6 +238,10 @@ abbr:hover { color: var(--color-text-1); }
 #speak.active { background: rgb(var(--danger-6)); }
 
 .caption.own .caption-speaker b { color: var(--color-text-1); }
+.caption.editing .caption-target, .caption.editing .caption-source, .caption.editing .caption-tools { display: none; }
+.editor { padding: 4px 0 12px; }
+.editor .field { margin-bottom: 8px; }
+.editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .caption-tools { display: flex; gap: 16px; margin-top: 4px; font-size: 12px; }
 
 .feed-footer {
@@ -306,6 +310,8 @@ summary { margin-bottom: 16px; color: var(--color-text-2); cursor: pointer; }
 /* Floating captions */
 body.floating { padding: 12px 16px; overflow: hidden; justify-content: flex-end; }
 body.floating .caption { display: block; }
+body.floating .editor { display: none; }
+body.floating .caption.editing .caption-target { display: block; }
 body.floating .caption-speaker { height: auto; padding: 0; text-align: left; visibility: visible; font-size: 12px; }
 body.floating .caption-speaker b { display: inline; }
 body.floating .caption-speaker time, body.floating .caption-source, body.floating .caption-tools { display: none; }
