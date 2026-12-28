@@ -80,6 +80,7 @@
 #include <QtWidgets/QInputDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QScrollBar>
+#include <QtWidgets/QTabBar>
 #include <QtWidgets/QToolTip>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWhatsThis>
@@ -496,11 +497,33 @@ void MainWindow::setupGui() {
 	qteLog->setFrameStyle(QFrame::NoFrame);
 #endif
 
-	LogDocument *ld = new LogDocument(qteLog);
-	qteLog->setDocument(ld);
+	m_fullLog     = new LogDocument(this);
+	m_relevantLog = new LogDocument(this);
+	for (LogDocument *log : { m_fullLog, m_relevantLog }) {
+		log->setMaximumBlockCount(Global::get().s.iMaxLogBlocks);
+		log->setDefaultStyleSheet(qApp->styleSheet());
+	}
 
-	qteLog->document()->setMaximumBlockCount(Global::get().s.iMaxLogBlocks);
-	qteLog->document()->setDefaultStyleSheet(qApp->styleSheet());
+	QWidget *logArea           = new QWidget(qdwLog);
+	QVBoxLayout *logAreaLayout = new QVBoxLayout(logArea);
+	logAreaLayout->setContentsMargins(0, 0, 0, 0);
+	logAreaLayout->setSpacing(0);
+
+	QTabBar *logTabs = new QTabBar(logArea);
+	logTabs->setAccessibleName(tr("Activity log filter"));
+	logTabs->setDrawBase(false);
+	logTabs->setExpanding(false);
+	logTabs->addTab(tr("Relevant to you"));
+	logTabs->setTabToolTip(0, tr("Hides users connecting to or disconnecting from channels you are neither in nor "
+								 "listening to"));
+	logTabs->addTab(tr("All activity"));
+	connect(logTabs, &QTabBar::currentChanged, this,
+			[this](int index) { showLog(index == 0 ? m_relevantLog : m_fullLog); });
+	showLog(m_relevantLog);
+
+	logAreaLayout->addWidget(logTabs);
+	logAreaLayout->addWidget(qteLog);
+	qdwLog->setWidget(logArea);
 
 	pmModel = new UserModel(qtvUsers);
 	qtvUsers->setModel(pmModel);
@@ -882,6 +905,13 @@ void MainWindow::updateUserModel() {
 	um->forceVisualUpdate();
 }
 
+void MainWindow::showLog(LogDocument *log) {
+	// Qt only applies the font of the log view to the document that is displayed at the time the font changes
+	log->setDefaultFont(qteLog->font());
+	qteLog->setDocument(log);
+	qteLog->moveCursor(QTextCursor::End);
+}
+
 void MainWindow::updateChannelStatusBar() {
 	QList< ChannelStatusBar::Entry > entries;
 
@@ -1141,7 +1171,10 @@ void MainWindow::on_qteLog_customContextMenuRequested(const QPoint &mpos) {
 	}
 
 	menu->addSeparator();
-	menu->addAction(tr("Clear"), qteLog, SLOT(clear(void)));
+	menu->addAction(tr("Clear"), this, [this]() {
+		m_fullLog->clear();
+		m_relevantLog->clear();
+	});
 	menu->exec(qteLog->mapToGlobal(mpos));
 	delete menu;
 }

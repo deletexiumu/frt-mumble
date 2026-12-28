@@ -69,6 +69,7 @@ public slots:
 
 class ClientUser;
 class Channel;
+class LogDocument;
 class LogMessage;
 
 class Log : public QObject {
@@ -134,16 +135,21 @@ protected:
 	TextToSpeech *tts;
 #endif
 	unsigned int uiLastId;
-	QDate qdDate;
 	static const QStringList allowedSchemes();
 
-	/// Appends a message to the log view
+	/// @returns Whether messages of the given type are of little interest to the local user, because they neither
+	/// 	concern themselves nor any of their channels
+	static bool isBackgroundActivity(MsgType mt);
+
+	/// Appends a message to the given log
 	///
+	/// @param log The log to append to. If it is currently being displayed, the log view scrolls along.
 	/// @param console The message as HTML
 	/// @param plain The message as plain text
 	/// @param dt When the message was logged
 	/// @param ownMessage Whether the message was sent by the local user
-	void appendToLog(const QString &console, const QString &plain, const QDateTime &dt, bool ownMessage);
+	void appendToLog(LogDocument &log, const QString &console, const QString &plain, const QDateTime &dt,
+					 bool ownMessage);
 
 public:
 	Log(QObject *p = nullptr);
@@ -195,6 +201,9 @@ private:
 	Q_OBJECT
 	Q_DISABLE_COPY(LogDocument)
 public:
+	/// The date of the most recent message in this document
+	QDate m_lastMessageDate = QDate::currentDate();
+
 	LogDocument(QObject *p = nullptr);
 	QVariant loadResource(int, const QUrl &) Q_DECL_OVERRIDE;
 };

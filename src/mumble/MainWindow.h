@@ -83,6 +83,10 @@ public:
 	ChannelStatusBar *m_channelStatusBar;
 	/// Used to combine multiple changes into a single update of the channel status bar
 	QTimer m_channelStatusTimer;
+	/// Contains all messages
+	LogDocument *m_fullLog;
+	/// Contains only the messages that are of interest to the local user
+	LogDocument *m_relevantLog;
 	QMenu *qmUser;
 	QMenu *qmChannel;
 	QMenu *qmListener;
@@ -153,6 +157,8 @@ public:
 	void setShowDockTitleBars(bool doShow);
 	void updateAudioToolTips();
 	void updateChannelStatusBar();
+	/// Displays the given log in the log view, scrolled to the most recent message
+	void showLog(LogDocument *log);
 	void updateUserModel();
 	void focusNextMainWidget();
 	QPair< QByteArray, QImage > openImageFile();
