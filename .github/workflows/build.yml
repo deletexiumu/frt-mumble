@@ -24,8 +24,8 @@ on:
         required: true
         type: boolean
         default: false
-      FULL_BUILD:
-        description: 'Release-style build: link-time optimization and debug symbols (PDBs). Linking takes several minutes longer.'
+      LTO:
+        description: 'Use link-time optimization (slower to link, smaller and faster binaries)'
         required: false
         type: boolean
         default: false
@@ -41,8 +41,8 @@ env:
   CMAKE_OPTIONS: >
     -Dtests=ON
     -Ddisplay-install-paths=ON
-    -Dsymbols=${{ inputs.FULL_BUILD && 'ON' || 'OFF' }}
-    -Dlto=${{ inputs.FULL_BUILD && 'ON' || 'OFF' }}
+    -Dsymbols=ON
+    -Dlto=${{ inputs.LTO && 'ON' || 'OFF' }}
     -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
     -DCMAKE_C_COMPILER_LAUNCHER=ccache
   CCACHE_COMPRESSLEVEL: 10
@@ -107,7 +107,7 @@ jobs:
     - uses: hendrikmuhs/ccache-action@v1.2.24
       with:
         key: ${{ github.base_ref || github.ref_name }}_${{ matrix.os }}_${{ matrix.type }}.${{ matrix.compiler }}.${{ matrix.arch }}
-        save: ${{ github.event_name != 'pull_request' && github.ref_name == 'master' && !inputs.FULL_BUILD }}
+        save: ${{ github.event_name != 'pull_request' && github.ref_name == 'master' && !inputs.LTO }}
 
     - uses: ./.github/actions/install-dependencies
       with:
