@@ -31,7 +31,6 @@
 #include "ChannelListenerManager.h"
 #include "ClientUser.h"
 #include "CrashReporter.h"
-#include "EnvUtils.h"
 #include "License.h"
 #include "MumbleApplication.h"
 #include "NetworkConfig.h"
@@ -392,10 +391,6 @@ int main(int argc, char **argv) {
 
 #if defined(Q_OS_WIN)
 	SetDllDirectory(L"");
-#else
-#	ifndef Q_OS_MACOS
-	EnvUtils::setenv(QLatin1String("AVAHI_COMPAT_NOWARN"), QLatin1String("1"));
-#	endif
 #endif
 
 	// Initialize application object.
