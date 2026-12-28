@@ -270,7 +270,7 @@ struct Settings {
 	int iVoiceHold                  = 20;
 	int iJitterBufferSize           = 1;
 	bool bAllowLowDelay             = true;
-	NoiseCancel noiseCancelMode     = NoiseCancelSpeex;
+	NoiseCancel noiseCancelMode     = NoiseCancelRNN;
 	int iSpeexNoiseCancelStrength   = -30;
 	quint64 uiAudioInputChannelMask = 0xffffffffffffffffULL;
 	/// The maximum attenuation of RNNoise in dB, or 0 for no limit
