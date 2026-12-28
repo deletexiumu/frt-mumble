@@ -3932,6 +3932,10 @@ Without this option enabled, using Mumble&apos;s global shortcuts in privileged 
 <context>
     <name>GlobalShortcutButtons</name>
     <message>
+        <source>If several buttons are listed, all of them have to be held at the same time.</source>
+        <translation>列出多个按键时，需要同时按住才会生效。</translation>
+    </message>
+    <message>
         <source>Edit shortcut</source>
         <translation>编辑快捷键</translation>
     </message>
