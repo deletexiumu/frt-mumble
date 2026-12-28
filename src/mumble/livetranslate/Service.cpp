@@ -15,17 +15,14 @@
 namespace LiveTranslate {
 
 namespace {
-	constexpr int TICK_MS                    = 100;
-	constexpr int STATUS_INTERVAL_MS         = 500;
-	constexpr int DEFAULT_PORT               = 8766;
-	constexpr int MAX_LANES                  = 4;
-	constexpr int WARNING_MS                 = 15 * 1000;
-	constexpr qsizetype MAX_CAPTIONS         = 300;
-	constexpr qint64 OUTPUT_BYTES_PER_SECOND = 24000 * sizeof(qint16);
+	constexpr int TICK_MS            = 100;
+	constexpr int STATUS_INTERVAL_MS = 500;
+	constexpr int DEFAULT_PORT       = 8766;
+	constexpr int MAX_LANES          = 4;
+	constexpr int WARNING_MS         = 15 * 1000;
+	constexpr qsizetype MAX_CAPTIONS = 300;
 
-	/// The session ID of the user of this client. The server never assigns it.
-	constexpr quint32 OWN_SESSION = 0;
-	constexpr int MAX_CAPTURE_MS  = 60 * 1000;
+	constexpr int MAX_CAPTURE_MS = 60 * 1000;
 	/// The audio of the last moments is still on its way when the button is released
 	constexpr int CAPTURE_TAIL_MS = 200;
 	constexpr int HOLD_TICKS      = 3000 / TICK_MS;
@@ -348,12 +345,10 @@ QJsonObject Service::status() const {
 }
 
 QJsonObject Service::statistics() const {
-	const double outputSeconds =
-		static_cast< double >(m_receivedBytes) / static_cast< double >(OUTPUT_BYTES_PER_SECOND);
 	const Pricing pricing = Protocol::pricing(m_config["provider"].toString(), model());
 	return { { "type", "statistics" },
 			 { "seconds", m_sentSeconds },
-			 { "cost", (m_sentSeconds * pricing.input + outputSeconds * pricing.output) / 60 },
+			 { "cost", (m_sentSeconds * pricing.input + m_generatedSeconds * pricing.output) / 60 },
 			 { "hasPrice", pricing.input > 0 },
 			 { "skipped", m_skipped } };
 }
@@ -368,10 +363,10 @@ void Service::start() {
 		return;
 	}
 
-	m_sentSeconds   = 0;
-	m_receivedBytes = 0;
-	m_skipped       = 0;
-	m_lastAttended  = QDateTime::currentMSecsSinceEpoch();
+	m_sentSeconds      = 0;
+	m_generatedSeconds = 0;
+	m_skipped          = 0;
+	m_lastAttended     = QDateTime::currentMSecsSinceEpoch();
 
 	// Discard what is left from the previous run
 	AudioTap::Block block;
@@ -418,12 +413,12 @@ Interpreter *Service::createInterpreter(const SessionConfig &config, const Inter
 	Interpreter *interpreter = new Interpreter(config, options, m_environment.speakerName, this);
 	connect(interpreter, &Interpreter::captionChanged, this, &Service::handleCaption);
 	connect(interpreter, &Interpreter::audioReceived, this, [this](quint64 captionID, const QByteArray &pcm) {
-		m_receivedBytes += pcm.size();
 		m_server->broadcast({ { "type", "audio" },
 							  { "caption", QString::number(captionID) },
 							  { "pcm", QString::fromLatin1(pcm.toBase64()) } });
 	});
 	connect(interpreter, &Interpreter::audioSent, this, [this](double seconds) { m_sentSeconds += seconds; });
+	connect(interpreter, &Interpreter::audioGenerated, this, [this](double seconds) { m_generatedSeconds += seconds; });
 	connect(interpreter, &Interpreter::utterancesSkipped, this, [this](int count) { m_skipped += count; });
 	connect(interpreter, &Interpreter::warning, this, &Service::showWarning);
 	return interpreter;

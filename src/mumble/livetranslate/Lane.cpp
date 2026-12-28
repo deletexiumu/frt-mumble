@@ -7,13 +7,13 @@
 
 #include <QtCore/QDateTime>
 
+#include <algorithm>
+
 namespace LiveTranslate {
 
 namespace {
 	/// Some self-hosted servers never confirm the configuration of the session
 	constexpr int READY_FALLBACK_MS = 3000;
-	/// Has to be below the inactivity timeouts of the services, the shortest of which is two minutes
-	constexpr int IDLE_DISCONNECT_MS = 90 * 1000;
 	/// Sessions are renewed after that time or number of utterances. The context grows with each utterance, which
 	/// makes the service slower and more expensive.
 	constexpr int MAX_SESSION_MS = 10 * 60 * 1000;
@@ -21,9 +21,18 @@ namespace {
 
 	constexpr int TURN_TIMEOUT_MS = 10 * 1000;
 	/// Time without news after which a continuous translation is regarded as complete
-	constexpr int QUIET_MS              = 1500;
+	constexpr int QUIET_MS              = 2000;
 	constexpr int QUIET_AFTER_TURN_MS   = 600;
 	constexpr int QUIET_WITHOUT_TEXT_MS = 5000;
+	/// Limit, in addition to the duration of the utterance, in case that the audio of a continuous translation never
+	/// becomes silent
+	constexpr int MAX_FINISHING_MS = 30 * 1000;
+	/// Longer pauses in the spoken translation are shortened. The end is not cut off entirely, as some audio devices
+	/// swallow the last moments.
+	constexpr int MAX_SILENCE_MS = 500;
+	/// Peak below which the spoken translation is regarded as silent
+	constexpr int SILENCE_PEAK          = 100;
+	constexpr int OUTPUT_SAMPLES_PER_MS = 24;
 	/// Time after which a continuous translation doesn't produce any more stragglers
 	constexpr int SETTLE_MS = 3000;
 	/// Closing a session within that time without having translated anything counts as a failure
@@ -93,6 +102,8 @@ void Lane::begin(quint32 session, const QString &speaker, qint64 start) {
 	m_lastEvent    = QDateTime::currentMSecsSinceEpoch();
 	m_turnComplete = false;
 	m_gotEvents    = false;
+	m_silentMs     = MAX_SILENCE_MS;
+	m_sentMs       = 0;
 	++m_utterances;
 
 	send(m_protocol->beginSpeech());
@@ -105,6 +116,7 @@ void Lane::write(const QByteArray &pcm) {
 	for (qsizetype offset = 0; offset < pcm.size(); offset += chunkSize) {
 		send({ m_protocol->audio(pcm.mid(offset, chunkSize)) });
 	}
+	m_sentMs += pcm.size() * 1000 / static_cast< qint64 >(m_protocol->inputRate() * sizeof(qint16));
 	emit audioSent(pcm.size());
 }
 
@@ -131,7 +143,8 @@ void Lane::poll(qint64 now) {
 		const qint64 quiet = now - qMax(m_lastEvent, m_finishedAt);
 		if (m_protocol->isStreaming()) {
 			const bool hasText = !m_captions.isEmpty() && !m_captions.last().target.isEmpty();
-			if (quiet >= (m_turnComplete ? QUIET_AFTER_TURN_MS : hasText ? QUIET_MS : QUIET_WITHOUT_TEXT_MS)) {
+			if (now - qMax(m_lastText, m_finishedAt) >= MAX_FINISHING_MS + m_sentMs
+				|| quiet >= (m_turnComplete ? QUIET_AFTER_TURN_MS : hasText ? QUIET_MS : QUIET_WITHOUT_TEXT_MS)) {
 				if (m_gotEvents) {
 					finishUtterance();
 				} else {
@@ -143,8 +156,10 @@ void Lane::poll(qint64 now) {
 		}
 	} else if (m_phase == Phase::Idle && m_socket) {
 		if (m_goingAway || m_utterances >= MAX_UTTERANCES || now - m_connectedAt > MAX_SESSION_MS
-			|| now - qMax(m_lastEvent, m_connectedAt) > IDLE_DISCONNECT_MS) {
+			|| now - qMax(m_lastEvent, m_connectedAt) > m_protocol->idleTimeoutMs()) {
 			disconnectFromService();
+			// The session was fine until the end
+			m_failures = 0;
 		}
 	}
 }
@@ -180,14 +195,10 @@ void Lane::handleMessage(const QByteArray &message) {
 void Lane::handleEvent(const ServerEvent &event) {
 	using Type = ServerEvent::Type;
 
-	if (event.type != Type::Ready && event.type != Type::GoAway) {
-		m_lastEvent = QDateTime::currentMSecsSinceEpoch();
-		if (m_phase != Phase::Idle && event.type != Type::Error) {
-			m_gotEvents  = true;
-			m_wasUseful  = true;
-			m_unanswered = 0;
-			m_failures   = 0;
-		}
+	// Audio needs a closer look, as it might be silent
+	if (event.type != Type::Ready && event.type != Type::GoAway && event.type != Type::Audio) {
+		m_lastText = QDateTime::currentMSecsSinceEpoch();
+		noteActivity(event.type != Type::Error);
 	}
 
 	switch (event.type) {
@@ -221,15 +232,15 @@ void Lane::handleEvent(const ServerEvent &event) {
 			Caption &caption = m_phase == Phase::Idle ? m_captions.last() : currentCaption();
 			caption.target   = event.type == Type::TargetDelta ? caption.target + event.text : event.text;
 			emit captionChanged(caption);
-			if (!m_protocol->hasTurns() && caption.target.size() >= LONG_CAPTION && endsSentence(caption.target)) {
+			// The user might want to play the translation of what they said themselves as a whole
+			if (!m_protocol->hasTurns() && m_session != OWN_SESSION && caption.target.size() >= LONG_CAPTION
+				&& endsSentence(caption.target)) {
 				finishCaption();
 			}
 			break;
 		}
 		case Type::Audio:
-			if (m_config.wantAudio && !m_captions.isEmpty()) {
-				emit audioReceived(m_captions.last().id, event.audio);
-			}
+			handleAudio(event.audio);
 			break;
 		case Type::TurnComplete:
 			if (m_phase == Phase::Idle) {
@@ -252,6 +263,38 @@ void Lane::handleEvent(const ServerEvent &event) {
 				}
 			}
 			break;
+	}
+}
+
+void Lane::noteActivity(bool isAnswer) {
+	m_lastEvent = QDateTime::currentMSecsSinceEpoch();
+	if (m_phase != Phase::Idle && isAnswer) {
+		m_gotEvents  = true;
+		m_wasUseful  = true;
+		m_unanswered = 0;
+		m_failures   = 0;
+	}
+}
+
+void Lane::handleAudio(const QByteArray &pcm) {
+	emit audioGenerated(pcm.size());
+
+	const qint16 *samples = reinterpret_cast< const qint16 * >(pcm.constData());
+	const qsizetype count = pcm.size() / static_cast< qsizetype >(sizeof(qint16));
+	const bool isSilent   = std::all_of(samples, samples + count,
+                                      [](qint16 sample) { return sample > -SILENCE_PEAK && sample < SILENCE_PEAK; });
+	if (isSilent) {
+		if (m_silentMs >= MAX_SILENCE_MS) {
+			return;
+		}
+		m_silentMs += static_cast< int >(count / OUTPUT_SAMPLES_PER_MS);
+	} else {
+		m_silentMs = 0;
+		noteActivity(true);
+	}
+
+	if (m_config.wantAudio && !m_captions.isEmpty()) {
+		emit audioReceived(m_captions.last().id, pcm);
 	}
 }
 

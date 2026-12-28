@@ -138,10 +138,10 @@ private:
 
 	QList< Caption > m_captions;
 
-	double m_sentSeconds   = 0;
-	qint64 m_receivedBytes = 0;
-	int m_skipped          = 0;
-	qint64 m_lastBroadcast = 0;
+	double m_sentSeconds      = 0;
+	double m_generatedSeconds = 0;
+	int m_skipped             = 0;
+	qint64 m_lastBroadcast    = 0;
 	QJsonObject m_lastStatus;
 	QJsonObject m_lastStatistics;
 };
