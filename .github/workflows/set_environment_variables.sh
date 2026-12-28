@@ -64,6 +64,9 @@ if [[ "$RUNNER_ENVIRONMENT" == "self-hosted" && -n "$RUNNER_TOOL_CACHE" ]]; then
 	echo "CCACHE_MAXSIZE=5G" >> "$GITHUB_ENV"
 	# Keep what CMake downloads at configure time (e.g. the RNNoise model) as well
 	ADDITIONAL_CMAKE_OPTIONS="$ADDITIONAL_CMAKE_OPTIONS -DFETCHCONTENT_BASE_DIR=${RUNNER_TOOL_CACHE//\\//}/fetchcontent"
+	# With a warm compiler cache all test programs reach the link step at the same time, and
+	# a dozen parallel MSVC links of static Qt ran out of memory (LNK1102). Limit the links.
+	ADDITIONAL_CMAKE_OPTIONS="$ADDITIONAL_CMAKE_OPTIONS -DCMAKE_JOB_POOLS=link=6 -DCMAKE_JOB_POOL_LINK=link"
 fi
 
 if [[ "$build_type" == "static" ]]; then
