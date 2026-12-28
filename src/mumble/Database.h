@@ -62,6 +62,12 @@ public:
 	void setChannelFilterMode(const QByteArray &server_cert_digest, unsigned int channel_id,
 							  ChannelFilterMode filterMode);
 
+	/// @returns The channels of the given server that the user has explicitly expanded (true) or collapsed (false),
+	/// 	by the channel's ID
+	QHash< unsigned int, bool > getChannelExpansions(const QByteArray &server_cert_digest);
+	void setChannelExpansion(const QByteArray &server_cert_digest, unsigned int channel_id, bool expanded);
+	void clearChannelExpansion(const QByteArray &server_cert_digest, unsigned int channel_id);
+
 	QMap< UnresolvedServerAddress, unsigned int > getPingCache();
 	void setPingCache(const QMap< UnresolvedServerAddress, unsigned int > &cache);
 

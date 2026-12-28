@@ -20,6 +20,7 @@
 #include "ServerHandler.h"
 #include "Usage.h"
 #include "User.h"
+#include "UserView.h"
 #include "VolumeAdjustment.h"
 #include "Global.h"
 
@@ -896,7 +897,7 @@ ModelItem *UserModel::moveItem(ModelItem *oldparent, ModelItem *newparent, Model
 	// Check whether the moved item is currently selected and if so, store it as a persistent
 	// model index in active. Also clear the selection as we're going to mess with the active
 	// item.
-	QTreeView *v             = Global::get().mw->qtvUsers;
+	UserView *v              = Global::get().mw->qtvUsers;
 	QItemSelectionModel *sel = v->selectionModel();
 	QPersistentModelIndex active;
 	QModelIndex oindex = createIndex(oldrow, 0, oldItem);
@@ -977,13 +978,13 @@ ModelItem *UserModel::moveItem(ModelItem *oldparent, ModelItem *newparent, Model
 	if (expanded) {
 		// If the old item (or rather the parent it has been living in) has been expanded,
 		// restore that state for the new item.
-		v->expand(index(newItem));
+		v->setExpandedAutomatically(index(newItem), true);
 	}
 
 	return newItem;
 }
 
-void UserModel::expandAll(Channel *c) {
+void UserModel::expandAll(Channel *c, bool overrideUser) {
 	QStack< Channel * > chans;
 
 	while (c) {
@@ -992,18 +993,35 @@ void UserModel::expandAll(Channel *c) {
 	}
 	while (!chans.isEmpty()) {
 		c = chans.pop();
-		Global::get().mw->qtvUsers->setExpanded(index(c), true);
+		if (overrideUser || m_expansionChoices.value(c->iId, true)) {
+			Global::get().mw->qtvUsers->setExpandedAutomatically(index(c), true);
+		}
 	}
 }
 
 void UserModel::collapseEmpty(Channel *c) {
 	while (c) {
 		ModelItem *mi = ModelItem::c_qhChannels.value(c);
-		if (mi->iUsers == 0)
-			Global::get().mw->qtvUsers->setExpanded(index(c), false);
-		else
+		if (mi->iUsers != 0)
 			break;
+		if (!m_expansionChoices.value(c->iId, false))
+			Global::get().mw->qtvUsers->setExpandedAutomatically(index(c), false);
 		c = c->cParent;
+	}
+}
+
+void UserModel::loadExpansionChoices() {
+	m_expansionChoices = Global::get().db->getChannelExpansions(Global::get().sh->qbaDigest);
+}
+
+void UserModel::rememberExpansion(const Channel *c, bool expanded) {
+	m_expansionChoices.insert(c->iId, expanded);
+	Global::get().db->setChannelExpansion(Global::get().sh->qbaDigest, c->iId, expanded);
+}
+
+void UserModel::forgetExpansion(const Channel *c) {
+	if (m_expansionChoices.remove(c->iId)) {
+		Global::get().db->clearChannelExpansion(Global::get().sh->qbaDigest, c->iId);
 	}
 }
 
@@ -1156,7 +1174,7 @@ void UserModel::moveUser(ClientUser *p, Channel *np) {
 	}
 
 	if (Global::get().s.ceExpand == Settings::ChannelsWithUsers) {
-		expandAll(np);
+		expandAll(np, false);
 		collapseEmpty(oc);
 	}
 
@@ -1384,8 +1402,8 @@ Channel *UserModel::addChannel(unsigned int id, Channel *p, const QString &name)
 	citem->qlChildren.insert(row, item);
 	endInsertRows();
 
-	if (Global::get().s.ceExpand == Settings::AllChannels)
-		Global::get().mw->qtvUsers->setExpanded(index(item), true);
+	if (m_expansionChoices.value(c->iId, Global::get().s.ceExpand == Settings::AllChannels))
+		Global::get().mw->qtvUsers->setExpandedAutomatically(index(item), true);
 
 
 	emit channelAdded(c->iId);

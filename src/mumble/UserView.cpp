@@ -122,6 +122,8 @@ UserView::UserView(QWidget *p) : QTreeView(p), m_userDelegate(make_qt_unique< Us
 	QTimer::singleShot(0, [this]() { adjustIcons(); });
 
 	connect(this, SIGNAL(doubleClicked(const QModelIndex &)), this, SLOT(nodeActivated(const QModelIndex &)));
+	connect(this, &QTreeView::expanded, this, [this](const QModelIndex &idx) { nodeExpansionChanged(idx, true); });
+	connect(this, &QTreeView::collapsed, this, [this](const QModelIndex &idx) { nodeExpansionChanged(idx, false); });
 }
 
 void UserView::adjustIcons() {
@@ -268,6 +270,24 @@ void UserView::keyboardSearch(const QString &) {
 	// Disable keyboard search for the UserView in order to prevent jumping wildly through the
 	// UI just because the user has accidentally typed something on their keyboard.
 	return;
+}
+
+void UserView::setExpandedAutomatically(const QModelIndex &index, bool expanded) {
+	m_automaticExpansion = true;
+	setExpanded(index, expanded);
+	m_automaticExpansion = false;
+}
+
+void UserView::nodeExpansionChanged(const QModelIndex &idx, bool expanded) {
+	if (m_automaticExpansion) {
+		return;
+	}
+
+	UserModel *um = static_cast< UserModel * >(model());
+	Channel *c    = um->getChannel(idx);
+	if (c) {
+		um->rememberExpansion(c, expanded);
+	}
 }
 
 void UserView::scrollTo(const QModelIndex &index, ScrollHint hint) {
