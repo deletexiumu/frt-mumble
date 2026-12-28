@@ -21,7 +21,7 @@
 #include <functional>
 #include <memory>
 
-class ClientUser;
+class QNetworkAccessManager;
 
 namespace LiveTranslate {
 
@@ -84,6 +84,9 @@ private:
 	QJsonObject status() const;
 	QJsonObject statistics() const;
 
+	/// Asks the service for the models that it offers
+	void fetchModels();
+
 	void start();
 	void stop();
 	void setState(State state, const QString &message = {});
@@ -137,6 +140,10 @@ private:
 	qint64 m_suppressUntil = 0;
 
 	QList< Caption > m_captions;
+
+	QNetworkAccessManager *m_network;
+	/// The models that the selected provider offers. Empty if they are unknown.
+	QStringList m_models;
 
 	double m_sentSeconds      = 0;
 	double m_generatedSeconds = 0;

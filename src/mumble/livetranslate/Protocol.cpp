@@ -469,6 +469,61 @@ Pricing Protocol::pricing(const QString &provider, const QString &model) {
 	return {};
 }
 
+QUrl Protocol::modelsUrl(const SessionConfig &config) {
+	QUrl url(config.baseUrl);
+	url.setScheme(url.scheme() == QLatin1String("ws") ? QStringLiteral("http") : QStringLiteral("https"));
+	url.setQuery(QString());
+
+	if (config.provider == QLatin1String("gemini")) {
+		url.setPath(QStringLiteral("/v1beta/models"));
+		url.setQuery(QStringLiteral("pageSize=1000"));
+	} else if (config.provider == QLatin1String("qwen")) {
+		url.setPath(QStringLiteral("/compatible-mode/v1/models"));
+	} else {
+		// .../v1/realtime -> .../v1/models
+		url.setPath(url.path().section(QLatin1Char('/'), 0, -2) + QLatin1String("/models"));
+	}
+	return url;
+}
+
+QStringList Protocol::parseModels(const QString &provider, const QByteArray &list) {
+	const QJsonObject object = QJsonDocument::fromJson(list).object();
+	QStringList models;
+
+	if (provider == QLatin1String("gemini")) {
+		for (const QJsonValue &value : object["models"].toArray()) {
+			const QString name = value["name"].toString().section(QLatin1Char('/'), -1);
+			// Those for transcribing use the same interface, but don't translate
+			if (value["supportedGenerationMethods"].toArray().contains(QStringLiteral("bidiGenerateContent"))
+				&& !name.contains(QLatin1String("transcribe"))) {
+				models << name;
+			}
+		}
+	} else {
+		for (const QJsonValue &value : object["data"].toArray()) {
+			const QString name    = value["id"].toString();
+			const auto isNamed    = [&name](const char *part) { return name.contains(QLatin1String(part)); };
+			const bool isRealtime = isNamed("realtime");
+
+			bool isSuitable = !name.isEmpty();
+			if (provider == QLatin1String("openai")) {
+				isSuitable = isRealtime && !isNamed("whisper") && !isNamed("transcribe");
+			} else if (provider == QLatin1String("grok")) {
+				isSuitable = isNamed("voice");
+			} else if (provider == QLatin1String("qwen")) {
+				isSuitable = isRealtime && isNamed("livetranslate");
+			}
+			if (isSuitable) {
+				models << name;
+			}
+		}
+	}
+
+	models.removeDuplicates();
+	models.sort();
+	return models;
+}
+
 std::unique_ptr< Protocol > Protocol::create(const SessionConfig &config) {
 	if (config.provider == QLatin1String("gemini")) {
 		return std::make_unique< GeminiProtocol >(config);

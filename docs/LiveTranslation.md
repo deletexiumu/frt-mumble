@@ -26,7 +26,8 @@ The translation stops one minute after the last page was closed, so that it does
 | Qwen LiveTranslate | `qwen3.8-livetranslate-flash-realtime`, `qwen3.5-livetranslate-flash-realtime` | no | yes | yes |
 | Self-hosted | Everything that implements `/v1/realtime` of OpenAI, e.g. vLLM-Omni, LocalAI or Speaches | yes | yes | yes |
 
-Other models of the same services can be entered as well. Models with `translate` in their name are treated as dedicated
+The page offers the models that the service reports for your key, limited to those that work live. Others can be entered
+by hand. Models with `translate` in their name are treated as dedicated
 translation models.
 
 ## Configuration file
