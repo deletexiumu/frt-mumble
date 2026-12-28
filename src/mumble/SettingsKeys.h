@@ -80,6 +80,8 @@ const SettingsKey NOTIFICATION_USER_LIMIT_KEY                 = { "notification_
 
 // Also read under its old name from when it only applied to RNNoise
 const SettingsKey NOISE_ATTENUATION_LIMIT_KEY = { "noise_attenuation_limit", "rnnoise_attenuation_limit" };
+// Stored apart from NOISE_CANCEL_MODE_KEY, see to_json(nlohmann::json &, const Settings &)
+const SettingsKey NOISE_CANCEL_DEEPFILTERNET_KEY = { "noise_cancel_deepfilternet" };
 
 // Idle settings
 const SettingsKey IDLE_TIME_KEY                  = { "idle_time" };

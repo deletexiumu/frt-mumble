@@ -768,6 +768,16 @@
              </property>
             </widget>
            </item>
+           <item>
+            <widget class="QRadioButton" name="qrbNoiseSupDeepFilterNet">
+             <property name="toolTip">
+              <string>Use DeepFilterNet3, a larger neural network for noise suppression. It removes noise best, including keyboard clicks and other sudden noise, but needs more CPU time and adds about 30 ms of latency.</string>
+             </property>
+             <property name="text">
+              <string>DeepFilterNet3 (best quality, for high-end computers)</string>
+             </property>
+            </widget>
+           </item>
           </layout>
          </item>
          <item>
@@ -839,10 +849,10 @@
            <item>
             <widget class="QLabel" name="qlNoiseAttenuationLimit">
              <property name="toolTip">
-              <string>This limits how much RNNoise may attenuate noise.</string>
+              <string>This limits how much RNNoise and DeepFilterNet3 may attenuate noise.</string>
              </property>
              <property name="text">
-              <string>RNNoise maximum attenuation</string>
+              <string>Maximum attenuation</string>
              </property>
              <property name="buddy">
               <cstring>qsNoiseAttenuationLimit</cstring>
@@ -852,13 +862,13 @@
            <item>
             <widget class="SemanticSlider" name="qsNoiseAttenuationLimit">
              <property name="toolTip">
-              <string>This limits how much RNNoise may attenuate noise.</string>
+              <string>This limits how much RNNoise and DeepFilterNet3 may attenuate noise.</string>
              </property>
              <property name="whatsThis">
-              <string>&lt;b&gt;This sets the maximum attenuation RNNoise applies.&lt;/b&gt;&lt;br /&gt;A part of the unprocessed signal is mixed back in, so that noise is never attenuated by more than this. Lower values keep more of the background, but also make it less likely that quiet speech gets suppressed along with the noise.</string>
+              <string>&lt;b&gt;This sets the maximum attenuation RNNoise and DeepFilterNet3 apply.&lt;/b&gt;&lt;br /&gt;A part of the unprocessed signal is mixed back in, so that noise is never attenuated by more than this. Lower values keep more of the background, but also make it less likely that quiet speech gets suppressed along with the noise.</string>
              </property>
              <property name="accessibleName">
-              <string>RNNoise maximum attenuation</string>
+              <string>Maximum attenuation</string>
              </property>
              <property name="minimum">
               <number>10</number>
@@ -889,7 +899,7 @@
               </size>
              </property>
              <property name="toolTip">
-              <string>This limits how much RNNoise may attenuate noise.</string>
+              <string>This limits how much RNNoise and DeepFilterNet3 may attenuate noise.</string>
              </property>
              <property name="text">
               <string/>
@@ -1254,6 +1264,7 @@
   <tabstop>qrbNoiseSupSpeex</tabstop>
   <tabstop>qrbNoiseSupRNNoise</tabstop>
   <tabstop>qrbNoiseSupBoth</tabstop>
+  <tabstop>qrbNoiseSupDeepFilterNet</tabstop>
   <tabstop>qsSpeexNoiseSupStrength</tabstop>
   <tabstop>qsNoiseAttenuationLimit</tabstop>
   <tabstop>qcbEnableCuePTT</tabstop>

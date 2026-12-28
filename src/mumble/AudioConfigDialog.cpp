@@ -87,6 +87,9 @@ AudioInputDialog::AudioInputDialog(Settings &st) : ConfigWidget(st) {
 	qrbNoiseSupRNNoise->setVisible(false);
 	qrbNoiseSupBoth->setVisible(false);
 #endif
+#ifndef USE_DEEPFILTERNET
+	qrbNoiseSupDeepFilterNet->setVisible(false);
+#endif
 }
 
 QString AudioInputDialog::title() const {
@@ -162,6 +165,9 @@ void AudioInputDialog::load(const Settings &r) {
 		qrbNoiseSupRNNoise->setToolTip(tooltip);
 		qrbNoiseSupBoth->setEnabled(false);
 		qrbNoiseSupBoth->setToolTip(tooltip);
+		qrbNoiseSupDeepFilterNet->setEnabled(false);
+		qrbNoiseSupDeepFilterNet->setToolTip(
+			QObject::tr("DeepFilterNet3 is not available due to a sample rate mismatch."));
 	}
 
 	switch (r.noiseCancelMode) {
@@ -194,6 +200,20 @@ void AudioInputDialog::load(const Settings &r) {
 			}
 #else
 			// We have to switch to speex as a fallback
+			loadCheckBox(qrbNoiseSupSpeex, true);
+#endif
+			break;
+		case Settings::NoiseCancelDeepFilterNet:
+#ifdef USE_DEEPFILTERNET
+			if (allowRNNoise) {
+				loadCheckBox(qrbNoiseSupDeepFilterNet, true);
+			} else {
+				loadCheckBox(qrbNoiseSupSpeex, true);
+			}
+#elif defined(USE_RNNOISE)
+			// This is the engine that AudioInput falls back to
+			loadCheckBox(allowRNNoise ? qrbNoiseSupRNNoise : qrbNoiseSupSpeex, true);
+#else
 			loadCheckBox(qrbNoiseSupSpeex, true);
 #endif
 			break;
@@ -247,6 +267,8 @@ void AudioInputDialog::save() const {
 		s.noiseCancelMode = Settings::NoiseCancelBoth;
 	} else if (qrbNoiseSupRNNoise->isChecked()) {
 		s.noiseCancelMode = Settings::NoiseCancelRNN;
+	} else if (qrbNoiseSupDeepFilterNet->isChecked()) {
+		s.noiseCancelMode = Settings::NoiseCancelDeepFilterNet;
 	} else {
 		s.noiseCancelMode = Settings::NoiseCancelSpeex;
 	}
@@ -604,7 +626,8 @@ void AudioInputDialog::showSpeexNoiseSuppressionSlider(bool show) {
 }
 
 void AudioInputDialog::updateNoiseAttenuationLimitVisibility() {
-	const bool show = qrbNoiseSupRNNoise->isChecked() || qrbNoiseSupBoth->isChecked();
+	const bool show =
+		qrbNoiseSupRNNoise->isChecked() || qrbNoiseSupBoth->isChecked() || qrbNoiseSupDeepFilterNet->isChecked();
 	qlNoiseAttenuationLimit->setVisible(show);
 	qsNoiseAttenuationLimit->setVisible(show);
 	qlNoiseAttenuationLimitValue->setVisible(show);
@@ -649,6 +672,10 @@ void AudioInputDialog::on_qrbNoiseSupRNNoise_toggled(bool) {
 
 void AudioInputDialog::on_qrbNoiseSupBoth_toggled(bool checked) {
 	showSpeexNoiseSuppressionSlider(checked);
+	updateNoiseAttenuationLimitVisibility();
+}
+
+void AudioInputDialog::on_qrbNoiseSupDeepFilterNet_toggled(bool) {
 	updateNoiseAttenuationLimitVisibility();
 }
 

@@ -10,6 +10,9 @@ set_target_properties(OverlayTest PROPERTIES AUTOMOC ON)
 find_package("Qt6" COMPONENTS Gui Widgets REQUIRED)
 
 target_link_libraries(OverlayTest PRIVATE mumble_client_lib)
+if(TARGET deepfilternet_cargo)
+	add_dependencies(OverlayTest deepfilternet_cargo)
+endif()
 target_link_libraries(OverlayTest PRIVATE shared ipcutils Qt6::Test Qt6::Widgets)
 
 add_test(NAME OverlayTest COMMAND $<TARGET_FILE:OverlayTest>)

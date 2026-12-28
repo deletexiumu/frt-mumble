@@ -23,6 +23,7 @@ option(bundle-qt-translations "Bundle Qt's translations as well" ${static})
 option(bundled-speex "Build the included version of Speex instead of looking for one on the system." ON)
 option(rnnoise "Use RNNoise for machine learning noise reduction." ON)
 option(bundled-rnnoise "Build the included version of RNNoise instead of looking for one on the system." ${rnnoise})
+option(deepfilternet "Use DeepFilterNet3 for high-quality noise reduction (needs cargo to build)." ON)
 
 option(live-translate "Include the live translation of what other users say, which uses external services." ON)
 
@@ -724,6 +725,38 @@ if(rnnoise)
 
 		target_link_libraries(mumble_client_lib PRIVATE RNNoise::rnnoise)
 	endif()
+endif()
+
+if(deepfilternet)
+	find_program(CARGO_EXECUTABLE cargo HINTS "$ENV{HOME}/.cargo/bin" "$ENV{USERPROFILE}/.cargo/bin")
+
+	set(DEEPFILTERNET_RUST_TARGET "")
+	if(APPLE)
+		if(MUMBLE_TARGET_ARCH STREQUAL "arm64")
+			set(DEEPFILTERNET_RUST_TARGET "aarch64-apple-darwin")
+		elseif(MUMBLE_TARGET_ARCH MATCHES "^(x64|x86_64)$")
+			set(DEEPFILTERNET_RUST_TARGET "x86_64-apple-darwin")
+		endif()
+	elseif(MSVC)
+		if(MUMBLE_TARGET_ARCH STREQUAL "x64")
+			set(DEEPFILTERNET_RUST_TARGET "x86_64-pc-windows-msvc")
+		elseif(MUMBLE_TARGET_ARCH STREQUAL "arm64")
+			set(DEEPFILTERNET_RUST_TARGET "aarch64-pc-windows-msvc")
+		endif()
+	endif()
+
+	if(NOT CARGO_EXECUTABLE)
+		message(FATAL_ERROR "DeepFilterNet3 needs Rust, but cargo was not found. Install Rust or pass -Ddeepfilternet=OFF.")
+	elseif(NOT DEEPFILTERNET_RUST_TARGET)
+		message(FATAL_ERROR "DeepFilterNet3 isn't supported for ${MUMBLE_TARGET_ARCH} on this platform. Pass -Ddeepfilternet=OFF.")
+	endif()
+
+	add_subdirectory("${3RDPARTY_DIR}/deepfilternet-build" "${CMAKE_CURRENT_BINARY_DIR}/deepfilternet")
+
+	target_compile_definitions(mumble_client_lib PRIVATE "USE_DEEPFILTERNET")
+	target_link_libraries(mumble_client_lib PRIVATE deepfilternet)
+	# Only what links the library has to wait for cargo, which takes minutes for a clean build
+	add_dependencies(mumble deepfilternet_cargo)
 endif()
 
 if(qtspeech)
