@@ -316,7 +316,8 @@ void LogConfig::accept() const {
 #ifndef USE_NO_TTS
 	Global::get().l->tts->setVolume(s.iTTSVolume);
 #endif
-	Global::get().mw->qteLog->document()->setMaximumBlockCount(s.iMaxLogBlocks);
+	Global::get().mw->m_fullLog->setMaximumBlockCount(s.iMaxLogBlocks);
+	Global::get().mw->m_relevantLog->setMaximumBlockCount(s.iMaxLogBlocks);
 }
 
 void LogConfig::on_qtwMessages_itemChanged(QTreeWidgetItem *i, int column) {
@@ -424,7 +425,6 @@ Log::Log(QObject *p) : QObject(p) {
 	tts->setVolume(Global::get().s.iTTSVolume);
 #endif
 	uiLastId = 0;
-	qdDate   = QDate::currentDate();
 
 	QObject::connect(this, &Log::highlightSpawned, Global::get().mw, &MainWindow::highlightWindow);
 }
@@ -715,8 +715,13 @@ QString Log::validHtml(const QString &html, QTextCursor *tc) {
 	}
 }
 
-void Log::appendToLog(const QString &console, const QString &plain, const QDateTime &dt, bool ownMessage) {
-	QTextCursor tc = Global::get().mw->qteLog->textCursor();
+bool Log::isBackgroundActivity(MsgType mt) {
+	return mt == UserJoin || mt == UserLeave;
+}
+
+void Log::appendToLog(LogDocument &log, const QString &console, const QString &plain, const QDateTime &dt,
+					  bool ownMessage) {
+	QTextCursor tc(&log);
 
 	tc.movePosition(QTextCursor::End);
 
@@ -730,6 +735,7 @@ void Log::appendToLog(const QString &console, const QString &plain, const QDateT
 	qttf.setBottomMargin(msgMargin);
 
 	LogTextBrowser *tlog     = Global::get().mw->qteLog;
+	const bool isDisplayed   = tlog->document() == &log;
 	const int oldscrollvalue = tlog->getLogScroll();
 	// Restore the previous scroll position after inserting a new message
 	// if the message was not sent by the user AND the chat log is not
@@ -752,11 +758,11 @@ void Log::appendToLog(const QString &console, const QString &plain, const QDateT
 	// Set the line height of the leading blank line to zero
 	tc.setBlockFormat(bf);
 
-	if (qdDate != dt.date()) {
-		qdDate = dt.date();
+	if (log.m_lastMessageDate != dt.date()) {
+		log.m_lastMessageDate = dt.date();
 		tc.insertFrame(qttf);
 		tc.insertHtml(
-			tr("[Date changed to %1]\n").arg(QLocale().toString(qdDate, QLocale::ShortFormat).toHtmlEscaped()));
+			tr("[Date changed to %1]\n").arg(QLocale().toString(dt.date(), QLocale::ShortFormat).toHtmlEscaped()));
 		tc.movePosition(QTextCursor::End);
 		tc.setBlockFormat(bf);
 	}
@@ -779,12 +785,14 @@ void Log::appendToLog(const QString &console, const QString &plain, const QDateT
 
 	validHtml(console, &tc);
 	tc.movePosition(QTextCursor::End);
-	Global::get().mw->qteLog->setTextCursor(tc);
+	if (isDisplayed) {
+		tlog->setTextCursor(tc);
+	}
 
 	// Set the line height of the trailing blank line to zero
 	tc.setBlockFormat(bf);
 
-	if (restoreScroll) {
+	if (isDisplayed && restoreScroll) {
 		tlog->setLogScroll(oldscrollvalue);
 	}
 }
@@ -818,7 +826,10 @@ void Log::log(MsgType mt, const QString &console, const QString &terse, bool own
 		// Convert CRLF to unix-style LF and old mac-style LF (single \r) to unix-style as well
 		plain.replace(QLatin1String("\r\n"), QLatin1String("\n")).replace(QLatin1String("\r"), QLatin1String("\n"));
 
-		appendToLog(console, plain, dt, ownMessage);
+		appendToLog(*Global::get().mw->m_fullLog, console, plain, dt, ownMessage);
+		if (!isBackgroundActivity(mt)) {
+			appendToLog(*Global::get().mw->m_relevantLog, console, plain, dt, ownMessage);
+		}
 	}
 
 	if (!ownMessage) {
