@@ -56,6 +56,14 @@ esac
 
 MUMBLE_ENVIRONMENT_VERSION="mumble_env.${VCPKG_TARGET_TRIPLET}.${MUMBLE_ENVIRONMENT_COMMIT}"
 
+if [[ "$RUNNER_ENVIRONMENT" == "self-hosted" && -n "$RUNNER_TOOL_CACHE" ]]; then
+	# Own machines keep the build environment and the compiler cache between runs. The tool
+	# cache directory survives the clean-up that actions/checkout does in the workspace.
+	MUMBLE_ENVIRONMENT_DIR="$RUNNER_TOOL_CACHE/$MUMBLE_ENVIRONMENT_VERSION"
+	echo "CCACHE_DIR=$RUNNER_TOOL_CACHE/ccache" >> "$GITHUB_ENV"
+	echo "CCACHE_MAXSIZE=5G" >> "$GITHUB_ENV"
+fi
+
 if [[ "$build_type" == "static" ]]; then
 	ADDITIONAL_CMAKE_OPTIONS="$ADDITIONAL_CMAKE_OPTIONS -Dstatic=ON"
 

@@ -76,10 +76,16 @@ jobs:
         fail-fast: false
         matrix:
             include:
-            - {os: windows-2025, type: static, arch: x86_64, compiler: cl}
-            - {os: macos-26, type: static, arch: arm64, compiler: clang}
+            - {os: windows-2025, type: static, arch: x86_64, compiler: cl, self_hosted: '["self-hosted", "Windows", "X64", "frt-mumble"]'}
+            - {os: macos-26, type: static, arch: arm64, compiler: clang, self_hosted: '["self-hosted", "macOS", "ARM64", "frt-mumble"]'}
 
-    runs-on: ${{ matrix.os }}
+    # Our own commits build on the maintainer's machines, which are faster and never wait in
+    # GitHub's macOS queue. Pull requests from forks always use GitHub's machines: their code
+    # must not run on private hardware. Setting the repository variable
+    # CI_USE_HOSTED_RUNNERS to 'true' sends everything to GitHub's machines, e.g. while
+    # the own machines are offline.
+    runs-on: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.CI_USE_HOSTED_RUNNERS == 'true') && matrix.os || fromJSON(matrix.self_hosted) }}
+    name: build (${{ matrix.os }}, ${{ matrix.type }}, ${{ matrix.arch }}, ${{ matrix.compiler }})
     # A normal build takes 6-12 minutes. Don't let a stuck one hold a runner for hours.
     timeout-minutes: 40
 
@@ -93,18 +99,36 @@ jobs:
       # The Bash version installed on macOS is ancient. We need a newer version
     - name: Install Bash
       if: startswith(matrix.os, 'macos')
-      run: brew install bash
+      run: brew list bash > /dev/null 2>&1 || brew install bash
+      env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
 
     - name: Set environment variables
       run: $GITHUB_WORKSPACE/.github/workflows/set_environment_variables.sh "${{ matrix.os }}" "${{ matrix.type }}" "${{ matrix.arch }}" "${{ matrix.compiler }}" "${{ github.workspace }}"
       shell: bash
 
-    - uses: actions/cache/restore@v5
+      # Own machines keep the build environment and the compiler cache on disk between runs
+      # (see set_environment_variables.sh), so they skip GitHub's caches.
+    - if: runner.environment == 'github-hosted'
+      uses: actions/cache/restore@v5
       with:
           path: '${{ env.MUMBLE_ENVIRONMENT_DIR }}'
           key: ${{ env.MUMBLE_ENVIRONMENT_VERSION }}
 
-    - uses: hendrikmuhs/ccache-action@v1.2.24
+    - if: runner.environment != 'github-hosted'
+      name: Set up ccache
+      shell: bash
+      env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+      run: |
+        if ! command -v ccache > /dev/null && command -v brew > /dev/null; then
+          brew install ccache
+        fi
+        ccache --version | head -n 1
+        ccache -z
+
+    - if: runner.environment == 'github-hosted'
+      uses: hendrikmuhs/ccache-action@v1.2.24
       with:
         key: ${{ github.base_ref || github.ref_name }}_${{ matrix.os }}_${{ matrix.type }}.${{ matrix.compiler }}.${{ matrix.arch }}
         save: ${{ github.event_name != 'pull_request' && github.ref_name == 'master' && !inputs.LTO }}
@@ -125,6 +149,11 @@ jobs:
       working-directory: ${{ github.workspace }}/build
       shell: bash
       run: ctest --output-on-failure -C $BUILD_TYPE
+
+    - if: runner.environment != 'github-hosted'
+      name: ccache statistics
+      shell: bash
+      run: ccache -s
 
     - if: ${{ inputs.SIGN_WINDOWS_INSTALLER && startsWith(matrix.os, 'windows') && matrix.compiler == 'cl' }}
       uses: ./.github/actions/sign-binaries
@@ -156,7 +185,7 @@ jobs:
       # to branches and while PRs can access caches from the default branch, they
       # can't access the cache of other PRs. Hence, it is kind of a waste to save
       # the cache on a PR
-    - if: ${{ matrix.type  == 'static' && github.event_name != 'pull_request' }}
+    - if: ${{ matrix.type  == 'static' && github.event_name != 'pull_request' && runner.environment == 'github-hosted' }}
       uses: actions/cache/save@v5
       with:
           path: '${{ env.MUMBLE_ENVIRONMENT_DIR }}'
