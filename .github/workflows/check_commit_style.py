@@ -35,8 +35,8 @@ def main():
         # Fetch remote
         cmd(["git", "fetch", "--no-recurse-submodules", remoteName])
 
-        # get new commits
-        commitHashes = [x for x in cmd(["git", "rev-list", "{}/{}..HEAD".format(remoteName, targetBranch)]).split("\n") if x]
+        # get new commits, except for merges as their messages are usually generated
+        commitHashes = [x for x in cmd(["git", "rev-list", "--no-merges", "{}/{}..HEAD".format(remoteName, targetBranch)]).split("\n") if x]
         # Reverse the order of the commits so that oldest comes first
         commitHashes.reverse()
 
