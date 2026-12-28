@@ -32,6 +32,7 @@ extern "C" {
 #include <algorithm>
 #include <cassert>
 #include <chrono>
+#include <cmath>
 #include <exception>
 #include <limits>
 #include <span>
@@ -963,6 +964,7 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 			if (m_processingSkipped) {
 				// Start from a clean state so that no stale audio from before the pause leaks into the output
 				rnnoise_init(denoiseState, nullptr);
+				m_rnnoiseInputHistory.fill(0.0f);
 			}
 
 			float denoiseFrames[480];
@@ -970,10 +972,21 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 				denoiseFrames[i] = psSource[i];
 			}
 
+			// The input that lines up with the output of this call
+			float dryFrames[480];
+			std::copy(m_rnnoiseInputHistory.begin(), m_rnnoiseInputHistory.begin() + 480, dryFrames);
+			std::copy(m_rnnoiseInputHistory.begin() + 480, m_rnnoiseInputHistory.end(), m_rnnoiseInputHistory.begin());
+			std::copy(denoiseFrames, denoiseFrames + 480, m_rnnoiseInputHistory.begin() + 480);
+
 			rnnoise_process_frame(denoiseState, denoiseFrames, denoiseFrames);
 
+			// Mixing the unprocessed signal back in at this level caps the attenuation at the configured limit
+			const int attenuationLimit = Global::get().s.iRNNoiseAttenuationLimit;
+			const float dryGain =
+				attenuationLimit > 0 ? std::pow(10.0f, -static_cast< float >(attenuationLimit) / 20.0f) : 0.0f;
+
 			for (unsigned int i = 0; i < 480; i++) {
-				psSource[i] = clampFloatSample(denoiseFrames[i]);
+				psSource[i] = clampFloatSample((1.0f - dryGain) * denoiseFrames[i] + dryGain * dryFrames[i]);
 			}
 		}
 #endif
