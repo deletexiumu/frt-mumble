@@ -654,6 +654,8 @@ else()
 			"GlobalShortcut_macx.h"
 			"GlobalShortcut_macx.mm"
 			"os_macx.mm"
+			"widgets/AccessibilityAccessDialog.cpp"
+			"widgets/AccessibilityAccessDialog.h"
 	)
 
 	if(static AND TARGET Qt6::QCocoaIntegrationPlugin)

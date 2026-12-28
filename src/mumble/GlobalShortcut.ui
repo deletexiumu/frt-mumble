@@ -58,9 +58,9 @@
             </spacer>
            </item>
            <item>
-            <widget class="QPushButton" name="qpbOpenSystemSettings">
+            <widget class="QPushButton" name="qpbGrantAccess">
              <property name="text">
-              <string>Open System Settings</string>
+              <string>Grant Access...</string>
              </property>
             </widget>
            </item>
