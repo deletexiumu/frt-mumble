@@ -18,13 +18,12 @@
 #include "GlobalShortcutButtons.h"
 
 #include <QtCore/QSortFilterProxyModel>
-#include <QtGui/QDesktopServices>
 #include <QtGui/QHelpEvent>
 #include <QtWidgets/QItemEditorFactory>
 #include <QtWidgets/QToolTip>
 
 #ifdef Q_OS_MACOS
-#	include <ApplicationServices/ApplicationServices.h>
+#	include "widgets/AccessibilityAccessDialog.h"
 #endif
 
 #include <cassert>
@@ -637,17 +636,8 @@ GlobalShortcutConfig::GlobalShortcutConfig(Settings &st) : ConfigWidget(st) {
 
 #ifdef Q_OS_MACOS
 	// Help Mac users enable accessibility access for Mumble...
-	label->setText(tr("<html><head/><body>"
-					  "<p><b>Shortcuts don't work at the moment, including push-to-talk.</b></p>"
-					  "<p>"
-					  "macOS only lets Mumble receive shortcuts if it is allowed to in the System Settings under "
-					  "Privacy &amp; Security, Accessibility. Shortcuts will work as soon as you have allowed it."
-					  "</p>"
-					  "<p>"
-					  "If Mumble is already on that list, remove it and add it again, as the entry belongs to a "
-					  "different version of Mumble."
-					  "</p>"
-					  "</body></html>"));
+	label->setText(tr("<b>Shortcuts don't work at the moment, including push-to-talk.</b> macOS has to allow Mumble to "
+					  "receive them first."));
 #endif
 }
 
@@ -666,7 +656,7 @@ bool GlobalShortcutConfig::eventFilter(QObject * /*object*/, QEvent *e) {
 
 bool GlobalShortcutConfig::showWarning() const {
 #ifdef Q_OS_MACOS
-	return !AXIsProcessTrustedWithOptions(nullptr);
+	return !AccessibilityAccessDialog::hasAccess();
 #endif
 	return false;
 }
@@ -678,10 +668,10 @@ void GlobalShortcutConfig::on_qpbSkipWarning_clicked() {
 	qwWarningContainer->setVisible(false);
 }
 
-void GlobalShortcutConfig::on_qpbOpenSystemSettings_clicked() {
+void GlobalShortcutConfig::on_qpbGrantAccess_clicked() {
 #ifdef Q_OS_MACOS
-	QDesktopServices::openUrl(
-		QUrl(QLatin1String("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")));
+	AccessibilityAccessDialog(this).exec();
+	qwWarningContainer->setVisible(showWarning());
 #endif
 }
 

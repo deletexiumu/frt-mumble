@@ -50,6 +50,10 @@
 
 #include "widgets/TrayIcon.h"
 
+#ifdef Q_OS_MACOS
+#	include "widgets/AccessibilityAccessDialog.h"
+#endif
+
 #include <CLI/CLI.hpp>
 
 #include <QLocale>
@@ -826,6 +830,12 @@ int main(int argc, char **argv) {
 #else  // QT_NO_DEBUG
 	Global::get().mw->msgBox(MainWindow::tr("Skipping version check in debug mode."));
 #endif // QT_NO_DEBUG
+
+#ifdef Q_OS_MACOS
+	if (!options.startHiddenInTray && AccessibilityAccessDialog::shouldAsk()) {
+		AccessibilityAccessDialog(Global::get().mw).exec();
+	}
+#endif
 
 	if (url.isValid()) {
 		OpenURLEvent *oue = new OpenURLEvent(url);
