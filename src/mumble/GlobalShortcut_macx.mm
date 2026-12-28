@@ -8,6 +8,8 @@
 
 #include "GlobalShortcut_macx.h"
 
+#include <chrono>
+
 #define MOD_OFFSET   0x10000
 #define MOUSE_OFFSET 0x20000
 
@@ -111,6 +113,23 @@ GlobalShortcutMac::GlobalShortcutMac()
 	if (! kbdLayout)
 		qWarning("GlobalShortcutMac: No keyboard layout mapping available. Unable to perform key translation.");
 
+	if (createEventTap()) {
+		return;
+	}
+
+	qWarning("GlobalShortcutMac: Unable to create EventTap. Global Shortcuts will not be available until Mumble is granted accessibility access.");
+
+	// There is no public notification for changes of this permission
+	m_permissionTimer.setInterval(std::chrono::seconds(2));
+	connect(&m_permissionTimer, &QTimer::timeout, this, [this]() {
+		if (AXIsProcessTrusted() && createEventTap()) {
+			m_permissionTimer.stop();
+		}
+	});
+	m_permissionTimer.start();
+}
+
+bool GlobalShortcutMac::createEventTap() {
 	CGEventMask evmask = CGEventMaskBit(kCGEventLeftMouseDown) |
 	                     CGEventMaskBit(kCGEventLeftMouseUp) |
 	                     CGEventMaskBit(kCGEventRightMouseDown) |
@@ -133,11 +152,13 @@ GlobalShortcutMac::GlobalShortcutMac()
 	                        this);
 
 	if (! port) {
-		qWarning("GlobalShortcutMac: Unable to create EventTap. Global Shortcuts will not be available.");
-		return;
+		return false;
 	}
 
+	CGEventTapEnable(port, m_enabled);
 	start(QThread::TimeCriticalPriority);
+
+	return true;
 }
 
 GlobalShortcutMac::~GlobalShortcutMac() {
@@ -320,6 +341,8 @@ GlobalShortcutMac::ButtonInfo GlobalShortcutMac::buttonInfo(const QVariant &v) {
 }
 
 void GlobalShortcutMac::setEnabled(bool b) {
+	m_enabled = b;
+
 	// Since Mojave, passing nullptr to CGEventTapEnable() segfaults.
 	if (port) {
 		CGEventTapEnable(port, b);
