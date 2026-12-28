@@ -255,6 +255,10 @@ Database::Database(const QString &dbname) {
 										 "NOT NULL, `channel_id` INTEGER NOT NULL, `expanded` INTEGER NOT NULL, "
 										 "PRIMARY KEY (`server_cert_digest`, `channel_id`))"));
 
+	execQueryAndLogFailure(query, QLatin1String("CREATE TABLE IF NOT EXISTS `channel_favorites` (`server_cert_digest` "
+												"TEXT NOT NULL, `channel_id` INTEGER NOT NULL, PRIMARY KEY "
+												"(`server_cert_digest`, `channel_id`))"));
+
 	execQueryAndLogFailure(query,
 						   QLatin1String("CREATE TABLE IF NOT EXISTS `channel_usage` (`server_cert_digest` TEXT NOT "
 										 "NULL, `channel_id` INTEGER NOT NULL, `usage` INTEGER NOT NULL, `score` REAL "
@@ -549,6 +553,36 @@ void Database::clearChannelExpansions(const QByteArray &server_cert_digest) {
 
 	query.prepare(QLatin1String("DELETE FROM `channel_expansions` WHERE `server_cert_digest` = ?"));
 	query.addBindValue(server_cert_digest);
+	execQueryAndLogFailure(query);
+}
+
+QList< unsigned int > Database::getFavoriteChannels(const QByteArray &server_cert_digest) {
+	QSqlQuery query(db);
+	QList< unsigned int > channelIDs;
+
+	query.prepare(QLatin1String("SELECT `channel_id` FROM `channel_favorites` WHERE `server_cert_digest` = ?"));
+	query.addBindValue(server_cert_digest);
+	execQueryAndLogFailure(query);
+	while (query.next()) {
+		channelIDs << query.value(0).toUInt();
+	}
+
+	return channelIDs;
+}
+
+void Database::setChannelFavorite(const QByteArray &server_cert_digest, const unsigned int channel_id,
+								  const bool favorite) {
+	QSqlQuery query(db);
+
+	if (favorite) {
+		query.prepare(QLatin1String(
+			"INSERT OR REPLACE INTO `channel_favorites` (`server_cert_digest`, `channel_id`) VALUES (?, ?)"));
+	} else {
+		query.prepare(
+			QLatin1String("DELETE FROM `channel_favorites` WHERE `server_cert_digest` = ? AND `channel_id` = ?"));
+	}
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
 	execQueryAndLogFailure(query);
 }
 

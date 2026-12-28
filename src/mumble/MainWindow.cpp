@@ -983,20 +983,44 @@ void MainWindow::updateFrequentChannelsMenu() {
 		return m_frequentChannelsMenu->addAction(text.replace(QLatin1Char('&'), QLatin1String("&&")));
 	};
 
+	const auto addChannelToEnter = [this, addChannel](const Channel *channel) {
+		const unsigned int channelID = channel->iId;
+
+		QAction *action = addChannel(channel);
+		action->setEnabled(!channel->isInaccessible());
+		QObject::connect(action, &QAction::triggered, this,
+						 [channelID]() { Global::get().sh->joinChannel(Global::get().uiSession, channelID); });
+	};
+
+	const QList< unsigned int > favoriteIDs = Global::get().db->getFavoriteChannels(digest);
+	QList< const Channel * > favorites;
+	for (unsigned int channelID : favoriteIDs) {
+		const Channel *channel = Channel::get(channelID);
+		if (channel) {
+			favorites << channel;
+		}
+	}
+	std::sort(favorites.begin(), favorites.end(), [](const Channel *lhs, const Channel *rhs) {
+		return QString::localeAwareCompare(lhs->qsName, rhs->qsName) < 0;
+	});
+	if (!favorites.isEmpty()) {
+		addTitle(tr("Favorites"));
+	}
+	for (const Channel *channel : favorites) {
+		addChannelToEnter(channel);
+	}
+
 	int count = 0;
 	for (unsigned int channelID : Global::get().db->getFrequentChannels(digest, Database::ChannelUsage::Entered)) {
 		const Channel *channel = Channel::get(channelID);
-		if (!channel || channel == self->cChannel || count == MAX_CHANNELS) {
+		if (!channel || channel == self->cChannel || favoriteIDs.contains(channelID) || count == MAX_CHANNELS) {
 			continue;
 		}
 		if (count++ == 0) {
 			addTitle(tr("Often entered"));
 		}
 
-		QAction *action = addChannel(channel);
-		action->setEnabled(!channel->isInaccessible());
-		QObject::connect(action, &QAction::triggered, this,
-						 [channelID]() { Global::get().sh->joinChannel(Global::get().uiSession, channelID); });
+		addChannelToEnter(channel);
 	}
 
 	count = 0;
@@ -1022,7 +1046,8 @@ void MainWindow::updateFrequentChannelsMenu() {
 	}
 
 	if (m_frequentChannelsMenu->isEmpty()) {
-		m_frequentChannelsMenu->addAction(tr("The channels you enter or listen to are going to show up here"))
+		m_frequentChannelsMenu
+			->addAction(tr("Your favorite channels and the ones you use often are going to show up here"))
 			->setEnabled(false);
 		return;
 	}
@@ -2593,6 +2618,12 @@ void MainWindow::qmChannel_aboutToShow() {
 		qaChannelListen->setChecked(Global::get().channelListenerManager->isListening(Global::get().uiSession, c->iId));
 	}
 
+	if (c && Global::get().sh) {
+		qmChannel->addAction(qaChannelFavorite);
+		qaChannelFavorite->setChecked(
+			Global::get().db->getFavoriteChannels(Global::get().sh->qbaDigest).contains(c->iId));
+	}
+
 	qmChannel->addSeparator();
 
 	qmChannel->addAction(qaChannelAdd);
@@ -2712,6 +2743,14 @@ void MainWindow::on_qaChannelListen_triggered() {
 		} else {
 			Global::get().sh->stopListeningToChannel(c->iId);
 		}
+	}
+}
+
+void MainWindow::on_qaChannelFavorite_triggered() {
+	const Channel *c = getContextMenuChannel();
+
+	if (c) {
+		Global::get().db->setChannelFavorite(Global::get().sh->qbaDigest, c->iId, qaChannelFavorite->isChecked());
 	}
 }
 
