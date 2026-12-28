@@ -125,6 +125,10 @@ Global::Global(const QString &qsConfigPath) {
 	o           = nullptr;
 #endif
 
+#ifdef USE_LIVE_TRANSLATE
+	liveTranslate = nullptr;
+#endif
+
 	bHappyEaster = false;
 
 	bQuit            = false;

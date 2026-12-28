@@ -46,6 +46,9 @@
 #include "UserLockFile.h"
 #include "Version.h"
 #include "VersionCheck.h"
+#ifdef USE_LIVE_TRANSLATE
+#	include "livetranslate/Service.h"
+#endif
 #include "Global.h"
 
 #include "widgets/TrayIcon.h"
@@ -720,6 +723,32 @@ int main(int argc, char **argv) {
 
 	Global::get().lcd = new LCD();
 
+#ifdef USE_LIVE_TRANSLATE
+	LiveTranslate::Service::Environment environment;
+	environment.speakerName = [](quint32 session) {
+		const ClientUser *user = ClientUser::get(session);
+		if (!user) {
+			return QString();
+		}
+		return user->getLocalNickname().isEmpty() ? user->qsName : user->getLocalNickname();
+	};
+	environment.isConnected = []() { return Global::get().uiSession != 0; };
+	// Being deafened means that the server doesn't send any audio
+	environment.isDeafened = []() {
+		const ClientUser *self = ClientUser::get(Global::get().uiSession);
+		return self && (self->bSelfDeaf || self->bDeaf);
+	};
+	environment.captureMicrophone = [](bool enable) {
+		static std::unique_ptr< AudioInput::LevelMonitor > monitor;
+		monitor = enable ? std::make_unique< AudioInput::LevelMonitor >() : nullptr;
+	};
+	environment.suppressTransmission = [](bool enable) { Global::get().suppressTransmission = enable; };
+	Global::get().liveTranslate      = new LiveTranslate::Service(Global::get().qdBasePath, environment);
+	if (Global::get().liveTranslate->startsWithClient()) {
+		Global::get().liveTranslate->open();
+	}
+#endif
+
 	// Process any waiting events before initializing our MainWindow.
 	// The mumble:// URL support for Mac OS X happens through AppleEvents,
 	// so we need to loop a little before we begin.
@@ -909,6 +938,9 @@ int main(int argc, char **argv) {
 
 	delete Global::get().nam;
 	delete Global::get().lcd;
+#ifdef USE_LIVE_TRANSLATE
+	delete Global::get().liveTranslate;
+#endif
 
 	delete Global::get().db;
 	delete Global::get().l;

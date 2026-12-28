@@ -10,6 +10,9 @@
 #include "Log.h"
 #include "PacketDataStream.h"
 #include "PluginManager.h"
+#ifdef USE_LIVE_TRANSLATE
+#	include "livetranslate/Service.h"
+#endif
 #include "Global.h"
 
 #include <QtCore/QObject>
@@ -202,6 +205,19 @@ void Audio::start(const QString &input, const QString &output) {
 					 &PluginManager::on_audioSourceFetched, Qt::DirectConnection);
 	QObject::connect(Global::get().ao.get(), &AudioOutput::audioOutputAboutToPlay, Global::get().pluginManager,
 					 &PluginManager::on_audioOutputAboutToPlay, Qt::DirectConnection);
+
+#ifdef USE_LIVE_TRANSLATE
+	// The buffers of the sources use the frequency of the mixer regardless of the reported one
+	const AudioOutput *ao = Global::get().ao.get();
+	QObject::connect(
+		ao, &AudioOutput::audioSourceFetched, Global::get().liveTranslate,
+		[ao](const float *pcm, unsigned int frames, unsigned int channels, unsigned int, bool, const ClientUser *user) {
+			if (user) {
+				Global::get().liveTranslate->addAudio(user->uiSession, ao->getMixerFreq(), pcm, frames, channels);
+			}
+		},
+		Qt::DirectConnection);
+#endif
 }
 
 void Audio::stop() {
