@@ -3826,6 +3826,10 @@ Label of the server. This is what the server will be named like in your server l
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mumble 目前仅支持鼠标按钮和键盘修饰键（Alt、Ctrl、Cmd 等）作为全局快捷键。&lt;/p&gt;&lt;p&gt;如果您希望更灵活，可以在系统辅助功能偏好设置中启用&lt;span style=&quot; font-style:italic;&quot;&gt;辅助设备访问&lt;/span&gt;。但请注意，此更改还可能允许恶意程序读取键盘上键入的内容。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Open System Settings</source>
+        <translation>打开系统设置</translation>
+    </message>
+    <message>
         <source>Skip</source>
         <translation>跳过</translation>
     </message>
@@ -3965,8 +3969,8 @@ Without this option enabled, using Mumble&apos;s global shortcuts in privileged 
         <translation>快捷键输入组合</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mumble can currently only use mouse buttons and keyboard modifier keys (Alt, Ctrl, Cmd, etc.) for global shortcuts.&lt;/p&gt;&lt;p&gt;If you want more flexibility, you can add Mumble as a trusted accessibility program in the Privacy &amp; Security section of your Mac&apos;s System Settings.&lt;/p&gt;&lt;p&gt;In System Settings, open Privacy &amp; Security, then scroll to find Accessibility in the list. Finally, add Mumble to the list of trusted accessibility programs.&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mumble 的全局快捷键目前只能使用鼠标按钮和键盘修饰键（Alt、Ctrl、Cmd 等）。&lt;/p&gt;&lt;p&gt;如果您需要更灵活地配置，可以在 Mac 系统设置的“隐私与安全性”中把 Mumble 添加为受信任的辅助功能程序。&lt;/p&gt;&lt;p&gt;在系统设置中，打开隐私与安全性，在列表中滚动到辅助功能。最后，将 Mumble 添加到受信任的辅助功能程序列表中。&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Shortcuts don&apos;t work at the moment, including push-to-talk.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;macOS only lets Mumble receive shortcuts if it is allowed to in the System Settings under Privacy &amp;amp; Security, Accessibility. Shortcuts will work as soon as you have allowed it.&lt;/p&gt;&lt;p&gt;If Mumble is already on that list, remove it and add it again, as the entry belongs to a different version of Mumble.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;快捷键目前无法使用，包括按键发言。&lt;/b&gt;&lt;/p&gt;&lt;p&gt;macOS 要求先在“系统设置 → 隐私与安全性 → 辅助功能”中允许 Mumble，它才能收到快捷键。允许后立即生效，不用重启 Mumble。&lt;/p&gt;&lt;p&gt;如果列表里已经有 Mumble，请先删除再重新添加，因为那一项属于另一个版本的 Mumble。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Unassigned</source>
