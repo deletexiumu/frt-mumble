@@ -570,7 +570,7 @@ QString ShortcutDelegate::displayText(const QVariant &item, const QLocale &loc) 
 				QString text;
 				for (const auto &button : buttons) {
 					if (!text.isEmpty()) {
-						text += ' ';
+						text += QLatin1String(" + ");
 					}
 
 					const auto info = GlobalShortcutEngine::engine->buttonInfo(button);
