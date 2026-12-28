@@ -40,6 +40,7 @@ protected:
 	Settings sOldSettings;
 
 	QTimer *ticker;
+	AudioInput::LevelMonitor m_levelMonitor;
 
 	bool bInit;
 	bool bDelay;

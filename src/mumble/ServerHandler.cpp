@@ -58,9 +58,6 @@
 #	include <wincrypt.h>
 #	include <winsock2.h>
 #else
-#	if defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
-#		include <netinet/in.h>
-#	endif
 #	include <netinet/ip.h>
 #	include <sys/socket.h>
 #endif
@@ -391,7 +388,7 @@ void ServerHandler::setServerSynchronized(bool synchronized) {
 }
 
 void ServerHandler::hostnameResolved() {
-	ServerResolver *sr                    = qobject_cast< ServerResolver * >(QObject::sender());
+	ServerResolver *sr                    = qobject_cast< ServerResolver                    *>(QObject::sender());
 	QList< ServerResolverRecord > records = sr->records();
 
 	// Exit the ServerHandler thread's event loop with an
@@ -940,10 +937,10 @@ void ServerHandler::serverConnectionConnected() {
 				qhaRemote.toSockaddr(&addr);
 
 				if (qhaRemote.isV6()) {
-					auto addrIn       = reinterpret_cast< sockaddr_in6 * >(&addr);
+					auto addrIn       = reinterpret_cast< sockaddr_in6       *>(&addr);
 					addrIn->sin6_port = htons(usResolvedPort);
 				} else {
-					auto addrIn      = reinterpret_cast< sockaddr_in * >(&addr);
+					auto addrIn      = reinterpret_cast< sockaddr_in      *>(&addr);
 					addrIn->sin_port = htons(usResolvedPort);
 				}
 

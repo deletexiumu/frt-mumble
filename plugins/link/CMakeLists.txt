@@ -13,12 +13,6 @@ add_executable(link_tester
 	"SharedMemory.cpp"
 )
 
-if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
-	find_library(LIB_RT "rt")
-	target_link_libraries(link PRIVATE ${LIB_RT})
-	target_link_libraries(link_tester PRIVATE ${LIB_RT})
-endif()
-
 target_include_directories(link PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(link_tester PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 

@@ -185,20 +185,8 @@ QString OSInfo::getMacHash(const QList< QHostAddress > &qlBind) {
 QString OSInfo::getOS() {
 #if defined(Q_OS_WIN)
 	return QLatin1String("Windows");
-#elif defined(Q_OS_LINUX)
-	return QLatin1String("Linux");
 #elif defined(Q_OS_MACOS)
 	return QLatin1String("macOS");
-#elif defined(Q_OS_FREEBSD)
-	return QLatin1String("FreeBSD");
-#elif defined(Q_OS_NETBSD)
-	return QLatin1String("NetBSD");
-#elif defined(Q_OS_OPENBSD)
-	return QLatin1String("OpenBSD");
-#elif defined(Q_OS_BSD4)
-	return QLatin1String("BSD");
-#elif defined(Q_OS_UNIX)
-	return QLatin1String("UNIX");
 #else
 	return QLatin1String("Unknown");
 #endif
