@@ -158,8 +158,14 @@ public:
 struct Fixture {
 	explicit Fixture(int unattendedMs = 60000, const QByteArray &config = "{}")
 		: isConfigured(write(config)),
-		  service(QDir(directory.path()), { [](quint32 session) { return QStringLiteral("User %1").arg(session); },
-											[]() { return true; }, []() { return false; }, unattendedMs }),
+		  service(QDir(directory.path()),
+				  { [](quint32 session) { return QStringLiteral("User %1").arg(session); }, []() { return true; },
+					[]() { return false; }, [this](bool enable) { isMicrophoneOpen = enable; },
+					[this](bool enable) {
+						isSuppressed = enable;
+						releases += !enable;
+					},
+					unattendedMs }),
 		  url(service.open()) {}
 
 	bool write(const QByteArray &config) {
@@ -207,6 +213,14 @@ struct Fixture {
 		QCOMPARE(request("POST", "/api/config", more).first, 200);
 	}
 
+	/// Provides audio in the way AudioInput does
+	void speakIntoMicrophone(int milliseconds) {
+		const std::vector< short > pcm(480, 1000);
+		for (int time = 0; time < milliseconds; time += 10) {
+			service.addMicrophone(48000, pcm.data(), 480);
+		}
+	}
+
 	/// Transmits in the way AudioOutput does, just faster
 	void speak(quint32 session, int milliseconds, float amplitude = 0.3f) {
 		std::vector< float > pcm(480);
@@ -220,6 +234,9 @@ struct Fixture {
 
 	QTemporaryDir directory;
 	bool isConfigured;
+	bool isMicrophoneOpen = false;
+	bool isSuppressed     = false;
+	int releases          = 0;
 	Service service;
 	QUrl url;
 };
@@ -332,6 +349,7 @@ private slots:
 		options.direction = Direction::ToOther;
 		QCOMPARE(targetLanguage(options), QStringLiteral("en"));
 		QVERIFY(buildPrompt(options).contains("- 皇冠蜥级 = basi"));
+		QVERIFY(buildPrompt(options).contains("- 暴风舰队型 = CFNI"));
 
 		options.direction     = Direction::Both;
 		options.eveTerms      = false;
@@ -815,6 +833,130 @@ private slots:
 		}
 		QTRY_COMPARE(fixture.state()["captions"].toArray().size(), 6);
 		QCOMPARE(fixture.statusName(), QStringLiteral("running"));
+	}
+
+	void ownSpeech() {
+		QStringList instructions;
+		qsizetype received = 0;
+		MockService mock([&](MockService::Client &client, const QJsonObject &message) {
+			const QString type = message["type"].toString();
+			if (type == "session.update") {
+				instructions << message["session"].toObject()["instructions"].toString();
+				MockService::send(client, "session.updated");
+			} else if (type == "input_audio_buffer.append") {
+				received += QByteArray::fromBase64(message["audio"].toString().toLatin1()).size();
+			} else if (type == "response.create") {
+				MockService::send(client, "response.output_audio_transcript.delta", { { "delta", "Bonjour" } });
+				MockService::send(client, "response.done");
+			}
+		});
+		Fixture fixture;
+		fixture.configure("custom", "model", mock.url(),
+						  { { "speakLanguage", "fr" }, { "customTerms", "CFNI=x\nGoon" } });
+		QTcpSocket page;
+		fixture.listen(page);
+
+		// Nothing is recorded without being asked to
+		fixture.speakIntoMicrophone(500);
+		QTest::qWait(300);
+		QVERIFY(mock.clients.empty());
+
+		// Doesn't depend on the translation of the others
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		QVERIFY(fixture.isMicrophoneOpen);
+		QVERIFY(fixture.isSuppressed);
+		QVERIFY(!fixture.service.isRunning());
+		fixture.speakIntoMicrophone(1000);
+		fixture.request("POST", "/api/speak", { { "active", false } });
+		// Until the last bit of audio has arrived
+		QVERIFY(fixture.isSuppressed);
+		QTRY_VERIFY(!fixture.isMicrophoneOpen);
+		QVERIFY(!fixture.isSuppressed);
+		// Must not have an effect anymore
+		fixture.speakIntoMicrophone(1000);
+
+		QTRY_COMPARE(fixture.state()["captions"].toArray().size(), 1);
+		QTRY_VERIFY(fixture.state()["captions"].toArray()[0].toObject()["final"].toBool());
+		const QJsonObject caption = fixture.state()["captions"].toArray()[0].toObject();
+		QVERIFY(caption["own"].toBool());
+		QCOMPARE(caption["language"].toString(), QStringLiteral("fr"));
+		QCOMPARE(caption["target"].toString(), QStringLiteral("Bonjour"));
+		// 24000 samples per second with 2 bytes each, minus the delay of the resampler and an incomplete frame
+		QVERIFY2(received > 960 * 48 && received <= 1000 * 48, qPrintable(QString::number(received)));
+
+		QCOMPARE(instructions.size(), 1);
+		QVERIFY(instructions[0].contains("into French"));
+		QVERIFY(instructions[0].contains("Goon = Goon"));
+		QVERIFY(!instructions[0].contains("CFNI"));
+
+		// Another language requires a new session
+		fixture.request("POST", "/api/config", { { "speakLanguage", "es" } });
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		fixture.speakIntoMicrophone(500);
+		fixture.request("POST", "/api/speak", { { "active", false } });
+		QTRY_COMPARE(fixture.state()["captions"].toArray().size(), 2);
+		QVERIFY(instructions[1].contains("into Spanish"));
+	}
+
+	void ownSpeechWithoutPage() {
+		MockService mock([](MockService::Client &, const QJsonObject &) {});
+		Fixture fixture;
+		fixture.configure("custom", "model", mock.url());
+		// Another page doesn't matter
+		QTcpSocket page;
+		fixture.listen(page);
+
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		for (int i = 0; i < 4; ++i) {
+			QTest::qWait(1000);
+			fixture.request("POST", "/api/speak", { { "active", true } });
+			QVERIFY(fixture.isMicrophoneOpen);
+			QVERIFY(fixture.isSuppressed);
+		}
+		// The page disappeared while the button was being held
+		QTRY_VERIFY(!fixture.isMicrophoneOpen);
+		QTRY_VERIFY(!fixture.isSuppressed);
+	}
+
+	void ownSpeechWithWrongKey() {
+		MockService mock([](MockService::Client &, const QJsonObject &) {},
+						 "HTTP/1.1 401 Unauthorized\r\nContent-Length: 9\r\n\r\nWrong key");
+		Fixture fixture;
+		fixture.configure("custom", "model", mock.url());
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		QTRY_VERIFY(!fixture.isMicrophoneOpen);
+		QCOMPARE(fixture.state()["status"].toObject()["message"].toString(), QStringLiteral("Wrong key"));
+		// The user still believes not to be heard
+		QTest::qWait(500);
+		QVERIFY(fixture.isSuppressed);
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		QVERIFY(!fixture.isMicrophoneOpen);
+		fixture.request("POST", "/api/speak", { { "active", false } });
+		QTRY_VERIFY(!fixture.isSuppressed);
+	}
+
+	void ownSpeechWithoutKey() {
+		Fixture fixture;
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		QVERIFY(!fixture.isMicrophoneOpen);
+		QTest::qWait(500);
+		QVERIFY(fixture.isSuppressed);
+		fixture.request("POST", "/api/speak", { { "active", false } });
+		QTRY_VERIFY(!fixture.isSuppressed);
+	}
+
+	void ownSpeechPressedAgain() {
+		MockService mock([](MockService::Client &, const QJsonObject &) {});
+		Fixture fixture;
+		fixture.configure("custom", "model", mock.url());
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		for (int i = 0; i < 3; ++i) {
+			fixture.request("POST", "/api/speak", { { "active", false } });
+			fixture.request("POST", "/api/speak", { { "active", true } });
+		}
+		// There must not be any gap
+		QCOMPARE(fixture.releases, 0);
+		QVERIFY(fixture.isMicrophoneOpen);
 	}
 
 	void reconnect() {

@@ -14,6 +14,7 @@
 #include "Timer.h"
 #include "Version.h"
 
+#include <atomic>
 #include <memory>
 
 // Global helper class to spread variables around across threads.
@@ -86,6 +87,9 @@ public:
 	/// AudioInput::flushCheck for further details on this.
 	std::int32_t iPrevTarget;
 	bool bPushToMute;
+	/// Prevents that audio from the microphone is transmitted to the server. Independent of what the user requested, so
+	/// that neither of them undoes the other.
+	std::atomic< bool > suppressTransmission{ false };
 	bool bCenterPosition;
 	bool bPosTest;
 	bool bInAudioWizard;

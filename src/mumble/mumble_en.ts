@@ -4200,6 +4200,14 @@ This field describes the size of an LCD device. The size is given either in pixe
         <source>Stopped because no page was open</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>The microphone doesn&apos;t provide any audio</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped listening after a minute</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>LiveTranslate::WebSocketClient</name>

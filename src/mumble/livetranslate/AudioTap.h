@@ -28,8 +28,11 @@ public:
 	AudioTap() : m_samples(std::make_unique< std::array< float, CAPACITY > >()) {}
 
 	/// Called on the audio thread. Neither allocates nor blocks.
-	void push(std::uint32_t session, std::uint32_t sampleRate, const float *pcm, std::uint32_t frames,
-			  std::uint32_t channels) {
+	///
+	/// @param scale Factor that converts the samples to the range from -1 to 1
+	template< typename Sample >
+	void push(std::uint32_t session, std::uint32_t sampleRate, const Sample *pcm, std::uint32_t frames,
+			  std::uint32_t channels, float scale = 1.0f) {
 		const std::size_t head = m_headHeader.load(std::memory_order_relaxed);
 		if (head - m_tailHeader.load(std::memory_order_acquire) >= HEADERS
 			|| m_headSample + frames - m_tailSample.load(std::memory_order_acquire) > CAPACITY) {
@@ -37,8 +40,9 @@ public:
 		}
 
 		for (std::uint32_t i = 0; i < frames; ++i) {
-			const float sample = channels == 2 ? 0.5f * (pcm[2 * i] + pcm[2 * i + 1]) : pcm[i * channels];
-			(*m_samples)[(m_headSample + i) % CAPACITY] = sample;
+			const float first  = static_cast< float >(pcm[i * channels]);
+			const float sample = channels == 2 ? 0.5f * (first + static_cast< float >(pcm[i * channels + 1])) : first;
+			(*m_samples)[(m_headSample + i) % CAPACITY] = sample * scale;
 		}
 		m_headSample += frames;
 

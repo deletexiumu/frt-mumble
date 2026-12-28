@@ -282,9 +282,10 @@ void Lane::handleClosed(int code, const QString &reason) {
 Caption &Lane::currentCaption() {
 	if (m_captions.isEmpty() || m_captions.last().final) {
 		Caption caption;
-		caption.id      = nextCaptionID();
-		caption.session = m_session;
-		caption.speaker = m_speaker;
+		caption.id       = nextCaptionID();
+		caption.session  = m_session;
+		caption.speaker  = m_speaker;
+		caption.language = m_config.targetLanguage;
 		// If the utterance has been split, the start of this part is unknown
 		caption.start =
 			m_captions.isEmpty() || m_captions.last().start < m_start ? m_start : QDateTime::currentMSecsSinceEpoch();

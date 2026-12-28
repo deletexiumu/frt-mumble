@@ -54,8 +54,15 @@ QList< QPair< QString, QString > > glossary(const PromptOptions &options) {
 	for (const QString &line : options.customTerms.split(separator, Qt::SkipEmptyParts)) {
 		const QString term        = line.section(QLatin1Char('='), 0, 0).trimmed();
 		const QString translation = line.section(QLatin1Char('='), 1).trimmed();
-		if (!term.isEmpty()) {
-			result.append({ term, translation.isEmpty() ? term : translation });
+		if (term.isEmpty() || (!translation.isEmpty() && !options.customTranslations)) {
+			continue;
+		}
+		if (translation.isEmpty()) {
+			result.append({ term, term });
+		} else if (options.direction == Direction::ToOther) {
+			result.append({ translation, term });
+		} else {
+			result.append({ term, translation });
 		}
 	}
 

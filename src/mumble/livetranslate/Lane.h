@@ -23,6 +23,8 @@ struct Caption {
 	quint64 id      = 0;
 	quint32 session = 0;
 	QString speaker;
+	/// The language that is translated into unless the model decides on its own
+	QString language;
 	/// Milliseconds since the epoch
 	qint64 start = 0;
 	QString source;
