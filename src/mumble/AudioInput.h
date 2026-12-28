@@ -191,6 +191,9 @@ private:
 	OpusEncoder *opusState;
 #ifdef USE_RNNOISE
 	DenoiseState *denoiseState;
+	/// The last two frames passed to RNNoise, whose output lags behind its input by that much.
+	/// The lag is that of the bundled RNNoise version.
+	std::array< float, 2 * 480 > m_rnnoiseInputHistory = {};
 #endif
 	bool selectCodec();
 	void selectNoiseCancel();
