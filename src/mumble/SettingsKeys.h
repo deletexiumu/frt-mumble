@@ -64,7 +64,6 @@ const SettingsKey VAD_MIN_KEY                                 = { "vad_min" };
 const SettingsKey VAD_MAX_KEY                                 = { "vad_max" };
 const SettingsKey NOISE_CANCEL_MODE_KEY                       = { "noise_cancel_mode" };
 const SettingsKey SPEEX_NOISE_CANCEL_STRENGTH_KEY             = { "speex_noise_cancel_strength" };
-const SettingsKey RNNOISE_ATTENUATION_LIMIT_KEY               = { "rnnoise_attenuation_limit" };
 const SettingsKey INPUT_CHANNEL_MASK_KEY                      = { "input_channel_mask" };
 const SettingsKey ALLOW_LOW_DELAY_MODE_KEY                    = { "allow_low_delay_mode" };
 const SettingsKey VOICE_HOLD_KEY                              = { "voice_hold" };
@@ -78,6 +77,9 @@ const SettingsKey NOTIFICATION_VOLUME_KEY                     = { "notification_
 const SettingsKey CUE_VOLUME_KEY                              = { "cue_volume" };
 const SettingsKey RESTRICT_WHISPERS_TO_FRIENDS_KEY            = { "restrict_whispers_to_friends" };
 const SettingsKey NOTIFICATION_USER_LIMIT_KEY                 = { "notification_user_limit" };
+
+// Also read under its old name from when it only applied to RNNoise
+const SettingsKey NOISE_ATTENUATION_LIMIT_KEY = { "noise_attenuation_limit", "rnnoise_attenuation_limit" };
 
 // Idle settings
 const SettingsKey IDLE_TIME_KEY                  = { "idle_time" };

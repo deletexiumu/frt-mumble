@@ -837,7 +837,7 @@
          <item>
           <layout class="QHBoxLayout" name="horizontalLayout_rnnoiseLimit">
            <item>
-            <widget class="QLabel" name="qlRNNoiseAttenuationLimit">
+            <widget class="QLabel" name="qlNoiseAttenuationLimit">
              <property name="toolTip">
               <string>This limits how much RNNoise may attenuate noise.</string>
              </property>
@@ -845,12 +845,12 @@
               <string>RNNoise maximum attenuation</string>
              </property>
              <property name="buddy">
-              <cstring>qsRNNoiseAttenuationLimit</cstring>
+              <cstring>qsNoiseAttenuationLimit</cstring>
              </property>
             </widget>
            </item>
            <item>
-            <widget class="SemanticSlider" name="qsRNNoiseAttenuationLimit">
+            <widget class="SemanticSlider" name="qsNoiseAttenuationLimit">
              <property name="toolTip">
               <string>This limits how much RNNoise may attenuate noise.</string>
              </property>
@@ -875,7 +875,7 @@
             </widget>
            </item>
            <item>
-            <widget class="QLabel" name="qlRNNoiseAttenuationLimitValue">
+            <widget class="QLabel" name="qlNoiseAttenuationLimitValue">
              <property name="sizePolicy">
               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
                <horstretch>0</horstretch>
@@ -1255,7 +1255,7 @@
   <tabstop>qrbNoiseSupRNNoise</tabstop>
   <tabstop>qrbNoiseSupBoth</tabstop>
   <tabstop>qsSpeexNoiseSupStrength</tabstop>
-  <tabstop>qsRNNoiseAttenuationLimit</tabstop>
+  <tabstop>qsNoiseAttenuationLimit</tabstop>
   <tabstop>qcbEnableCuePTT</tabstop>
   <tabstop>qcbEnableCueVAD</tabstop>
   <tabstop>qlePushClickPathOn</tabstop>
