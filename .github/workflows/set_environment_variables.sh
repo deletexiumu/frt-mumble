@@ -62,6 +62,8 @@ if [[ "$RUNNER_ENVIRONMENT" == "self-hosted" && -n "$RUNNER_TOOL_CACHE" ]]; then
 	MUMBLE_ENVIRONMENT_DIR="$RUNNER_TOOL_CACHE/$MUMBLE_ENVIRONMENT_VERSION"
 	echo "CCACHE_DIR=$RUNNER_TOOL_CACHE/ccache" >> "$GITHUB_ENV"
 	echo "CCACHE_MAXSIZE=5G" >> "$GITHUB_ENV"
+	# Keep what CMake downloads at configure time (e.g. the RNNoise model) as well
+	ADDITIONAL_CMAKE_OPTIONS="$ADDITIONAL_CMAKE_OPTIONS -DFETCHCONTENT_BASE_DIR=${RUNNER_TOOL_CACHE//\\//}/fetchcontent"
 fi
 
 if [[ "$build_type" == "static" ]]; then

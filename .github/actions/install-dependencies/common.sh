@@ -141,3 +141,24 @@ make_build_env_available() {
 		chmod +x "$env_dir/installed/$MUMBLE_VCPKG_TRIPLET/tools/Ice/slice2cpp"
 	fi
 }
+
+# Downloads a file with aria2c. Own (self-hosted) machines keep a copy in the runner's tool
+# cache and reuse it in later runs.
+download() {
+	local url="$1"
+	local out="$2"
+
+	if [[ "$RUNNER_ENVIRONMENT" != "self-hosted" || -z "$RUNNER_TOOL_CACHE" ]]; then
+		aria2c "$url" --out "$out"
+		return
+	fi
+
+	local cache_dir="$RUNNER_TOOL_CACHE/downloads"
+	local cached="$cache_dir/$( basename "$url" )"
+	if [[ ! -f "$cached" ]]; then
+		mkdir -p "$cache_dir"
+		aria2c "$url" --dir "$cache_dir" --out "$( basename "$url" ).part"
+		mv "$cached.part" "$cached"
+	fi
+	cp "$cached" "$out"
+}
