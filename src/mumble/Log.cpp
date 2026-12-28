@@ -459,6 +459,8 @@ const Log::MsgType Log::msgOrder[] = { DebugInfo,
 									   ChannelLeave,
 									   ChannelJoinConnect,
 									   ChannelLeaveDisconnect,
+									   ListenedChannelJoin,
+									   ListenedChannelLeave,
 									   PermissionDenied,
 									   TextMessage,
 									   PrivateTextMessage,
@@ -495,7 +497,9 @@ const char *Log::msgNames[] = { QT_TRANSLATE_NOOP("Log", "Debug"),
 								QT_TRANSLATE_NOOP("Log", "Private text message"),
 								QT_TRANSLATE_NOOP("Log", "User started listening to channel"),
 								QT_TRANSLATE_NOOP("Log", "User stopped listening to channel"),
-								QT_TRANSLATE_NOOP("Log", "Plugin message") };
+								QT_TRANSLATE_NOOP("Log", "Plugin message"),
+								QT_TRANSLATE_NOOP("Log", "User joined channel you are listening to"),
+								QT_TRANSLATE_NOOP("Log", "User left channel you are listening to") };
 
 QString Log::msgName(MsgType t) const {
 	return tr(msgNames[t]);
@@ -884,6 +888,8 @@ void Log::log(MsgType mt, const QString &console, const QString &terse, bool own
 					case ChannelListeningAdd:
 					case ChannelListeningRemove:
 					case PluginMessage:
+					case ListenedChannelJoin:
+					case ListenedChannelLeave:
 						msgIcon = QSystemTrayIcon::Information;
 						break;
 				}
