@@ -26,7 +26,6 @@ protected:
 	void showEvent(QShowEvent *event) Q_DECL_OVERRIDE;
 	void updateEchoEnableState();
 
-	void showSpeexNoiseSuppressionSlider(bool show);
 	void updateNoiseAttenuationLimitVisibility();
 
 public:
@@ -63,15 +62,12 @@ public slots:
 	void on_qsPTTHold_valueChanged(int v);
 	void on_qsTransmitMin_valueChanged();
 	void on_qsTransmitMax_valueChanged();
-	void on_qsSpeexNoiseSupStrength_valueChanged(int v);
 	void on_qsNoiseAttenuationLimit_valueChanged(int v);
 	void on_qcbTransmit_currentIndexChanged(int v);
 	void on_qcbSystem_currentIndexChanged(int);
 	void on_Tick_timeout();
 	void on_qcbIdleAction_currentIndexChanged(int v);
-	void on_qrbNoiseSupSpeex_toggled(bool checked);
 	void on_qrbNoiseSupRNNoise_toggled(bool checked);
-	void on_qrbNoiseSupBoth_toggled(bool checked);
 	void on_qrbNoiseSupDeepFilterNet_toggled(bool checked);
 };
 

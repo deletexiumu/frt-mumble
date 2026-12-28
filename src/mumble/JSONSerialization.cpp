@@ -233,7 +233,13 @@ void from_json(const nlohmann::json &j, Settings &settings) {
 		settings.mumbleQuitNormally = json.at(SettingsKeys::MUMBLE_QUIT_NORMALLY_KEY);
 	}
 
-#ifndef USE_RNNOISE
+#ifdef USE_RNNOISE
+	if (settings.noiseCancelMode == Settings::NoiseCancelSpeex
+		|| settings.noiseCancelMode == Settings::NoiseCancelBoth) {
+		// Speex's noise suppression can't be selected any more, as RNNoise removes noise better at little CPU cost
+		settings.noiseCancelMode = Settings::NoiseCancelRNN;
+	}
+#else
 	if (settings.noiseCancelMode == Settings::NoiseCancelRNN || settings.noiseCancelMode == Settings::NoiseCancelBoth) {
 		// Use Speex instead as this Mumble build was built without support for RNNoise
 		settings.noiseCancelMode = Settings::NoiseCancelSpeex;
