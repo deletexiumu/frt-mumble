@@ -9,11 +9,6 @@ An example would be `cmake -Dtests=ON ..`.
 
 ## Available options
 
-### alsa
-
-Build support for ALSA.
-(Default: ON)
-
 ### asio
 
 Build support for ASIO audio input.
@@ -59,26 +54,6 @@ Build support for CoreAudio.
 Include support for reporting crashes to the Mumble developers.
 (Default: ON)
 
-### database-mysql-tests
-
-Whether to include the MySQL database tests (requires special setup)
-(Default: OFF)
-
-### database-postgresql-tests
-
-Whether to include the PostgreSQL database tests (requires special setup)
-(Default: OFF)
-
-### database-sqlite-tests
-
-Whether to include the SQLite database tests
-(Default: ON)
-
-### dbus
-
-Enable DBus support/interface
-(Default: ON)
-
 ### debug-dependency-search
 
 Prints extended information during the search for the needed dependencies
@@ -94,21 +69,6 @@ Print out base install paths during project configuration
 Set \"uiAccess=true\", required for global shortcuts to work with privileged applications. Requires the client's executable to be signed with a trusted code signing certificate.
 (Default: OFF)
 
-### enable-mysql
-
-Whether or not to enable the MySQL database backend
-(Default: ${server})
-
-### enable-postgresql
-
-Whether or not to enable the PostgreSQL database backend
-(Default: ${server})
-
-### enable-sqlite
-
-Whether or not to enable the SQLite database backend
-(Default: ON)
-
 ### g15
 
 Include support for the G15 keyboard (and compatible devices).
@@ -122,11 +82,6 @@ Build the g15helper executable in emulator mode. This will cause an emulated G15
 ### gkey
 
 Build support for Logitech G-Keys. Note: This feature does not require any build-time dependencies, and requires Logitech Gaming Software to be installed to have any effect at runtime.
-(Default: ON)
-
-### ice
-
-Build support for Ice RPC.
 (Default: ON)
 
 ### jackaudio
@@ -154,11 +109,6 @@ Whether or not tests that need a working internet connection should be included
 Build a heavily optimized version, specific to the machine it's being compiled on.
 (Default: OFF)
 
-### oss
-
-Build support for OSS.
-(Default: ON)
-
 ### overlay
 
 Build overlay.
@@ -173,11 +123,6 @@ Build 32 bit overlay library, necessary for the overlay to work with 32 bit proc
 
 Build package.
 (Default: OFF)
-
-### pipewire
-
-Build support for PipeWire.
-(Default: ON)
 
 ### plugin-callback-debug
 
@@ -199,11 +144,6 @@ Build plugins.
 Build support for PortAudio
 (Default: ON)
 
-### pulseaudio
-
-Build support for PulseAudio.
-(Default: ON)
-
 ### qssldiffiehellmanparameters
 
 Build support for custom Diffie-Hellman parameters.
@@ -214,30 +154,15 @@ Build support for custom Diffie-Hellman parameters.
 Use Qt's text-to-speech system (part of the Qt Speech module) instead of Mumble's own OS-specific text-to-speech implementations.
 (Default: OFF)
 
-### retracted-plugins
-
-Build redacted (outdated) plugins as well
-(Default: OFF)
-
 ### rnnoise
 
 Use RNNoise for machine learning noise reduction.
-(Default: ON)
-
-### server
-
-Build the server (Murmur)
 (Default: ON)
 
 ### skip-msi-rebuild
 
 Prevent rebuilding installer MSI files from source. Used to be able to include signed MSI files in the bundle.
 (Default: OFF)
-
-### speechd
-
-Build support for Speech Dispatcher.
-(Default: ON)
 
 ### static
 
@@ -269,11 +194,6 @@ Include languages other than English.
 Check for updates by default.
 (Default: ON)
 
-### use-pkgconf-install-paths
-
-Try to query install paths from pkgconf - this is incompatible to using CMAKE_INSTALL_PREFIX
-(Default: OFF)
-
 ### use-timestamps
 
 Allow using compile-time timestamps
@@ -292,11 +212,6 @@ Build support for WASAPI.
 ### xboxinput
 
 Build support for global shortcuts from Xbox controllers via the XInput DLL.
-(Default: ON)
-
-### xinput2
-
-Build support for XI2.
 (Default: ON)
 
 ### zeroconf

@@ -42,9 +42,6 @@
 #	include <string>
 #endif
 
-#ifdef Q_OS_LINUX
-#	include <QtCore/QStringList>
-#endif
 
 PluginManager::PluginManager(QSet< QString > *additionalSearchPaths, QObject *p)
 	: QObject(p), m_pluginCollectionLock(QReadWriteLock::NonRecursive), m_pluginHashMap(), m_positionalData(),

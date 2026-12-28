@@ -53,17 +53,11 @@ jobs:
         fail-fast: false
         matrix:
             include:
-            - {os: ubuntu-24.04, type: shared, arch: x86_64, compiler: gcc}
-            - {os: ubuntu-26.04, type: shared, arch: x86_64, compiler: gcc}
-            - {os: ubuntu-26.04, type: shared, arch: arm64, compiler: gcc}
-            - {os: ubuntu-26.04, type: static, arch: x86_64, compiler: gcc}
-            - {os: ubuntu-26.04, type: shared, arch: x86_64, compiler: gcc-16}
-            - {os: ubuntu-26.04, type: shared, arch: x86_64, compiler: clang-22}
             - {os: windows-2025, type: static, arch: x86_64, compiler: cl}
             - {os: windows-2025, type: static, arch: x86_64, compiler: clang-cl}
             - {os: macos-26, type: static, arch: arm64, compiler: clang}
 
-    runs-on: ${{ matrix.os }}${{ (matrix.arch == 'arm64' && startsWith(matrix.os, 'ubuntu')) && '-arm' || '' }}
+    runs-on: ${{ matrix.os }}
 
     steps:
     - uses: actions/checkout@v6
@@ -124,16 +118,13 @@ jobs:
         name: 'Mumble_${{ matrix.os }}.${{ matrix.compiler }}.${{ matrix.arch }}'
         compression-level: 9
         path: |
-          build/mumble
           build/Mumble.app
           build/Mumble*.dmg
-          build/mumble-server
           build/**/mumble*.msi
           build/**/mumble*.exe
           build/**/plugins/*.pdb
           build/**/mumble.pdb
           build/**/mumble_ol*.pdb
-          build/**/mumble-server.pdb
           build/**/rnnoise.pdb
           build/**/speexdsp.pdb
 

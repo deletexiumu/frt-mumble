@@ -101,29 +101,21 @@
 	PROCESS(network, SSL_CIPHERS_KEY, qsSslCiphers)
 
 
-#define AUDIO_BACKEND_SETTINGS                                        \
-	PROCESS(audio_backend, ASIO_ENABLE_KEY, bASIOEnable)              \
-	PROCESS(audio_backend, ASIO_CLASS_KEY, qsASIOclass)               \
-	PROCESS(audio_backend, ASIO_MICROPHONE_KEY, qlASIOmic)            \
-	PROCESS(audio_backend, ASIO_SPEAKER_KEY, qlASIOspeaker)           \
-	PROCESS(audio_backend, WASAPI_INPUT_KEY, qsWASAPIInput)           \
-	PROCESS(audio_backend, WASAPI_OUTPUT_KEY, qsWASAPIOutput)         \
-	PROCESS(audio_backend, WASAPI_ROLE_KEY, qsWASAPIRole)             \
-	PROCESS(audio_backend, ALSA_INPUT_KEY, qsALSAInput)               \
-	PROCESS(audio_backend, ALSA_OUTPUT_KEY, qsALSAOutput)             \
-	PROCESS(audio_backend, PIPEWIRE_INPUT_KEY, pipeWireInput)         \
-	PROCESS(audio_backend, PIPEWIRE_OUTPUT_KEY, pipeWireOutput)       \
-	PROCESS(audio_backend, PULSEAUDIO_INPUT_KEY, qsPulseAudioInput)   \
-	PROCESS(audio_backend, PULSEAUDIO_OUTPUT_KEY, qsPulseAudioOutput) \
-	PROCESS(audio_backend, JACK_OUTPUT_KEY, qsJackAudioOutput)        \
-	PROCESS(audio_backend, JACK_START_SERVER_KEY, bJackStartServer)   \
-	PROCESS(audio_backend, JACK_AUTOCONNECT_KEY, bJackAutoConnect)    \
-	PROCESS(audio_backend, JACK_CLIENT_NAME_KEY, qsJackClientName)    \
-	PROCESS(audio_backend, OSS_INPUT_KEY, qsOSSInput)                 \
-	PROCESS(audio_backend, OSS_OUTPUT_KEY, qsOSSOutput)               \
-	PROCESS(audio_backend, COREAUDIO_INPUT_KEY, qsCoreAudioInput)     \
-	PROCESS(audio_backend, COREAUDIO_OUTPUT_KEY, qsCoreAudioOutput)   \
-	PROCESS(audio_backend, PORTAUDIO_INPUT_KEY, iPortAudioInput)      \
+#define AUDIO_BACKEND_SETTINGS                                      \
+	PROCESS(audio_backend, ASIO_ENABLE_KEY, bASIOEnable)            \
+	PROCESS(audio_backend, ASIO_CLASS_KEY, qsASIOclass)             \
+	PROCESS(audio_backend, ASIO_MICROPHONE_KEY, qlASIOmic)          \
+	PROCESS(audio_backend, ASIO_SPEAKER_KEY, qlASIOspeaker)         \
+	PROCESS(audio_backend, WASAPI_INPUT_KEY, qsWASAPIInput)         \
+	PROCESS(audio_backend, WASAPI_OUTPUT_KEY, qsWASAPIOutput)       \
+	PROCESS(audio_backend, WASAPI_ROLE_KEY, qsWASAPIRole)           \
+	PROCESS(audio_backend, JACK_OUTPUT_KEY, qsJackAudioOutput)      \
+	PROCESS(audio_backend, JACK_START_SERVER_KEY, bJackStartServer) \
+	PROCESS(audio_backend, JACK_AUTOCONNECT_KEY, bJackAutoConnect)  \
+	PROCESS(audio_backend, JACK_CLIENT_NAME_KEY, qsJackClientName)  \
+	PROCESS(audio_backend, COREAUDIO_INPUT_KEY, qsCoreAudioInput)   \
+	PROCESS(audio_backend, COREAUDIO_OUTPUT_KEY, qsCoreAudioOutput) \
+	PROCESS(audio_backend, PORTAUDIO_INPUT_KEY, iPortAudioInput)    \
 	PROCESS(audio_backend, PORTAUDIO_OUTPUT_KEY, iPortAudioOutput)
 
 
@@ -249,8 +241,6 @@
 #define SHORTCUTS_SETTINGS                                                                    \
 	PROCESS(shortcuts, ENABLE_GLOBAL_SHORTCUTS_KEY, bShortcutEnable)                          \
 	PROCESS(shortcuts, SUPPRESS_MACOS_EVENT_TAPPING_WARNING_KEY, bSuppressMacEventTapWarning) \
-	PROCESS(shortcuts, ENABLE_EVDEV_KEY, bEnableEvdev)                                        \
-	PROCESS(shortcuts, ENABLE_XINPUT2_KEY, bEnableXInput2)                                    \
 	PROCESS(shortcuts, ENABLE_GKEY_KEY, bEnableGKey)                                          \
 	PROCESS(shortcuts, ENABLE_XBOX_WIN_KEY, bEnableXboxInput)                                 \
 	PROCESS(shortcuts, WIN_UIACCESS_KEY, bEnableUIAccess)

@@ -39,27 +39,8 @@ if(WIN32)
 	option(wasapi "Build support for WASAPI." ON)
 	option(xboxinput "Build support for global shortcuts from Xbox controllers via the XInput DLL." ON)
 	option(gkey "Build support for Logitech G-Keys. Note: This feature does not require any build-time dependencies, and requires Logitech Gaming Software to be installed to have any effect at runtime." ON)
-elseif(UNIX)
-	if(APPLE)
-		option(coreaudio "Build support for CoreAudio." ON)
-	elseif(${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD")
-		option(oss "Build support for OSS." ON)
-	elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
-		option(alsa "Build support for ALSA." ON)
-		option(pipewire "Build support for PipeWire." ON)
-		option(pulseaudio "Build support for PulseAudio." ON)
-		option(speechd "Build support for Speech Dispatcher." ON)
-	endif()
-
-	option(dbus "Enable DBus support/interface" ON)
-
-	# scripts/generate_cmake_options_docs.py does not cope with duplicate option() lines,
-	# so single out common options into combined conditions.
-	# https://github.com/mumble-voip/mumble/issues/5488
-	if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux" OR
-	   ${CMAKE_SYSTEM_NAME} STREQUAL "OpenBSD")
-		option(xinput2 "Build support for XI2." ON)
-	endif()
+elseif(APPLE)
+	option(coreaudio "Build support for CoreAudio." ON)
 endif()
 
 if(NOT APPLE)
@@ -436,11 +417,7 @@ set_target_properties(mumble
 if(WIN32)
 	install(TARGETS mumble RUNTIME DESTINATION "${MUMBLE_INSTALL_EXECUTABLEDIR}" COMPONENT mumble_client)
 else()
-	if(NOT APPLE)
-		install(TARGETS mumble RUNTIME DESTINATION "${MUMBLE_INSTALL_EXECUTABLEDIR}" COMPONENT mumble_client)
-	else()
-		install(TARGETS mumble BUNDLE DESTINATION "${MUMBLE_INSTALL_EXECUTABLEDIR}" COMPONENT mumble_client)
-	endif()
+	install(TARGETS mumble BUNDLE DESTINATION "${MUMBLE_INSTALL_EXECUTABLEDIR}" COMPONENT mumble_client)
 endif()
 
 # This is used to invalidate the saved widget state if a change in the source is detected.
@@ -665,61 +642,31 @@ if(WIN32)
 else()
 	target_sources(mumble_client_lib PRIVATE "SharedMemory_unix.cpp")
 
-	if(NOT APPLE)
-		find_package("X11" COMPONENTS Xext REQUIRED)
+	find_library(LIB_APPKIT "AppKit")
+	find_library(LIB_APPLICATIONSERVICES "ApplicationServices")
+	find_library(LIB_CARBON "Carbon")
 
-		if(xinput2)
-			find_package("X11" COMPONENTS Xi REQUIRED)
-			target_link_libraries(mumble_client_lib PUBLIC X11::Xi)
-		else()
-			target_compile_definitions(mumble_client_lib PUBLIC "NO_XINPUT2")
-		endif()
+	target_sources(mumble_client_lib
+		PRIVATE
+			"AppNap.h"
+			"AppNap.mm"
+			"ThemeSwitch_macx.mm"
+			"GlobalShortcut_macx.h"
+			"GlobalShortcut_macx.mm"
+			"os_macx.mm"
+	)
 
-		if(static AND TARGET Qt6::QXcbIntegrationPlugin)
-			include_qt_plugin(mumble PRIVATE QXcbIntegrationPlugin)
-			target_link_libraries(mumble_client_lib PUBLIC Qt6::QXcbIntegrationPlugin)
-		endif()
-
-		target_sources(mumble_client_lib
-			PRIVATE
-				"GlobalShortcut_unix.cpp"
-				"GlobalShortcut_unix.h"
-				"os_unix.cpp"
-		)
-
-		if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
-			find_library(LIB_RT rt)
-			target_link_libraries(mumble_client_lib PUBLIC ${LIB_RT})
-		endif()
-
-		target_link_libraries(mumble_client_lib PUBLIC X11::Xext)
-	else()
-		find_library(LIB_APPKIT "AppKit")
-		find_library(LIB_APPLICATIONSERVICES "ApplicationServices")
-		find_library(LIB_CARBON "Carbon")
-
-		target_sources(mumble_client_lib
-			PRIVATE
-				"AppNap.h"
-				"AppNap.mm"
-				"ThemeSwitch_macx.mm"
-				"GlobalShortcut_macx.h"
-				"GlobalShortcut_macx.mm"
-				"os_macx.mm"
-		)
-
-		if(static AND TARGET Qt6::QCocoaIntegrationPlugin)
-			include_qt_plugin(mumble PRIVATE QCocoaIntegrationPlugin)
-			target_link_libraries(mumble_client_lib PUBLIC Qt6::QCocoaIntegrationPlugin)
-		endif()
-
-		target_link_libraries(mumble_client_lib
-			PUBLIC
-				${LIB_APPKIT}
-				${LIB_APPLICATIONSERVICES}
-				${LIB_CARBON}
-		)
+	if(static AND TARGET Qt6::QCocoaIntegrationPlugin)
+		include_qt_plugin(mumble PRIVATE QCocoaIntegrationPlugin)
+		target_link_libraries(mumble_client_lib PUBLIC Qt6::QCocoaIntegrationPlugin)
 	endif()
+
+	target_link_libraries(mumble_client_lib
+		PUBLIC
+			${LIB_APPKIT}
+			${LIB_APPLICATIONSERVICES}
+			${LIB_CARBON}
+	)
 endif()
 
 find_package("Opus" REQUIRED)
@@ -789,21 +736,6 @@ elseif(APPLE)
 	target_link_libraries(mumble_client_lib
 		PUBLIC "-framework AVFoundation"
 	)
-else()
-	target_sources(mumble_client_lib PRIVATE "TextToSpeech_unix.cpp")
-
-	if(speechd)
-		find_package("SpeechDispatcher" REQUIRED)
-
-		target_compile_definitions(mumble_client_lib
-			PUBLIC
-				"USE_SPEECHD"
-				"USE_SPEECHD_PKGCONFIG"
-		)
-		target_link_libraries(mumble_client_lib PUBLIC SpeechDispatcher::SpeechDispatcher)
-	else()
-		target_compile_definitions(mumble_client_lib PUBLIC "USE_NO_TTS")
-	endif()
 endif()
 
 if(crash-report)
@@ -829,19 +761,6 @@ endif()
 
 if(NOT update)
 	target_compile_definitions(mumble_client_lib PUBLIC "NO_UPDATE_CHECK")
-endif()
-
-if(dbus AND (NOT WIN32 AND NOT APPLE))
-	find_package("Qt6" COMPONENTS DBus REQUIRED)
-
-	target_sources(mumble_client_lib
-		PRIVATE
-			"DBus.cpp"
-			"DBus.h"
-	)
-	
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_DBUS")
-	target_link_libraries(mumble_client_lib PUBLIC Qt6::DBus)
 endif()
 
 if(translations)
@@ -905,12 +824,6 @@ if(overlay)
 				"OverlayWindow_macx.mm"
 		)
 		set_source_files_properties("OverlayWindow_macx.mm" PROPERTIES SKIP_UNITY_BUILD_INCLUSION TRUE)
-	else()
-		target_sources(mumble_client_lib PRIVATE "Overlay_unix.cpp")
-
-		if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "arm|aarch64")
-			add_dependencies(mumble overlay_gl)
-		endif()
 	endif()
 
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_OVERLAY")
@@ -949,35 +862,16 @@ if(g15)
 		)
 	target_include_directories(mumble_client_lib PUBLIC "${CMAKE_SOURCE_DIR}/helpers")
 	add_dependencies(mumble g15-helper)
-	else()
-		find_library(LIB_G15DAEMON_CLIENT "g15daemon_client")
-		if(LIB_G15DAEMON_CLIENT-NOTFOUND)
-			message(FATAL_ERROR "G15 library not found!")
-		endif()
-
-		target_sources(mumble_client_lib
-			PRIVATE
-				"G15LCDEngine_unix.cpp"
-				"G15LCDEngine_unix.h"
-		)
-
-		target_compile_definitions(mumble_client_lib PUBLIC "USE_G15")
-		target_link_libraries(mumble_client_lib PUBLIC ${LIB_G15DAEMON_CLIENT})
 	endif()
 endif()
 
 if(zeroconf)
-	if(NOT APPLE)
-		find_package("AvahiCompatLibDNSsd" QUIET)
-		if(AvahiCompatLibDNSsd_FOUND)
-			target_link_libraries(mumble_client_lib PUBLIC AvahiCompatLibDNSsd::AvahiCompatLibDNSsd)
-		else()
-			find_library(LIB_DNSSD "dnssd")
-			if(${LIB_DNSSD} STREQUAL "LIB_DNSSD-NOTFOUND")
-				message(FATAL_ERROR "DNS-SD library not found!")
-			endif()
-			target_link_libraries(mumble_client_lib PUBLIC ${LIB_DNSSD})
+	if(WIN32)
+		find_library(LIB_DNSSD "dnssd")
+		if(${LIB_DNSSD} STREQUAL "LIB_DNSSD-NOTFOUND")
+			message(FATAL_ERROR "DNS-SD library not found!")
 		endif()
+		target_link_libraries(mumble_client_lib PUBLIC ${LIB_DNSSD})
 	endif()
 
 	target_sources(mumble_client_lib
@@ -995,18 +889,6 @@ if(zeroconf)
 
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_ZEROCONF")
 	target_include_directories(mumble_client_lib PUBLIC "${3RDPARTY_DIR}/qqbonjour")
-endif()
-
-if(alsa)
-	find_package("ALSA" REQUIRED)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"ALSAAudio.cpp"
-			"ALSAAudio.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_ALSA")
-	target_link_libraries(mumble_client_lib PUBLIC ALSA::ALSA)
 endif()
 
 if(asio)
@@ -1059,28 +941,6 @@ if(jackaudio)
 	target_include_directories(mumble_client_lib SYSTEM PUBLIC "${3RDPARTY_DIR}/jack")
 endif()
 
-if(oss)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"OSS.cpp"
-			"OSS.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_OSS")
-	target_include_directories(mumble_client_lib SYSTEM PUBLIC "/usr/lib/oss/include")
-endif()
-
-if(pipewire)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"PipeWire.cpp"
-			"PipeWire.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_PIPEWIRE")
-	target_include_directories(mumble_client_lib SYSTEM PUBLIC "${3RDPARTY_DIR}/pipewire")
-endif()
-
 if(portaudio)
 	target_sources(mumble_client_lib
 		PRIVATE
@@ -1090,17 +950,6 @@ if(portaudio)
 
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_PORTAUDIO")
 	target_include_directories(mumble_client_lib SYSTEM PUBLIC "${3RDPARTY_DIR}/portaudio")
-endif()
-
-if(pulseaudio)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"PulseAudio.cpp"
-			"PulseAudio.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_PULSEAUDIO")
-	target_include_directories(mumble_client_lib SYSTEM PUBLIC "${3RDPARTY_DIR}/pulseaudio")
 endif()
 
 if(wasapi)
@@ -1136,14 +985,6 @@ if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.16.0")
 			PROPERTIES
 				SKIP_UNITY_BUILD_INCLUSION TRUE
 		)
-	elseif(UNIX)
-		# Exclude source files that include the X11 headers as these define
-		# an awful lot of macros that can conflict with other code
-		set_source_files_properties(
-			"GlobalShortcut_unix.cpp"
-			PROPERTIES
-				SKIP_UNITY_BUILD_INCLUSION TRUE
-		)
 	endif()
 endif()
 
@@ -1154,17 +995,6 @@ endif()
 if(plugin-callback-debug)
 	target_compile_definitions(mumble_client_lib PUBLIC "MUMBLE_PLUGIN_CALLBACK_DEBUG")
 endif()
-
-if(UNIX)
-	if(${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD")
-		# On FreeBSD we need the util library for src/ProcessResolver.cpp to work
-		target_link_libraries(mumble_client_lib PUBLIC util)
-	elseif(${CMAKE_SYSTEM_NAME} MATCHES ".*BSD")
-		# On any other BSD we need the kvm library for src/ProcessResolver.cpp to work
-		target_link_libraries(mumble_client_lib PUBLIC kvm)
-	endif()
-endif()
-
 
 # Workaround for a cmake bug that causes the auto-generated UI files (AutoUIC) to not be added
 # to the target's interface include directories. This can cause missing include errors in targets

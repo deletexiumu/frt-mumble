@@ -8,11 +8,6 @@
 #include "Group.h"
 #include "User.h"
 
-#ifdef MURMUR
-#	include "ServerUser.h"
-
-#	include <QtCore/QStack>
-#endif
 
 ChanACL::ChanACL(Channel *chan) : QObject(chan) {
 	bApplyHere = true;
@@ -91,158 +86,6 @@ ChanACL::operator QString() const {
 // and will return false if a user isn't allowed to
 // traverse to the channel. (Need "read" in all preceding channels)
 
-#ifdef MURMUR
-
-bool ChanACL::hasPermission(ServerUser *p, Channel *chan, QFlags< Perm > perm, ACLCache *cache) {
-	Permissions granted = effectivePermissions(p, chan, cache);
-
-	return ((granted & perm) != None);
-}
-
-// Return effective permissions.
-QFlags< ChanACL::Perm > ChanACL::effectivePermissions(ServerUser *p, Channel *chan, ACLCache *cache) {
-	// Superuser
-	if (p->iId == 0) {
-		return static_cast< Permissions >(All & ~(Speak | Whisper));
-	}
-
-	Permissions granted;
-
-	if (cache) {
-		QHash< Channel *, Permissions > *h = cache->value(p);
-		if (h)
-			granted = h->value(chan);
-	}
-
-	if (granted & Cached) {
-		return granted;
-	}
-
-	QStack< Channel * > chanstack;
-	Channel *ch = chan;
-
-	while (ch) {
-		chanstack.push(ch);
-		ch = ch->cParent;
-	}
-
-	// Default permissions
-	Permissions def = Traverse | Enter | Speak | Whisper | TextMessage | Listen;
-
-	granted = def;
-
-	bool traverse = true;
-	bool write    = false;
-
-	// Iterate over all parent channels from root to the channel the user is in (inclusive)
-	while (!chanstack.isEmpty()) {
-		ch = chanstack.pop();
-		if (!ch->bInheritACL) {
-			granted = def;
-		}
-
-		for (const ChanACL *acl : ch->qlACL) {
-			bool matchUser  = (acl->iUserId != -1) && (acl->iUserId == p->iId);
-			bool matchGroup = Group::appliesToUser(*chan, *ch, acl->qsGroup, *p);
-
-			bool applyFromSelf  = (ch == chan && acl->bApplyHere);
-			bool applyInherited = (ch != chan && acl->bApplySubs);
-
-			// Flag indicating whether the current ACL affects the target channel "chan"
-			bool apply = applyFromSelf || applyInherited;
-
-			// "apply" will be true for ACLs set in the reference channel directly (applyHere),
-			// or from a parent channel which hands the ACLs down (applySubs).
-			// However, we have one ACL that needs to be evaluated differently - the Traverse ACL.
-			// Consider this channel layout:
-			// Root
-			// - A (Traverse denied for THIS channel, but not sub channels)
-			//  - B
-			//   - C
-			// If the user tries to enter C, we need to deny Traverse, because the user
-			// should already be blocked from traversing A. But "apply" will be false,
-			// as the "normal" ACL inheritence rules do not apply here.
-			// Therefore, we need applyTraverse which will be true, if any channel
-			// from root to the reference channel denies Traverse without necessarily
-			// handing it down.
-			bool applyTraverse = applyInherited || acl->bApplyHere;
-
-			if (matchUser || matchGroup) {
-				// The "traverse" and "write" booleans do not grant or deny anything here.
-				// We merely check, if we are missing traverse AND write in this
-				// channel and therefore abort without any permissions later on.
-				if (applyTraverse) {
-					if (acl->pAllow & Traverse) {
-						traverse = true;
-					}
-
-					if (acl->pDeny & Traverse) {
-						traverse = false;
-					}
-				}
-
-				if (apply) {
-					if (acl->pAllow & Write) {
-						write = true;
-					}
-
-					if (acl->pDeny & Write) {
-						write = false;
-					}
-				}
-
-				// These permissions are only grantable from the root channel
-				// as they affect the users globally. For example: You can not
-				// kick a client from a channel without kicking them from the server.
-				if (ch->iId == 0 && applyFromSelf) {
-					if (acl->pAllow & Kick) {
-						granted |= Kick;
-					}
-					if (acl->pAllow & Ban) {
-						granted |= Ban;
-					}
-					if (acl->pAllow & ResetUserContent) {
-						granted |= ResetUserContent;
-					}
-					if (acl->pAllow & Register) {
-						granted |= Register;
-					}
-					if (acl->pAllow & SelfRegister) {
-						granted |= SelfRegister;
-					}
-				}
-
-				// Every other regular ACL is handled here
-				if (apply) {
-					granted |= (acl->pAllow & ~(Kick | Ban | ResetUserContent | Register | SelfRegister | Cached));
-					granted &= ~acl->pDeny;
-				}
-			}
-		}
-		if (!traverse && !write) {
-			granted = None;
-			break;
-		}
-	}
-
-	if (granted & Write) {
-		granted |=
-			Traverse | Enter | MuteDeafen | Move | MakeChannel | LinkChannel | TextMessage | MakeTempChannel | Listen;
-		if (chan->iId == 0)
-			granted |= Kick | Ban | ResetUserContent | Register | SelfRegister;
-	}
-
-	if (cache) {
-		if (!cache->contains(p))
-			cache->insert(p, new QHash< Channel *, Permissions >);
-
-		cache->value(p)->insert(chan, granted | Cached);
-	}
-
-	return granted;
-}
-
-#else
 
 QString ChanACL::whatsThis(Perm p) {
 	switch (p) {
@@ -320,7 +163,6 @@ QString ChanACL::whatsThis(Perm p) {
 	return QString();
 }
 
-#endif
 
 QString ChanACL::permName(QFlags< Perm > p) {
 	QStringList qsl;

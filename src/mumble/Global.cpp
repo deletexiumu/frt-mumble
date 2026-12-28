@@ -36,12 +36,6 @@ void Global::migrateDataDir(const QDir &toDir) {
 	oldPaths << QDir::homePath() + "/Library/Preferences/Mumble";
 #endif
 
-// Qt4 used another data directory on Unix-like systems, to ensure a seamless
-// transition we must first move the users data to the new directory.
-#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
-	oldPaths << QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/data/Mumble";
-#endif
-
 #ifdef Q_OS_WIN
 	// Get AppData dir
 	QString appdata;

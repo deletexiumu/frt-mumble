@@ -124,27 +124,11 @@ const SettingsKey WASAPI_INPUT_KEY  = { "wasapi_input" };
 const SettingsKey WASAPI_OUTPUT_KEY = { "wasapi_output" };
 const SettingsKey WASAPI_ROLE_KEY   = { "wasapi_role" };
 
-// ALSA
-const SettingsKey ALSA_INPUT_KEY  = { "alsa_input" };
-const SettingsKey ALSA_OUTPUT_KEY = { "alsa_output" };
-
-// PipeWire
-const SettingsKey PIPEWIRE_INPUT_KEY  = { "pipewire_input" };
-const SettingsKey PIPEWIRE_OUTPUT_KEY = { "pipewire_output" };
-
-// PulseAudio
-const SettingsKey PULSEAUDIO_INPUT_KEY  = { "pulseaudio_input" };
-const SettingsKey PULSEAUDIO_OUTPUT_KEY = { "pulseaudio_output" };
-
 // Jack Audio
 const SettingsKey JACK_OUTPUT_KEY       = { "jack_output" };
 const SettingsKey JACK_START_SERVER_KEY = { "jack_start_server" };
 const SettingsKey JACK_AUTOCONNECT_KEY  = { "jack_autoconnect" };
 const SettingsKey JACK_CLIENT_NAME_KEY  = { "jack_client_name" };
-
-// OSS
-const SettingsKey OSS_INPUT_KEY  = { "oss_input" };
-const SettingsKey OSS_OUTPUT_KEY = { "oss_output" };
 
 // CoreAudio
 const SettingsKey COREAUDIO_INPUT_KEY  = { "coreaudio_input" };
@@ -278,8 +262,6 @@ const SettingsKey LCD_USERVIEW_SPLITTER_WIDTH_KEY   = { "lcd_userview_splitter_w
 // Shortcuts
 const SettingsKey ENABLE_GLOBAL_SHORTCUTS_KEY              = { "enable_global_shortcuts" };
 const SettingsKey SUPPRESS_MACOS_EVENT_TAPPING_WARNING_KEY = { "suppress_macos_event_tapping_message" };
-const SettingsKey ENABLE_EVDEV_KEY                         = { "enable_evdev" };
-const SettingsKey ENABLE_XINPUT2_KEY                       = { "enable_xinput2" };
 const SettingsKey ENABLE_GKEY_KEY                          = { "enable_gkey" };
 const SettingsKey ENABLE_XBOX_WIN_KEY                      = { "enable_xbox_win" };
 const SettingsKey WIN_UIACCESS_KEY                         = { "win_uiaccess" };

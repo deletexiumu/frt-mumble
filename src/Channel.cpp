@@ -10,16 +10,14 @@
 
 #include <QtCore/QStack>
 
-#ifdef MUMBLE
-#	include <queue>
-#	include "PluginManager.h"
-#	include "Global.h"
-#	include "Database.h"
-#	include "ServerHandler.h"
+#include "Database.h"
+#include "PluginManager.h"
+#include "ServerHandler.h"
+#include <queue>
+#include "Global.h"
 
 QHash< unsigned int, Channel * > Channel::c_qhChannels;
 QReadWriteLock Channel::c_qrwlChannels;
-#endif
 
 Channel::Channel(unsigned int id, const QString &name, QObject *p) : QObject(p) {
 	iId         = id;
@@ -28,16 +26,14 @@ Channel::Channel(unsigned int id, const QString &name, QObject *p) : QObject(p) 
 	bInheritACL = true;
 	uiMaxUsers  = 0;
 	bTemporary  = false;
-	cParent     = qobject_cast< Channel * >(p);
+	cParent     = qobject_cast< Channel     *>(p);
 	if (cParent)
 		cParent->addChannel(this);
-#ifdef MUMBLE
 	uiPermissions = 0;
 	m_filterMode  = ChannelFilterMode::NORMAL;
 
 	hasEnterRestrictions.store(false);
 	localUserCanEnter.store(true);
-#endif // MUMBLE
 }
 
 Channel::~Channel() {
@@ -62,7 +58,6 @@ Channel::~Channel() {
 	Q_ASSERT(children().count() == 0);
 }
 
-#ifdef MUMBLE
 Channel *Channel::get(unsigned int id) {
 	QReadLocker lock(&c_qrwlChannels);
 	return c_qhChannels.value(id);
@@ -176,7 +171,6 @@ bool Channel::isFiltered() const {
 	return Global::get().s.bFilterHidesEmptyChannels && !hasUser;
 }
 
-#endif // MUMBLE
 
 bool Channel::lessThan(const Channel *first, const Channel *second) {
 	if ((first->iPosition != second->iPosition) && (first->cParent == second->cParent))

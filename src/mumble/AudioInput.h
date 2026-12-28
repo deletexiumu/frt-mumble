@@ -11,6 +11,7 @@
 #include <QThread>
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <fstream>
 #include <list>
@@ -194,6 +195,10 @@ private:
 	bool selectCodec();
 	void selectNoiseCancel();
 
+	static std::atomic< unsigned int > s_levelMonitorCount;
+	/// Whether the last frame skipped the expensive processing (echo cancellation, noise suppression)
+	bool m_processingSkipped = false;
+
 	using EncodingOutputBuffer = std::array< unsigned char, 960 >;
 
 	int encodeOpusFrame(short *source, int size, EncodingOutputBuffer &buffer);
@@ -285,6 +290,16 @@ signals:
 							   unsigned int sampleRate, bool isSpeech);
 
 public:
+	/// While at least one instance exists, the microphone input is processed even when it can't be transmitted, so
+	/// that level meters keep showing live values.
+	class LevelMonitor {
+	public:
+		LevelMonitor() { ++s_levelMonitorCount; }
+		~LevelMonitor() { --s_levelMonitorCount; }
+		LevelMonitor(const LevelMonitor &)            = delete;
+		LevelMonitor &operator=(const LevelMonitor &) = delete;
+	};
+
 	typedef enum { ActivityStateIdle, ActivityStateReturnedFromIdle, ActivityStateActive } ActivityState;
 
 	ActivityState activityState;
