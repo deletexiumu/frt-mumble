@@ -239,6 +239,8 @@ public slots:
 	void on_channelListenerLocalVolumeAdjustmentChanged(unsigned int channelID, float oldValue, float newValue);
 	/// Expands the local user's channel (including all of its parents) and scrolls to the local user
 	void ensureSelfVisible();
+	/// Scrolls to the given channel, expanding its parents if necessary
+	void showChannel(unsigned int id);
 	/// Scrolls to the local user (or the collapsed channel they are hidden in) without expanding any channel
 	void scrollToSelf();
 	void recheckLinks();

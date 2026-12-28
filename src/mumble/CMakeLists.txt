@@ -299,6 +299,8 @@ set(MUMBLE_SOURCES
 	"widgets/BanDialog.cpp"
 	"widgets/BanDialog.h"
 	"widgets/BanDialog.ui"
+	"widgets/ChannelStatusBar.cpp"
+	"widgets/ChannelStatusBar.h"
 	"widgets/ClickableLabel.h"
 	"widgets/CompletablePage.cpp"
 	"widgets/CompletablePage.h"

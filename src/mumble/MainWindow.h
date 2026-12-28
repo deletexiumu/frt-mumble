@@ -7,6 +7,7 @@
 #define MUMBLE_MUMBLE_MAINWINDOW_H_
 
 #include <QtCore/QPointer>
+#include <QtCore/QTimer>
 #include <QtCore/QtGlobal>
 #include <QtNetwork/QAbstractSocket>
 #include <QtWidgets/QMainWindow>
@@ -47,6 +48,7 @@ namespace Search {
 class SearchDialog;
 }
 
+class ChannelStatusBar;
 class MenuLabel;
 class ListenerVolumeSlider;
 class UserLocalVolumeSlider;
@@ -78,6 +80,9 @@ private:
 	Q_DISABLE_COPY(MainWindow)
 public:
 	UserModel *pmModel;
+	ChannelStatusBar *m_channelStatusBar;
+	/// Used to combine multiple changes into a single update of the channel status bar
+	QTimer m_channelStatusTimer;
 	QMenu *qmUser;
 	QMenu *qmChannel;
 	QMenu *qmListener;
@@ -147,6 +152,7 @@ public:
 	void setOnTop(bool top);
 	void setShowDockTitleBars(bool doShow);
 	void updateAudioToolTips();
+	void updateChannelStatusBar();
 	void updateUserModel();
 	void focusNextMainWidget();
 	QPair< QByteArray, QImage > openImageFile();
