@@ -585,6 +585,7 @@ Settings::Settings() {
 	qmMessages[Log::PluginMessage]        = Settings::LogConsole;
 	qmMessages[Log::ListenedChannelJoin]  = Settings::LogConsole;
 	qmMessages[Log::ListenedChannelLeave] = Settings::LogConsole;
+	qmMessages[Log::WelcomeMessage]       = Settings::LogConsole;
 }
 
 bool Settings::doEcho() const {

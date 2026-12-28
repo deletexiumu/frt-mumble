@@ -27,6 +27,7 @@
 #	include "OverlayClient.h"
 #endif
 #include "../SignalCurry.h"
+#include "AnnouncementPane.h"
 #include "ChannelListenerManager.h"
 #include "ChannelStatusBar.h"
 #include "FailedConnectionDialog.h"
@@ -509,6 +510,16 @@ void MainWindow::setupGui() {
 	logAreaLayout->setContentsMargins(0, 0, 0, 0);
 	logAreaLayout->setSpacing(0);
 
+	m_announcementPane = new AnnouncementPane(logArea);
+	connect(m_announcementPane, &AnnouncementPane::collapsedByUser, this, [this]() {
+		if (Global::get().sh) {
+			Global::get().db->setSeenComment(announcementKey(), m_announcementHash);
+		}
+	});
+	connect(m_announcementPane->textBrowser(), &QTextBrowser::anchorClicked, this,
+			&MainWindow::on_qteLog_anchorClicked);
+	connect(m_announcementPane->textBrowser(), &QTextBrowser::highlighted, this, &MainWindow::on_qteLog_highlighted);
+
 	QTabBar *logTabs = new QTabBar(logArea);
 	logTabs->setAccessibleName(tr("Activity log filter"));
 	logTabs->setDrawBase(false);
@@ -521,6 +532,7 @@ void MainWindow::setupGui() {
 			[this](int index) { showLog(index == 0 ? m_relevantLog : m_fullLog); });
 	showLog(m_relevantLog);
 
+	logAreaLayout->addWidget(m_announcementPane);
 	logAreaLayout->addWidget(logTabs);
 	logAreaLayout->addWidget(qteLog);
 	qdwLog->setWidget(logArea);

@@ -48,6 +48,7 @@ namespace Search {
 class SearchDialog;
 }
 
+class AnnouncementPane;
 class ChannelStatusBar;
 class MenuLabel;
 class ListenerVolumeSlider;
@@ -83,6 +84,9 @@ public:
 	ChannelStatusBar *m_channelStatusBar;
 	/// Used to combine multiple changes into a single update of the channel status bar
 	QTimer m_channelStatusTimer;
+	AnnouncementPane *m_announcementPane;
+	/// The hash of the currently displayed announcement
+	QByteArray m_announcementHash;
 	/// Contains all messages
 	LogDocument *m_fullLog;
 	/// Contains only the messages that are of interest to the local user
@@ -157,6 +161,11 @@ public:
 	void setShowDockTitleBars(bool doShow);
 	void updateAudioToolTips();
 	void updateChannelStatusBar();
+	/// Logs the server's announcement and displays it permanently, collapsed if the user has already collapsed this
+	/// very announcement before
+	void setAnnouncement(const QString &html);
+	/// @returns The key under which the database keeps track of the current server's announcements
+	static QString announcementKey();
 	/// Displays the given log in the log view, scrolled to the most recent message
 	void showLog(LogDocument *log);
 	void updateUserModel();
