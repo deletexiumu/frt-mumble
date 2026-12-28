@@ -11,10 +11,6 @@
 #include <sstream>
 #include <vector>
 
-#ifdef OS_LINUX
-#	include <fenv.h>
-#endif
-
 /// This union is used by isBigEndian() to determine the endianness.
 union SingleSplit4Bytes {
 	uint32_t single;
@@ -136,20 +132,10 @@ static inline size_t searchInBuffer(const std::vector< uint8_t > &pattern, const
 }
 
 /// Calculates sine and cosine of the specified value.
-/// On Linux the calculation is guaranteed to be simultaneous.
 static inline bool sinCos(const float value, float &outSin, float &outCos) {
-#ifdef OS_WINDOWS
 	outSin = sin(value);
 	outCos = cos(value);
 	return true;
-#else
-	errno = 0;
-	feclearexcept(FE_ALL_EXCEPT);
-
-	sincosf(value, &outSin, &outCos);
-
-	return fetestexcept(FE_INVALID | FE_DIVBYZERO | FE_OVERFLOW | FE_UNDERFLOW) == 0;
-#endif
 }
 
 /// Converts degrees to radians.

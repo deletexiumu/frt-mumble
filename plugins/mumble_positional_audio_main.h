@@ -14,8 +14,8 @@
 #ifndef MUMBLE_POSITIONAL_AUDIO_MAIN_H_
 #define MUMBLE_POSITIONAL_AUDIO_MAIN_H_
 
-#if !defined(OS_WINDOWS) && !defined(OS_LINUX)
-#	error "Please define either OS_WINDOWS or OS_LINUX"
+#ifndef OS_WINDOWS
+#	error "Positional audio plugins are only supported on Windows"
 #endif
 
 #include "mumble_positional_audio_win32_internals.h"
@@ -24,11 +24,7 @@
 #include <cstring>
 #include <vector>
 
-#ifdef OS_WINDOWS
 static const bool isWin32 = true;
-#else
-static bool isWin32;
-#endif
 
 static bool is64Bit;
 static procid_t pPid;
@@ -227,10 +223,6 @@ static inline int8_t isWin32Process64Bit(const procptr_t &baseAddress) {
 	}
 }
 
-#ifdef _WIN32
-#	include "mumble_positional_audio_win32.h"
-#else
-#	include "mumble_positional_audio_linux.h"
-#endif
+#include "mumble_positional_audio_win32.h"
 
 #endif

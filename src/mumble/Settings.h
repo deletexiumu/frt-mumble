@@ -296,20 +296,12 @@ struct Settings {
 	bool bAttenuateLoopbacks            = false;
 	int iOutputDelay                    = 5;
 
-	QString qsALSAInput        = QStringLiteral("default");
-	QString qsALSAOutput       = QStringLiteral("default");
-	uint8_t pipeWireInput      = 1;
-	uint8_t pipeWireOutput     = 2;
-	QString qsPulseAudioInput  = {};
-	QString qsPulseAudioOutput = {};
-	QString qsJackClientName   = QStringLiteral("mumble");
-	QString qsJackAudioOutput  = QStringLiteral("1");
-	bool bJackStartServer      = false;
-	bool bJackAutoConnect      = true;
-	QString qsOSSInput         = {};
-	QString qsOSSOutput        = {};
-	int iPortAudioInput        = -1; // default device
-	int iPortAudioOutput       = -1; // default device
+	QString qsJackClientName  = QStringLiteral("mumble");
+	QString qsJackAudioOutput = QStringLiteral("1");
+	bool bJackStartServer     = false;
+	bool bJackAutoConnect     = true;
+	int iPortAudioInput       = -1; // default device
+	int iPortAudioOutput      = -1; // default device
 
 	bool bASIOEnable                = true;
 	QString qsASIOclass             = {};
@@ -368,8 +360,6 @@ struct Settings {
 
 	bool bShortcutEnable             = true;
 	bool bSuppressMacEventTapWarning = false;
-	bool bEnableEvdev                = false;
-	bool bEnableXInput2              = true;
 	bool bEnableGKey                 = false;
 	bool bEnableXboxInput            = true;
 	/// Enable use of UIAccess (Windows's UI automation feature). This allows Mumble to receive WM_INPUT messages when

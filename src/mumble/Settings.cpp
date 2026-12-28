@@ -541,13 +541,6 @@ Settings::Settings() {
 #endif
 
 
-#ifdef Q_OS_LINUX
-	if (EnvUtils::waylandIsUsed()) {
-		// Due to the issues we're currently having on Wayland, we disable shortcuts by default
-		bShortcutEnable = false;
-	}
-#endif
-
 	for (int i = Log::firstMsgType; i <= Log::lastMsgType; ++i) {
 		qmMessages.insert(i,
 						  Settings::LogConsole | Settings::LogBalloon | Settings::LogTTS | Settings::LogMessageLimit);
@@ -879,21 +872,9 @@ void Settings::legacyLoad(const QString &path) {
 	LOAD(qsWASAPIOutput, "wasapi/output");
 	LOAD(qsWASAPIRole, "wasapi/role");
 
-	LOAD(qsALSAInput, "alsa/input");
-	LOAD(qsALSAOutput, "alsa/output");
-
-	LOAD(pipeWireInput, "pipewire/input");
-	LOAD(pipeWireOutput, "pipewire/output");
-
-	LOAD(qsPulseAudioInput, "pulseaudio/input");
-	LOAD(qsPulseAudioOutput, "pulseaudio/output");
-
 	LOAD(qsJackAudioOutput, "jack/output");
 	LOAD(bJackStartServer, "jack/startserver");
 	LOAD(bJackAutoConnect, "jack/autoconnect");
-
-	LOAD(qsOSSInput, "oss/input");
-	LOAD(qsOSSOutput, "oss/output");
 
 	LOAD(qsCoreAudioInput, "coreaudio/input");
 	LOAD(qsCoreAudioOutput, "coreaudio/output");
@@ -1037,8 +1018,6 @@ void Settings::legacyLoad(const QString &path) {
 
 	LOAD(bShortcutEnable, "shortcut/enable");
 	LOAD(bSuppressMacEventTapWarning, "shortcut/mac/suppresswarning");
-	LOAD(bEnableEvdev, "shortcut/linux/evdev/enable");
-	LOAD(bEnableXInput2, "shortcut/x11/xinput2/enable");
 	LOAD(bEnableGKey, "shortcut/gkey");
 	LOAD(bEnableXboxInput, "shortcut/windows/xbox/enable");
 	LOAD(bEnableUIAccess, "shortcut/windows/uiaccess/enable");
@@ -1185,7 +1164,6 @@ void Settings::migratePluginSettings(const MigratedPath &path) {
 			std::move(current));
 	}
 }
-
 
 
 QDataStream &operator>>(QDataStream &arch, PluginSetting &setting) {
