@@ -19,6 +19,9 @@
 
 namespace LiveTranslate {
 
+/// The session ID of the user of this client. The server never assigns it.
+constexpr quint32 OWN_SESSION = 0;
+
 struct Caption {
 	quint64 id      = 0;
 	quint32 session = 0;
@@ -68,6 +71,8 @@ signals:
 	void captionChanged(const LiveTranslate::Caption &caption);
 	void audioSent(qsizetype bytes);
 	void audioReceived(quint64 captionID, const QByteArray &pcm);
+	/// Reports how much audio the service generated, including what is not of interest
+	void audioGenerated(qsizetype bytes);
 	/// The service reported a problem that doesn't affect the connection
 	void warning(const QString &message);
 	/// The connection was lost or couldn't be established. The current utterance has been abandoned.
@@ -85,6 +90,9 @@ private:
 	void handleEvent(const ServerEvent &event);
 	void handleClosed(int code, const QString &reason);
 
+	/// @param isAnswer Whether the service reacted to the utterance
+	void noteActivity(bool isAnswer);
+	void handleAudio(const QByteArray &pcm);
 	Caption &currentCaption();
 	void appendSource(const ServerEvent &event);
 	void finishCaption();
@@ -111,7 +119,12 @@ private:
 	qint64 m_start      = 0;
 	qint64 m_finishedAt = 0;
 	/// Time of the last event that concerns the current utterance
-	qint64 m_lastEvent  = 0;
+	qint64 m_lastEvent = 0;
+	qint64 m_lastText  = 0;
+	/// Duration of the silence at the end of the spoken translation
+	int m_silentMs = 0;
+	/// Duration of the audio that was sent for the current utterance
+	qint64 m_sentMs     = 0;
 	bool m_turnComplete = false;
 	bool m_gotEvents    = false;
 	/// Consecutive utterances without any reaction

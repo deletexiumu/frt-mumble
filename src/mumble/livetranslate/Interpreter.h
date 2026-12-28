@@ -61,6 +61,7 @@ signals:
 	void captionChanged(const LiveTranslate::Caption &caption);
 	void audioReceived(quint64 captionID, const QByteArray &pcm);
 	void audioSent(double seconds);
+	void audioGenerated(double seconds);
 	void utterancesSkipped(int count);
 	/// There is a problem that might be temporary
 	void warning(const QString &message);

@@ -322,6 +322,7 @@ function updateCaption(caption) {
 	}
 	if (caption.final) {
 		player.complete(caption.id);
+		player.finish(entry.replay);
 	}
 	followLatest();
 	floating.render();
@@ -333,6 +334,7 @@ function removeCaption(id) {
 		entry.element.remove();
 		captions.delete(id);
 		player.complete(id);
+		player.finish(entry.replay);
 		regroup();
 	}
 }
@@ -381,7 +383,7 @@ function createTools(entry) {
 		return button;
 	};
 	// Only available if the audio arrived while this page was open
-	entry.playButton = add("播放译文", () => player.replay(entry.chunks));
+	entry.playButton = add("播放译文", () => { entry.replay = player.replay(entry.chunks, entry.caption.final); });
 	entry.playButton.hidden = true;
 	entry.copyButton = add("复制译文", async (button) => {
 		await navigator.clipboard.writeText(entry.caption.target.trim());
@@ -397,6 +399,10 @@ function handleAudio({ caption, pcm }) {
 		// Is always generated, but might not be wanted right now
 		entry.chunks.push(pcm);
 		entry.playButton.hidden = false;
+		if (entry.replay) {
+			player.append(entry.replay, pcm);
+			return;
+		}
 		if (!state.config.wantAudio) {
 			return;
 		}
@@ -508,10 +514,27 @@ const player = {
 			this.play();
 		}
 	},
-	replay(chunks) {
+	/// The audio arrives in real time, that is, long after the text. If it isn't complete, the rest has to be appended.
+	replay(chunks, complete) {
 		this.stop();
-		this.queue.push({ id: null, chunks: [...chunks], complete: true });
+		const entry = { id: null, chunks: [...chunks], complete };
+		this.queue.push(entry);
 		this.play();
+		return entry;
+	},
+	append(entry, pcm) {
+		entry.chunks.push(pcm);
+		if (!this.queue.includes(entry)) {
+			// Has already been played
+			this.queue.push(entry);
+		}
+		this.play();
+	},
+	finish(entry) {
+		if (entry) {
+			entry.complete = true;
+			this.play();
+		}
 	},
 	/// Only the first caption is played, so that people who talked at the same time are read out one after another
 	play() {

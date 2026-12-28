@@ -135,6 +135,9 @@ public:
 	virtual int trailingSilenceMs() const { return 0; }
 	/// Whether the model reports the end of a translation. If not, it has to be guessed.
 	virtual bool hasTurns() const { return true; }
+	/// Time without any speech after which the connection is closed. Has to be below the inactivity timeouts of the
+	/// services, the shortest of which is two minutes.
+	virtual int idleTimeoutMs() const { return 90 * 1000; }
 	/// Whether the translation starts before the utterance has ended
 	virtual bool isStreaming() const { return false; }
 

@@ -587,6 +587,71 @@ private slots:
 		QCOMPARE(fixture.state()["captions"].toArray()[0].toObject()["target"].toString(), QStringLiteral("你好"));
 	}
 
+	void continuousSilence() {
+		// Long enough to be split if somebody else said it
+		const QString text = "This is a sentence that has got more than sixty characters in total.";
+		// After the translation, Gemini continues to send silence in real time until the connection is closed
+		MockService mock([text](MockService::Client &client, const QJsonObject &message) {
+			if (message.contains("setup")) {
+				MockService::send(client, QJsonObject{ { "setupComplete", QJsonObject() } });
+				return;
+			}
+			if (!message["realtimeInput"].toObject().contains("audioStreamEnd")) {
+				return;
+			}
+			const auto audio = [](const QByteArray &pcm) {
+				const QJsonObject part{ { "inlineData",
+										  QJsonObject{ { "data", QString::fromLatin1(pcm.toBase64()) } } } };
+				return QJsonObject{
+					{ "serverContent", QJsonObject{ { "modelTurn", QJsonObject{ { "parts", QJsonArray{ part } } } } } }
+				};
+			};
+			MockService::send(
+				client,
+				{ { "serverContent", QJsonObject{ { "outputTranscription", QJsonObject{ { "text", text } } } } } });
+			// 100 ms of audio per 100 ms: two seconds of speech, then silence
+			QTimer *timer      = new QTimer(client.socket);
+			QTcpSocket *socket = client.socket;
+			connect(timer, &QTimer::timeout, socket, [timer, socket, audio]() {
+				const int count = timer->property("count").toInt();
+				timer->setProperty("count", count + 1);
+				MockService::Client target;
+				target.socket = socket;
+				MockService::send(target, audio(QByteArray(4800, count < 20 ? 0x11 : 0)));
+			});
+			timer->start(100);
+		});
+		Fixture fixture;
+		QTcpSocket page;
+		fixture.configure("gemini", "gemini-4-live-translate", mock.url(), { { "lanes", 1 }, { "wantAudio", true } });
+		fixture.listen(page);
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		fixture.speakIntoMicrophone(400);
+		fixture.request("POST", "/api/speak", { { "active", false } });
+		QTRY_COMPARE(fixture.state()["captions"].toArray().size(), 1);
+		QTest::qWait(1800);
+		// The text is complete, but the speech is not
+		QVERIFY(!fixture.state()["captions"].toArray()[0].toObject()["final"].toBool());
+		QTRY_VERIFY(fixture.state()["captions"].toArray()[0].toObject()["final"].toBool());
+
+		// The speech and half a second of silence
+		const qsizetype chunks = page.readAll().count(R"("type":"audio")");
+		QVERIFY2(chunks >= 24 && chunks <= 26, qPrintable(QString::number(chunks)));
+
+		// Silence costs money, too
+		QTRY_VERIFY_WITH_TIMEOUT(mock.clients[0]->socket->state() == QAbstractSocket::UnconnectedState, 12000);
+		const double cost = fixture.state()["statistics"].toObject()["cost"].toDouble();
+		QTest::qWait(500);
+		QCOMPARE(fixture.state()["statistics"].toObject()["cost"].toDouble(), cost);
+
+		// The next one leads to a new connection
+		fixture.request("POST", "/api/speak", { { "active", true } });
+		fixture.speakIntoMicrophone(400);
+		fixture.request("POST", "/api/speak", { { "active", false } });
+		QTRY_COMPARE(fixture.state()["captions"].toArray().size(), 2);
+		QCOMPARE(mock.clients.size(), std::size_t(2));
+	}
+
 	void unsupportedDirection() {
 		Fixture fixture;
 		fixture.configure("gemini", "gemini-live-1", {}, { { "direction", "both" } });

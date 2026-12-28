@@ -11,10 +11,11 @@
 namespace LiveTranslate {
 
 namespace {
-	constexpr int MAX_UTTERANCE_MS         = 20 * 1000;
-	constexpr qint64 MAX_WAITING_SECONDS   = 30;
-	constexpr qint64 SPEAKER_EXPIRATION_MS = 60 * 1000;
-	constexpr qint64 BYTES_PER_SAMPLE      = 2;
+	constexpr int MAX_UTTERANCE_MS           = 20 * 1000;
+	constexpr qint64 MAX_WAITING_SECONDS     = 30;
+	constexpr qint64 SPEAKER_EXPIRATION_MS   = 60 * 1000;
+	constexpr double OUTPUT_BYTES_PER_SECOND = 24000 * sizeof(qint16);
+	constexpr qint64 BYTES_PER_SAMPLE        = 2;
 } // namespace
 
 Interpreter::Interpreter(const SessionConfig &config, const Options &options, SpeakerName speakerName, QObject *parent)
@@ -90,6 +91,8 @@ void Interpreter::createLane() {
 	});
 	connect(lane, &Lane::captionChanged, this, &Interpreter::captionChanged);
 	connect(lane, &Lane::audioReceived, this, &Interpreter::audioReceived);
+	connect(lane, &Lane::audioGenerated, this,
+			[this](qsizetype bytes) { emit audioGenerated(static_cast< double >(bytes) / OUTPUT_BYTES_PER_SECOND); });
 	connect(lane, &Lane::failed, this,
 			[this, lane](const QString &reason, bool isRejection) { handleFailure(lane, reason, isRejection); });
 }

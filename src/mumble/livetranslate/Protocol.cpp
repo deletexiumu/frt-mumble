@@ -15,7 +15,8 @@ namespace LiveTranslate {
 namespace {
 	using Type = ServerEvent::Type;
 
-	constexpr int OUTPUT_RATE = 24000;
+	constexpr int OUTPUT_RATE                = 24000;
+	constexpr int CONTINUOUS_IDLE_TIMEOUT_MS = 10 * 1000;
 
 	QByteArray toJson(const QJsonObject &object) { return QJsonDocument(object).toJson(QJsonDocument::Compact); }
 
@@ -127,6 +128,10 @@ namespace {
 		unsigned int inputRate() const override { return 16000; }
 		int trailingSilenceMs() const override { return m_translateOnly ? 500 : 0; }
 		bool hasTurns() const override { return !m_translateOnly; }
+		int idleTimeoutMs() const override {
+			// The translation models keep sending silence in real time, which is charged like speech
+			return m_translateOnly ? CONTINUOUS_IDLE_TIMEOUT_MS : Protocol::idleTimeoutMs();
+		}
 		bool isStreaming() const override { return m_translateOnly; }
 
 	private:
@@ -341,6 +346,7 @@ namespace {
 
 		int trailingSilenceMs() const override { return 2000; }
 		bool hasTurns() const override { return false; }
+		int idleTimeoutMs() const override { return CONTINUOUS_IDLE_TIMEOUT_MS; }
 		bool isStreaming() const override { return true; }
 	};
 
