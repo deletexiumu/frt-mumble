@@ -505,6 +505,13 @@ This value allows you to set the maximum number of users allowed in the channel.
     </message>
 </context>
 <context>
+    <name>AnnouncementPane</name>
+    <message>
+        <source>Server announcement</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ASIOConfig</name>
     <message>
         <source>%1 (version %2)</source>
@@ -2989,6 +2996,47 @@ Are you sure you wish to replace your certificate?
     </message>
 </context>
 <context>
+    <name>ChannelBadge</name>
+    <message>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current inside</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listening inside</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ChannelStatusBar</name>
+    <message>
+        <source>Your channels</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ChannelStatusRow</name>
+    <message>
+        <source>Shows the channel in the channel tree</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop listening to this channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop listening to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ChatbarTextEdit</name>
     <message>
         <source>Paste and &amp;Send</source>
@@ -4245,6 +4293,18 @@ This field describes the size of an LCD device. The size is given either in pixe
     </message>
     <message>
         <source>[embedded content]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>User joined channel you are listening to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>User left channel you are listening to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Server announcement</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7183,6 +7243,38 @@ the channel&apos;s context menu.</source>
     </message>
     <message>
         <source>Added %1 to favorites.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Activity log filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Relevant to you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All activity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hides users connecting to or disconnecting from channels you are neither in nor listening to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 connected and entered %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 entered %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 left %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 left %2 and disconnected.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -513,6 +513,13 @@ This value allows you to set the maximum number of users allowed in the channel.
     </message>
 </context>
 <context>
+    <name>AnnouncementPane</name>
+    <message>
+        <source>Server announcement</source>
+        <translation>服务器公告</translation>
+    </message>
+</context>
+<context>
     <name>ASIOConfig</name>
     <message>
         <source>%1 (version %2)</source>
@@ -3030,6 +3037,47 @@ Are you sure you wish to replace your certificate?
     </message>
 </context>
 <context>
+    <name>ChannelBadge</name>
+    <message>
+        <source>Current</source>
+        <translation>当前</translation>
+    </message>
+    <message>
+        <source>Listening</source>
+        <translation>监听</translation>
+    </message>
+    <message>
+        <source>Current inside</source>
+        <translation>当前频道在内</translation>
+    </message>
+    <message>
+        <source>Listening inside</source>
+        <translation>监听频道在内</translation>
+    </message>
+</context>
+<context>
+    <name>ChannelStatusBar</name>
+    <message>
+        <source>Your channels</source>
+        <translation>我的频道</translation>
+    </message>
+</context>
+<context>
+    <name>ChannelStatusRow</name>
+    <message>
+        <source>Shows the channel in the channel tree</source>
+        <translation>在频道列表中显示该频道</translation>
+    </message>
+    <message>
+        <source>Stop listening to this channel</source>
+        <translation>停止监听此频道</translation>
+    </message>
+    <message>
+        <source>Stop listening to %1</source>
+        <translation>停止监听 %1</translation>
+    </message>
+</context>
+<context>
     <name>ChatbarTextEdit</name>
     <message>
         <source>Paste and &amp;Send</source>
@@ -4306,6 +4354,18 @@ This field describes the size of an LCD device. The size is given either in pixe
     <message>
         <source>[embedded content]</source>
         <translation>[嵌入内容]</translation>
+    </message>
+    <message>
+        <source>User joined channel you are listening to</source>
+        <translation>用户进入您监听的频道</translation>
+    </message>
+    <message>
+        <source>User left channel you are listening to</source>
+        <translation>用户离开您监听的频道</translation>
+    </message>
+    <message>
+        <source>Server announcement</source>
+        <translation>服务器公告</translation>
     </message>
 </context>
 <context>
@@ -7251,6 +7311,38 @@ the channel&apos;s context menu.</source>
     <message>
         <source>Added %1 to favorites.</source>
         <translation>已添加 %1 为收藏。</translation>
+    </message>
+    <message>
+        <source>Activity log filter</source>
+        <translation>活动日志筛选</translation>
+    </message>
+    <message>
+        <source>Relevant to you</source>
+        <translation>与我有关</translation>
+    </message>
+    <message>
+        <source>All activity</source>
+        <translation>全部动态</translation>
+    </message>
+    <message>
+        <source>Hides users connecting to or disconnecting from channels you are neither in nor listening to</source>
+        <translation>隐藏与您所在频道和监听频道无关的用户连接与断开消息</translation>
+    </message>
+    <message>
+        <source>%1 connected and entered %2.</source>
+        <translation>%1 连接到服务器并进入 %2。</translation>
+    </message>
+    <message>
+        <source>%1 entered %2.</source>
+        <translation>%1 进入 %2。</translation>
+    </message>
+    <message>
+        <source>%1 left %2.</source>
+        <translation>%1 离开 %2。</translation>
+    </message>
+    <message>
+        <source>%1 left %2 and disconnected.</source>
+        <translation>%1 离开 %2 并断开连接。</translation>
     </message>
 </context>
 <context>
