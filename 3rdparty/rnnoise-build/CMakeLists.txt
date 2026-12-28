@@ -32,7 +32,13 @@ else()
 	add_library(rnnoise STATIC)
 endif()
 
-target_compile_definitions(rnnoise PRIVATE "HAVE_CONFIG_H")
+target_compile_definitions(rnnoise
+	PRIVATE
+		"HAVE_CONFIG_H"
+		# Use the quantized weights, as upstream does by default. The model also carries float copies of them,
+		# which are only meant for debugging and are both much slower and much larger.
+		"DISABLE_DEBUG_FLOAT"
+)
 
 target_include_directories(rnnoise
 	PRIVATE SYSTEM
