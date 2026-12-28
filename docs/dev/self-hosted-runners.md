@@ -1,0 +1,63 @@
+# Self-hosted CI runners
+
+The `Build` workflow runs on the maintainer's own machines for commits pushed to this
+repository, and on GitHub's machines for pull requests from forks.
+
+| Runner | Machine | Labels |
+| --- | --- | --- |
+| `cookie-mac` | Apple Silicon Mac | `self-hosted, macOS, ARM64, frt-mumble` |
+| `qiao-windows` | Windows 11, Ryzen 9 9955HX3D, 62 GB | `self-hosted, Windows, X64, frt-mumble` |
+
+## Safety
+
+The repository is public. Code from strangers must not run on these machines:
+
+- `runs-on` in `build.yml` sends pull requests whose head is in a fork to GitHub's machines.
+- Workflows of every outside contributor need a maintainer's approval before they run
+  (Settings → Actions → General → "Require approval for all external contributors").
+  A fork could otherwise change `runs-on` in its own copy of the workflow.
+
+Only approve a fork's run after reading its changes to `.github/`.
+
+## Switching back to GitHub's machines
+
+Set the repository variable `CI_USE_HOSTED_RUNNERS` to `true` (Settings → Secrets and
+variables → Actions → Variables). Delete it to use the own machines again. Jobs for an
+offline machine otherwise wait in the queue until it is back.
+
+## What the machines keep between runs
+
+`actions/checkout` cleans the workspace on every run. To avoid downloading and rebuilding
+everything each time, the workflow keeps these in the runner's tool cache
+(`$RUNNER_TOOL_CACHE`, `_work/_tool` in the runner directory):
+
+- the prebuilt dependencies (`mumble_env.<triplet>.<commit>`)
+- the compiler cache (`ccache`, at most 5 GB)
+
+GitHub's cache actions are skipped on these machines.
+
+## macOS
+
+- Runner directory: `~/actions-runner/frt-mumble`, started at login by a LaunchAgent
+  (`./svc.sh status|stop|start|uninstall`).
+- Uses the Command Line Tools and Homebrew. The workflow installs missing formulae
+  (`bash coreutils aria2 gnu-tar xz ccache`) without updating Homebrew.
+
+## Windows
+
+- Runner directory: `D:\gh\frt-mumble`, started at login by the scheduled task
+  "GitHub Actions runner (frt-mumble)" through `start-runner.ps1`, which sets `PATH` and
+  the WiX variables. Output goes to `runner-console.log`.
+- Visual Studio 2026 Professional with the C++ and ATL components.
+- Tools in `D:\gh\tools`: Python 3.13, ccache, aria2, WiX 3.14 binaries. 7-Zip and Git
+  (portable, in the user profile) are installed system-wide or per user.
+- `C:\WixSharp` and `C:\vcvars-bash` are created by the first run and kept.
+
+## Registering a runner again
+
+```bash
+gh api -X POST repos/deletexiumu/frt-mumble/actions/runners/registration-token --jq .token
+```
+
+Then run `config.sh` (macOS) or `config.cmd` (Windows) in the runner directory with
+`--url https://github.com/deletexiumu/frt-mumble --token <token> --labels frt-mumble --replace`.
