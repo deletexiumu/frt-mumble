@@ -322,6 +322,9 @@ public slots:
 	void on_qaAudioMute_triggered();
 	void on_qaAudioDeaf_triggered();
 	void on_qaRecording_triggered();
+#ifdef USE_LIVE_TRANSLATE
+	void openLiveTranslation();
+#endif
 	void on_qaAudioTTS_triggered();
 	void on_qaAudioUnlink_triggered();
 	void on_qaAudioStats_triggered();

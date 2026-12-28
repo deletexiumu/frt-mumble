@@ -69,6 +69,7 @@
     <file alias="actions/format-text-bold.svg">Default/actions/format-text-bold.svg</file>
     <file alias="actions/format-text-italic.svg">Default/actions/format-text-italic.svg</file>
     <file alias="actions/format-text-underline.svg">Default/actions/format-text-underline.svg</file>
+    <file alias="actions/live-translation.svg">Default/actions/live-translation.svg</file>
     <file alias="actions/media-record.svg">Default/actions/media-record.svg</file>
     <file alias="categories/applications-internet.svg">Default/categories/applications-internet.svg</file>
     <file alias="places/network-workgroup.svg">Default/network-workgroup.svg</file>

@@ -36,6 +36,10 @@ class TrayIcon;
 
 class QNetworkAccessManager;
 
+namespace LiveTranslate {
+class Service;
+}
+
 struct MigratedPath {
 	QString oldPath;
 	QString newPath;
@@ -65,6 +69,9 @@ public:
 	Overlay *o;
 #endif
 	LCD *lcd;
+#ifdef USE_LIVE_TRANSLATE
+	LiveTranslate::Service *liveTranslate;
+#endif
 	Zeroconf *zeroconf;
 	QNetworkAccessManager *nam;
 	DeveloperConsole *c;
