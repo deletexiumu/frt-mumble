@@ -448,6 +448,68 @@ private slots:
 		QVERIFY(events.first().type == Type::TargetSnapshot && events.first().text == "你好");
 	}
 
+	void models() {
+		const auto address = [](const QString &provider) {
+			return Protocol::modelsUrl(config(provider, "x")).toString();
+		};
+		QCOMPARE(address("gemini"),
+				 QStringLiteral("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"));
+		QCOMPARE(address("openai"), QStringLiteral("https://api.openai.com/v1/models"));
+		QCOMPARE(address("grok"), QStringLiteral("https://api.grok.com/v1/models"));
+		QCOMPARE(address("qwen"), QStringLiteral("https://dashscope.aliyuncs.com/compatible-mode/v1/models"));
+		QCOMPARE(address("custom"), QStringLiteral("http://127.0.0.1:8000/v1/models"));
+
+		QCOMPARE(Protocol::parseModels(
+					 "gemini",
+					 R"({"models":[{"name":"models/b-live","supportedGenerationMethods":["bidiGenerateContent"]},)"
+					 R"({"name":"models/pro","supportedGenerationMethods":["generateContent","countTokens"]},)"
+					 R"({"name":"models/transcribe-live","supportedGenerationMethods":["bidiGenerateContent"]},)"
+					 R"({"name":"models/a-live-translate","supportedGenerationMethods":["bidiGenerateContent"]}]})"),
+				 (QStringList{ "a-live-translate", "b-live" }));
+		QCOMPARE(Protocol::parseModels("openai", R"({"data":[{"id":"gpt-5"},{"id":"gpt-realtime-2.1"},)"
+												 R"({"id":"gpt-realtime-whisper"},{"id":"gpt-realtime-translate"}]})"),
+				 (QStringList{ "gpt-realtime-2.1", "gpt-realtime-translate" }));
+		QCOMPARE(Protocol::parseModels("custom", R"({"data":[{"id":"anything"}]})"), QStringList{ "anything" });
+		QVERIFY(Protocol::parseModels("openai", "<html>").isEmpty());
+	}
+
+	void fetchingModels() {
+		// The refusal is an ordinary HTTP response here
+		MockService mock([](MockService::Client &, const QJsonObject &) {},
+						 "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 28\r\n\r\n"
+						 R"({"data":[{"id":"my-model"}]})"
+						 "\n");
+		Fixture fixture;
+		fixture.configure("custom", "model", mock.url());
+		QVERIFY(fixture.state()["models"].toArray().isEmpty());
+		fixture.request("POST", "/api/models");
+		QTRY_COMPARE(fixture.state()["models"].toArray(), QJsonArray{ "my-model" });
+		QVERIFY(mock.clients[0]->request.startsWith("GET /v1/models HTTP/1.1"));
+		QVERIFY(mock.clients[0]->request.toLower().contains("authorization: bearer secret-key"));
+
+		// Another server of the same kind that doesn't have a list
+		MockService other([](MockService::Client &, const QJsonObject &) {},
+						  "HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+		fixture.configure("custom", "model", other.url());
+		fixture.request("POST", "/api/models");
+		QTRY_COMPARE(other.clients.size(), std::size_t(1));
+		QTest::qWait(200);
+		QVERIFY(fixture.state()["models"].toArray().isEmpty());
+
+		// Other settings don't matter
+		fixture.configure("custom", "model", mock.url());
+		fixture.request("POST", "/api/models");
+		QTRY_VERIFY(!fixture.state()["models"].toArray().isEmpty());
+		fixture.request("POST", "/api/config", { { "lanes", 3 } });
+		QVERIFY(!fixture.state()["models"].toArray().isEmpty());
+
+		// The answer arrives after the change
+		fixture.request("POST", "/api/models");
+		fixture.configure("openai", "gpt-realtime-2.1", {});
+		QTest::qWait(200);
+		QVERIFY(fixture.state()["models"].toArray().isEmpty());
+	}
+
 	void webServerAccess() {
 		Fixture fixture;
 		QCOMPARE(fixture.request("GET", "/", {}, {}, false).first, 200);

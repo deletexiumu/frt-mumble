@@ -12,6 +12,7 @@
 #include <QtCore/QPair>
 #include <QtCore/QTimer>
 #include <QtCore/QUrl>
+#include <QtNetwork/QNetworkProxy>
 #include <QtNetwork/QSslSocket>
 
 namespace LiveTranslate {
@@ -25,6 +26,9 @@ class WebSocketClient : public QObject {
 public:
 	/// Code passed to closed() if the connection failed without the server stating a reason
 	static constexpr int ABNORMAL_CLOSURE = 1006;
+
+	/// @returns The proxy that has to be used for connections to the given address
+	static QNetworkProxy findProxy(const QUrl &url);
 
 	explicit WebSocketClient(QObject *parent = nullptr);
 	~WebSocketClient() override;

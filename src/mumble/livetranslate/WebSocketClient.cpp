@@ -10,7 +10,6 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QRandomGenerator>
 #include <QtCore/QtEndian>
-#include <QtNetwork/QNetworkProxy>
 #include <QtNetwork/QNetworkProxyFactory>
 
 namespace LiveTranslate {
@@ -54,6 +53,24 @@ namespace {
 	}
 } // namespace
 
+QNetworkProxy WebSocketClient::findProxy(const QUrl &url) {
+	// The proxy that is configured in Mumble takes precedence over the one of the system
+	if (QNetworkProxy::applicationProxy().type() != QNetworkProxy::NoProxy) {
+		return QNetworkProxy::DefaultProxy;
+	}
+
+	QUrl queryUrl = url;
+	if (url.scheme().startsWith(QLatin1String("ws"))) {
+		queryUrl.setScheme(url.scheme() == QLatin1String("wss") ? QStringLiteral("https") : QStringLiteral("http"));
+	}
+	for (const QNetworkProxy &proxy : QNetworkProxyFactory::systemProxyForQuery(QNetworkProxyQuery(queryUrl))) {
+		if (proxy.type() == QNetworkProxy::NoProxy || proxy.capabilities() & QNetworkProxy::TunnelingCapability) {
+			return proxy;
+		}
+	}
+	return QNetworkProxy::NoProxy;
+}
+
 WebSocketClient::WebSocketClient(QObject *parent) : QObject(parent) {
 	m_timeout.setSingleShot(true);
 
@@ -90,17 +107,7 @@ void WebSocketClient::open(const QUrl &url, const Headers &headers) {
 	const bool secure  = url.scheme() == QLatin1String("wss") || url.scheme() == QLatin1String("https");
 	const quint16 port = static_cast< quint16 >(url.port(secure ? 443 : 80));
 
-	// The proxy that is configured in Mumble takes precedence over the one of the system
-	if (QNetworkProxy::applicationProxy().type() == QNetworkProxy::NoProxy) {
-		QUrl queryUrl = url;
-		queryUrl.setScheme(secure ? QStringLiteral("https") : QStringLiteral("http"));
-		for (const QNetworkProxy &proxy : QNetworkProxyFactory::systemProxyForQuery(QNetworkProxyQuery(queryUrl))) {
-			if (proxy.type() == QNetworkProxy::NoProxy || proxy.capabilities() & QNetworkProxy::TunnelingCapability) {
-				m_socket.setProxy(proxy);
-				break;
-			}
-		}
-	}
+	m_socket.setProxy(findProxy(url));
 
 	if (secure) {
 		m_socket.connectToHostEncrypted(url.host(), port);

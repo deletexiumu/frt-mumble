@@ -21,6 +21,8 @@ const MAX_CAPTIONS = 300;
 
 let state = null;
 let status = null;
+/// Mumble doesn't remember the models that the service offers
+let needsModels = true;
 const captions = new Map();
 
 /* Connection to Mumble */
@@ -54,6 +56,7 @@ async function post(path, body = {}) {
 }
 
 async function listen() {
+	needsModels = true;
 	try {
 		const reader = (await request("GET", "events")).body.pipeThrough(new TextDecoderStream()).getReader();
 		let buffer = "";
@@ -184,8 +187,7 @@ function applyState(next) {
 	$("key-url").href = provider.keyUrl;
 	$("clear-key").hidden = !settings().hasKey;
 
-	setValue("model", state.model);
-	$("models").replaceChildren(...provider.models.map((model) => new Option(model)));
+	renderModels();
 	$("model-hint").textContent = capabilities.bidirectional
 		? "对话模型：支持双向翻译，说完一句再出译文"
 		: "同传模型：边听边译，只支持单向翻译";
@@ -227,6 +229,37 @@ function applyState(next) {
 
 	renderStatistics(state.statistics);
 	applyStatus(state.status);
+	if (needsModels) {
+		needsModels = false;
+		fetchModels();
+	}
+}
+
+/// The models that the service reported or, if they are unknown, the usual ones
+function renderModels() {
+	const models = new Set(state.models.length ? state.models : currentProvider().models);
+	models.add(state.model);
+	const isCustom = !$("custom-model-field").hidden;
+	// Replacing the options would close the list while the user is choosing
+	const content = JSON.stringify([...models, state.config.provider, state.model, isCustom]);
+	if (content === $("model").dataset.content) {
+		return;
+	}
+	$("model").dataset.content = content;
+
+	// Self-hosted models are always instructed like a conversation
+	const isTranslator = (model) => state.config.provider !== "custom" && model.includes("translate");
+	const group = (label, translators) => {
+		const element = document.createElement("optgroup");
+		element.label = label;
+		element.append(...[...models].filter((model) => isTranslator(model) === translators)
+			.map((model) => new Option(model)));
+		return element;
+	};
+	$("model").replaceChildren(
+		...[group("同传：边听边译", true), group("对话：可双向互译", false)].filter((element) => element.childElementCount),
+		new Option("手动填写…", ""));
+	$("model").value = isCustom ? "" : state.model;
 }
 
 function renderDirection() {
@@ -254,19 +287,37 @@ function renderDirection() {
 /// Settings that are stored separately for each provider
 const postSettings = (changes) => post("config", { settings: { provider: state.config.provider, ...changes } });
 
-$("provider").addEventListener("change", (event) => post("config", { provider: event.target.value }));
-$("model").addEventListener("change", (event) => postSettings({ model: event.target.value }));
+const fetchModels = () => post("models");
+$("provider").addEventListener("change", async (event) => {
+	$("custom-model-field").hidden = true;
+	await post("config", { provider: event.target.value });
+	fetchModels();
+});
+$("model").addEventListener("change", (event) => {
+	$("custom-model-field").hidden = event.target.value !== "";
+	if (event.target.value) {
+		postSettings({ model: event.target.value });
+	} else {
+		$("custom-model").value = "";
+		$("custom-model").focus();
+	}
+});
+$("custom-model").addEventListener("change", (event) => {
+	if (event.target.value.trim()) {
+		$("custom-model-field").hidden = true;
+		postSettings({ model: event.target.value });
+	}
+});
 $("api-key").addEventListener("change", (event) => {
 	if (event.target.value.trim()) {
 		const apiKey = event.target.value;
 		event.target.value = "";
-		postSettings({ apiKey });
+		postSettings({ apiKey }).then(fetchModels);
 	}
 });
 $("clear-key").addEventListener("click", () => postSettings({ apiKey: "" }));
-for (const id of ["baseUrl", "voice"]) {
-	$(id).addEventListener("change", (event) => postSettings({ [id]: event.target.value }));
-}
+$("baseUrl").addEventListener("change", (event) => postSettings({ baseUrl: event.target.value }).then(fetchModels));
+$("voice").addEventListener("change", (event) => postSettings({ voice: event.target.value }));
 $("betaFormat").addEventListener("change", (event) => postSettings({ betaFormat: event.target.checked }));
 for (const id of ["myLanguage", "otherLanguage", "customTerms", "speakLanguage"]) {
 	$(id).addEventListener("change", (event) => post("config", { [id]: event.target.value }));
@@ -523,6 +574,9 @@ const player = {
 		return entry;
 	},
 	append(entry, pcm) {
+		if (entry.isStopped) {
+			return;
+		}
 		entry.chunks.push(pcm);
 		if (!this.queue.includes(entry)) {
 			// Has already been played
@@ -567,6 +621,7 @@ const player = {
 		this.time += buffer.duration;
 	},
 	stop() {
+		this.queue.forEach((entry) => { entry.isStopped = true; });
 		if (this.context) {
 			this.context.close();
 		}

@@ -71,9 +71,12 @@
 				</div>
 				<label class="field">
 					<span>模型</span>
-					<input id="model" list="models" spellcheck="false">
-					<datalist id="models"></datalist>
+					<select id="model"></select>
 					<small id="model-hint"></small>
+				</label>
+				<label class="field" id="custom-model-field" hidden>
+					<span>模型名称</span>
+					<input id="custom-model" spellcheck="false" placeholder="填写服务商文档里的模型名称">
 				</label>
 				<div class="field-row">
 					<label class="field">

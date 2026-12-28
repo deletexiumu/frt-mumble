@@ -112,6 +112,11 @@ public:
 	static Capabilities capabilities(const QString &provider, const QString &model);
 	static Pricing pricing(const QString &provider, const QString &model);
 
+	/// The address of the list of models that the service offers. It accepts the same headers as url().
+	static QUrl modelsUrl(const SessionConfig &config);
+	/// @returns The models of the list that can be used for translating live
+	static QStringList parseModels(const QString &provider, const QByteArray &list);
+
 	/// @returns The protocol for the configured provider and model or nullptr if there is none
 	static std::unique_ptr< Protocol > create(const SessionConfig &config);
 

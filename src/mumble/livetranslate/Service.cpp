@@ -11,6 +11,9 @@
 #include <QtCore/QJsonDocument>
 #include <QtCore/QRandomGenerator>
 #include <QtCore/QSaveFile>
+#include <QtNetwork/QNetworkAccessManager>
+#include <QtNetwork/QNetworkReply>
+#include <QtNetwork/QNetworkRequest>
 
 namespace LiveTranslate {
 
@@ -19,6 +22,7 @@ namespace {
 	constexpr int STATUS_INTERVAL_MS = 500;
 	constexpr int DEFAULT_PORT       = 8766;
 	constexpr int MAX_LANES          = 4;
+	constexpr int MODELS_TIMEOUT_MS  = 10 * 1000;
 	constexpr int WARNING_MS         = 15 * 1000;
 	constexpr qsizetype MAX_CAPTIONS = 300;
 
@@ -39,6 +43,10 @@ namespace {
 				 { "source", caption.source },
 				 { "target", caption.target },
 				 { "final", caption.final } };
+	}
+
+	bool isSameService(const SessionConfig &a, const SessionConfig &b) {
+		return a.provider == b.provider && a.baseUrl == b.baseUrl && a.apiKey == b.apiKey;
 	}
 
 	QJsonObject defaultConfig() {
@@ -62,6 +70,7 @@ Service::Service(const QDir &directory, Environment environment, QObject *parent
 	: QObject(parent), m_directory(directory), m_environment(std::move(environment)) {
 	loadConfig();
 
+	m_network = new QNetworkAccessManager(this);
 	m_timer.setInterval(TICK_MS);
 	connect(&m_timer, &QTimer::timeout, this, &Service::tick);
 }
@@ -258,6 +267,9 @@ WebServer::Response Service::handleRequest(const QByteArray &method, const QByte
 		const SessionConfig oldConfig = sessionConfig();
 		const QJsonObject oldValues   = m_config;
 		updateConfig(body);
+		if (!isSameService(sessionConfig(), oldConfig)) {
+			m_models.clear();
+		}
 		if (m_running
 			&& (sessionConfig() != oldConfig || m_config["threshold"] != oldValues["threshold"]
 				|| m_config["lanes"] != oldValues["lanes"])) {
@@ -267,6 +279,10 @@ WebServer::Response Service::handleRequest(const QByteArray &method, const QByte
 		start();
 	} else if (path == "/api/stop") {
 		stop();
+	} else if (path == "/api/models") {
+		// The result follows as an event
+		fetchModels();
+		return { 200, {} };
 	} else if (path == "/api/speak") {
 		if (!body["active"].toBool()) {
 			release();
@@ -319,6 +335,7 @@ QJsonObject Service::state() const {
 			 { "config", config },
 			 { "available", available },
 			 { "model", model() },
+			 { "models", QJsonArray::fromStringList(m_models) },
 			 { "capabilities", QJsonObject{ { "bidirectional", capabilities.bidirectional },
 											{ "glossary", capabilities.glossary },
 											{ "textOnly", capabilities.textOnly },
@@ -351,6 +368,36 @@ QJsonObject Service::statistics() const {
 			 { "cost", (m_sentSeconds * pricing.input + m_generatedSeconds * pricing.output) / 60 },
 			 { "hasPrice", pricing.input > 0 },
 			 { "skipped", m_skipped } };
+}
+
+void Service::fetchModels() {
+	const SessionConfig config = sessionConfig();
+	if (!findProblem(config).isEmpty()) {
+		return;
+	}
+
+	const QUrl url = Protocol::modelsUrl(config);
+	QNetworkRequest request(url);
+	request.setTransferTimeout(MODELS_TIMEOUT_MS);
+	// The key must not be passed on to another server
+	request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+	for (const auto &header : Protocol::create(config)->headers()) {
+		request.setRawHeader(header.first, header.second);
+	}
+
+	m_network->setProxy(WebSocketClient::findProxy(url));
+	QNetworkReply *reply = m_network->get(request);
+	connect(reply, &QNetworkReply::finished, this, [this, reply, config]() {
+		reply->deleteLater();
+		if (reply->error() != QNetworkReply::NoError) {
+			qWarning("LiveTranslate: Unable to get the list of models: %s", qUtf8Printable(reply->errorString()));
+			return;
+		}
+		if (isSameService(sessionConfig(), config)) {
+			m_models = Protocol::parseModels(config.provider, reply->readAll());
+			broadcastState();
+		}
+	});
 }
 
 void Service::start() {
