@@ -339,6 +339,11 @@ void MainWindow::msgPermissionDenied(const MumbleProto::PermissionDenied &msg) {
 void MainWindow::msgUDPTunnel(const MumbleProto::UDPTunnel &) {
 }
 
+/// @returns Whether the local user is listening to the given channel
+static bool isListenedTo(const Channel *channel) {
+	return Global::get().channelListenerManager->isListening(Global::get().uiSession, channel->iId);
+}
+
 /// This message is being received when the server informs this client about changed users. This might be because there
 /// is a new user or because an existing user changed somehow (this includes things like a changed ID, changed name,
 /// changed priority speaker status, changed channel, etc.). This function will match the local user representation
@@ -383,6 +388,10 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 				Global::get().l->log(
 					Log::ChannelJoinConnect,
 					tr("%1 connected and entered channel.").arg(Log::formatClientUser(pDst, Log::Source)));
+			} else if (isListenedTo(pDst->cChannel)) {
+				Global::get().l->log(Log::ListenedChannelJoin, tr("%1 connected and entered %2.")
+																   .arg(Log::formatClientUser(pDst, Log::Source),
+																		Log::formatChannel(pDst->cChannel)));
 			} else {
 				Global::get().l->log(Log::UserJoin, tr("%1 connected.").arg(Log::formatClientUser(pDst, Log::Source)));
 			}
@@ -448,6 +457,14 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 																		.arg(Log::formatClientUser(pSrc, Log::Source)));
 						}
 					}
+				} else if (isListenedTo(channel)) {
+					Global::get().l->log(Log::ListenedChannelJoin, tr("%1 entered %2.")
+																	   .arg(Log::formatClientUser(pDst, Log::Target),
+																			Log::formatChannel(channel)));
+				} else if (isListenedTo(oldChannel)) {
+					Global::get().l->log(Log::ListenedChannelLeave, tr("%1 left %2.")
+																		.arg(Log::formatClientUser(pDst, Log::Target),
+																			 Log::formatChannel(oldChannel)));
 				}
 
 				if ((channel == pSelf->cChannel) && pDst->bRecording) {
@@ -860,6 +877,10 @@ void MainWindow::msgUserRemove(const MumbleProto::UserRemove &msg) {
 		if (pDst->cChannel == pSelf->cChannel || pDst->cChannel->allLinks().contains(pSelf->cChannel)) {
 			Global::get().l->log(Log::ChannelLeaveDisconnect,
 								 tr("%1 left channel and disconnected.").arg(Log::formatClientUser(pDst, Log::Source)));
+		} else if (isListenedTo(pDst->cChannel)) {
+			Global::get().l->log(Log::ListenedChannelLeave, tr("%1 left %2 and disconnected.")
+																.arg(Log::formatClientUser(pDst, Log::Source),
+																	 Log::formatChannel(pDst->cChannel)));
 		} else {
 			Global::get().l->log(Log::UserLeave, tr("%1 disconnected.").arg(Log::formatClientUser(pDst, Log::Source)));
 		}
