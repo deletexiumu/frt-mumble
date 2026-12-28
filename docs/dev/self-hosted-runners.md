@@ -33,6 +33,8 @@ everything each time, the workflow keeps these in the runner's tool cache
 
 - the prebuilt dependencies (`mumble_env.<triplet>.<commit>`)
 - the compiler cache (`ccache`, at most 5 GB)
+- CMake's FetchContent downloads (`fetchcontent`, e.g. the RNNoise model)
+- the ASIO and G15 SDK archives (`downloads`)
 
 GitHub's cache actions are skipped on these machines.
 
@@ -52,6 +54,8 @@ GitHub's cache actions are skipped on these machines.
 - Tools in `D:\gh\tools`: Python 3.13, ccache, aria2, WiX 3.14 binaries. 7-Zip and Git
   (portable, in the user profile) are installed system-wide or per user.
 - `C:\WixSharp` and `C:\vcvars-bash` are created by the first run and kept.
+- Downloads from GitHub are slow without a proxy. When Clash Verge listens on
+  `127.0.0.1:7897`, `start-runner.ps1` routes the jobs' HTTP(S) traffic through it.
 
 ## Registering a runner again
 
