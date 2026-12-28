@@ -38,6 +38,19 @@ bool LogTextBrowser::isScrolledToBottom() {
 	return scrollBar->value() == scrollBar->maximum();
 }
 
+void LogTextBrowser::setKeepScrolledToBottom(bool keep) {
+	m_keepScrolledToBottom = keep;
+}
+
+void LogTextBrowser::resizeEvent(QResizeEvent *event) {
+	const bool scrollToBottom = m_keepScrolledToBottom && isScrolledToBottom();
+
+	QTextBrowser::resizeEvent(event);
+
+	if (scrollToBottom) {
+		setLogScroll(verticalScrollBar()->maximum());
+	}
+}
 
 void ChatbarTextEdit::focusInEvent(QFocusEvent *qfe) {
 	inFocus(true);
