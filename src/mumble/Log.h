@@ -137,6 +137,14 @@ protected:
 	QDate qdDate;
 	static const QStringList allowedSchemes();
 
+	/// Appends a message to the log view
+	///
+	/// @param console The message as HTML
+	/// @param plain The message as plain text
+	/// @param dt When the message was logged
+	/// @param ownMessage Whether the message was sent by the local user
+	void appendToLog(const QString &console, const QString &plain, const QDateTime &dt, bool ownMessage);
+
 public:
 	Log(QObject *p = nullptr);
 	QString msgName(MsgType t) const;
