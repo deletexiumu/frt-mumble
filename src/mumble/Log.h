@@ -113,12 +113,13 @@ public:
 		ChannelListeningRemove,
 		PluginMessage,
 		ListenedChannelJoin,
-		ListenedChannelLeave
+		ListenedChannelLeave,
+		WelcomeMessage
 	};
 
 	enum LogColorType { Time, Server, Privilege, Source, Target };
 	static const MsgType firstMsgType = DebugInfo;
-	static const MsgType lastMsgType  = ListenedChannelLeave;
+	static const MsgType lastMsgType  = WelcomeMessage;
 
 	// Display order in settingsscreen, allows to insert new events without breaking config-compatibility with older
 	// versions.
@@ -140,7 +141,7 @@ protected:
 	static const QStringList allowedSchemes();
 
 	/// @returns Whether messages of the given type are of little interest to the local user, because they neither
-	/// 	concern themselves nor any of their channels
+	/// 	concern themselves nor any of their channels, or because they are displayed elsewhere
 	static bool isBackgroundActivity(MsgType mt);
 
 	/// Appends a message to the given log

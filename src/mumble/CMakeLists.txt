@@ -296,6 +296,8 @@ set(MUMBLE_SOURCES
 
 	"widgets/AccessibleQGroupBox.cpp"
 	"widgets/AccessibleQGroupBox.h"
+	"widgets/AnnouncementPane.cpp"
+	"widgets/AnnouncementPane.h"
 	"widgets/BanDialog.cpp"
 	"widgets/BanDialog.h"
 	"widgets/BanDialog.ui"

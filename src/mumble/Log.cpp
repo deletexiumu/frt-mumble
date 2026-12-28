@@ -437,6 +437,7 @@ const Log::MsgType Log::msgOrder[] = { DebugInfo,
 									   Information,
 									   ServerConnected,
 									   ServerDisconnected,
+									   WelcomeMessage,
 									   UserJoin,
 									   UserLeave,
 									   ChannelListeningAdd,
@@ -499,7 +500,8 @@ const char *Log::msgNames[] = { QT_TRANSLATE_NOOP("Log", "Debug"),
 								QT_TRANSLATE_NOOP("Log", "User stopped listening to channel"),
 								QT_TRANSLATE_NOOP("Log", "Plugin message"),
 								QT_TRANSLATE_NOOP("Log", "User joined channel you are listening to"),
-								QT_TRANSLATE_NOOP("Log", "User left channel you are listening to") };
+								QT_TRANSLATE_NOOP("Log", "User left channel you are listening to"),
+								QT_TRANSLATE_NOOP("Log", "Server announcement") };
 
 QString Log::msgName(MsgType t) const {
 	return tr(msgNames[t]);
@@ -720,7 +722,7 @@ QString Log::validHtml(const QString &html, QTextCursor *tc) {
 }
 
 bool Log::isBackgroundActivity(MsgType mt) {
-	return mt == UserJoin || mt == UserLeave;
+	return mt == UserJoin || mt == UserLeave || mt == WelcomeMessage;
 }
 
 void Log::appendToLog(LogDocument &log, const QString &console, const QString &plain, const QDateTime &dt,
@@ -890,6 +892,7 @@ void Log::log(MsgType mt, const QString &console, const QString &terse, bool own
 					case PluginMessage:
 					case ListenedChannelJoin:
 					case ListenedChannelLeave:
+					case WelcomeMessage:
 						msgIcon = QSystemTrayIcon::Information;
 						break;
 				}

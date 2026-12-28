@@ -135,7 +135,8 @@
 	PROCESS(Log::MsgType, ChannelListeningRemove, "ChannelListeningRemove") \
 	PROCESS(Log::MsgType, PluginMessage, "PluginMessage")                   \
 	PROCESS(Log::MsgType, ListenedChannelJoin, "ListenedChannelJoin")       \
-	PROCESS(Log::MsgType, ListenedChannelLeave, "ListenedChannelLeave")
+	PROCESS(Log::MsgType, ListenedChannelLeave, "ListenedChannelLeave")     \
+	PROCESS(Log::MsgType, WelcomeMessage, "WelcomeMessage")
 
 #define OVERLAY_PRESETS_VALUES                                               \
 	PROCESS(OverlaySettings::OverlayPresets, AvatarAndName, "AvatarAndName") \

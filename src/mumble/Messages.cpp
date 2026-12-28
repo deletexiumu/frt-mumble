@@ -9,6 +9,7 @@
 
 #include "ACLEditor.h"
 #include "About.h"
+#include "AnnouncementPane.h"
 #include "AudioInput.h"
 #include "AudioStats.h"
 #include "AudioWizard.h"
@@ -135,12 +136,7 @@ void MainWindow::msgServerSync(const MumbleProto::ServerSync &msg) {
 
 	Global::get().pPermissions = ChanACL::Permissions(static_cast< unsigned int >(msg.permissions()));
 	Global::get().l->clearIgnore();
-	if (msg.has_welcome_text()) {
-		QString str = u8(msg.welcome_text());
-		if (!str.isEmpty()) {
-			Global::get().l->log(Log::Information, tr("Welcome message: %1").arg(str));
-		}
-	}
+	setAnnouncement(u8(msg.welcome_text()));
 	pmModel->ensureSelfVisible();
 	pmModel->recheckLinks();
 
@@ -195,6 +191,22 @@ void MainWindow::msgServerSync(const MumbleProto::ServerSync &msg) {
 	emit serverSynchronized();
 }
 
+void MainWindow::setAnnouncement(const QString &html) {
+	if (html.isEmpty()) {
+		m_announcementPane->setAnnouncement(QString(), false);
+		return;
+	}
+
+	Global::get().l->log(Log::WelcomeMessage, tr("Welcome message: %1").arg(html));
+
+	m_announcementHash = sha1(html);
+	m_announcementPane->setAnnouncement(html, !Global::get().db->seenComment(announcementKey(), m_announcementHash));
+}
+
+QString MainWindow::announcementKey() {
+	return QLatin1String("announcement:") + QString::fromLatin1(Global::get().sh->qbaDigest.toHex());
+}
+
 /// This message is being received when the server informs this client about server configuration details. This contains
 /// things like the maximum bandwidth, the welcome text, whether HTML in messages is allowed, information about message
 /// lengths as well as the maximum amount of users that may be connected to this server.
@@ -202,10 +214,7 @@ void MainWindow::msgServerSync(const MumbleProto::ServerSync &msg) {
 /// @param msg The message object
 void MainWindow::msgServerConfig(const MumbleProto::ServerConfig &msg) {
 	if (msg.has_welcome_text()) {
-		QString str = u8(msg.welcome_text());
-		if (!str.isEmpty()) {
-			Global::get().l->log(Log::Information, tr("Welcome message: %1").arg(str));
-		}
+		setAnnouncement(u8(msg.welcome_text()));
 	}
 	if (msg.has_max_bandwidth())
 		AudioInput::setMaxBandwidth(static_cast< int >(msg.max_bandwidth()));
