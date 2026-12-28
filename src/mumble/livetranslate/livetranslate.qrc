@@ -1,0 +1,9 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/livetranslate">
+    <file alias="index.html">web/index.html</file>
+    <file alias="app.js">web/app.js</file>
+    <file alias="style.css">web/style.css</file>
+    <file alias="eve-terms.json">web/eve-terms.json</file>
+    <file alias="eve-sde.json">web/eve-sde.json</file>
+</qresource>
+</RCC>

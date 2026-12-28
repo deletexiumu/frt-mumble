@@ -24,6 +24,8 @@ option(bundled-speex "Build the included version of Speex instead of looking for
 option(rnnoise "Use RNNoise for machine learning noise reduction." ON)
 option(bundled-rnnoise "Build the included version of RNNoise instead of looking for one on the system." ${rnnoise})
 
+option(live-translate "Include the live translation of what other users say, which uses external services." ON)
+
 option(manual-plugin "Include the built-in \"manual\" positional audio plugin." ON)
 
 option(qtspeech "Use Qt's text-to-speech system (part of the Qt Speech module) instead of Mumble's own OS-specific text-to-speech implementations." OFF)
@@ -748,6 +750,30 @@ if(crash-report)
 	)
 else()
 	target_compile_definitions(mumble_client_lib PUBLIC "NO_CRASH_REPORT")
+endif()
+
+if(live-translate)
+	target_sources(mumble_client_lib
+		PRIVATE
+			"livetranslate/AudioTap.h"
+			"livetranslate/Lane.cpp"
+			"livetranslate/Lane.h"
+			"livetranslate/Prompt.cpp"
+			"livetranslate/Prompt.h"
+			"livetranslate/Protocol.cpp"
+			"livetranslate/Protocol.h"
+			"livetranslate/Service.cpp"
+			"livetranslate/Service.h"
+			"livetranslate/SpeechStream.cpp"
+			"livetranslate/SpeechStream.h"
+			"livetranslate/WebServer.cpp"
+			"livetranslate/WebServer.h"
+			"livetranslate/WebSocketClient.cpp"
+			"livetranslate/WebSocketClient.h"
+	)
+	target_sources(mumble PRIVATE "livetranslate/livetranslate.qrc")
+
+	target_compile_definitions(mumble_client_lib PUBLIC "USE_LIVE_TRANSLATE")
 endif()
 
 if(manual-plugin)

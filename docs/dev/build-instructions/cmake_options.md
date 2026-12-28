@@ -89,6 +89,11 @@ Build support for Logitech G-Keys. Note: This feature does not require any build
 Build support for JackAudio.
 (Default: ON)
 
+### live-translate
+
+Include the live translation of what other users say, which uses external services.
+(Default: ON)
+
 ### lto
 
 Enables link-time optimizations for release builds
