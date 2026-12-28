@@ -1047,6 +1047,53 @@ void UserModel::collapseEmpty(Channel *c) {
 	}
 }
 
+void UserModel::applyExpansion() {
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (!self) {
+		return;
+	}
+
+	QList< const Channel * > ownChannels = { self->cChannel };
+	if (Global::get().s.bExpandListenedChannels) {
+		for (unsigned int channelID :
+			 Global::get().channelListenerManager->getListenedChannelsForUser(self->uiSession)) {
+			ownChannels << Channel::get(channelID);
+		}
+	}
+
+	QSet< const Channel * > related;
+	for (const Channel *c : ownChannels) {
+		while (c) {
+			related.insert(c);
+			c = c->cParent;
+		}
+	}
+
+	const Settings::ChannelExpand mode = Global::get().s.ceExpand;
+	for (auto it = ModelItem::c_qhChannels.cbegin(); it != ModelItem::c_qhChannels.cend(); ++it) {
+		const Channel *c = it.key();
+		ModelItem *item  = it.value();
+
+		const bool expandByDefault = !c->cParent || related.contains(c) || mode == Settings::AllChannels
+									 || (mode == Settings::ChannelsWithUsers && item->iUsers > 0);
+
+		Global::get().mw->qtvUsers->setExpandedAutomatically(index(item),
+															 m_expansionChoices.value(c->iId, expandByDefault));
+	}
+}
+
+void UserModel::resetExpansion() {
+	if (!Global::get().uiSession) {
+		return;
+	}
+
+	m_expansionChoices.clear();
+	Global::get().db->clearChannelExpansions(Global::get().sh->qbaDigest);
+
+	applyExpansion();
+	scrollToSelf();
+}
+
 void UserModel::loadExpansionChoices() {
 	m_expansionChoices = Global::get().db->getChannelExpansions(Global::get().sh->qbaDigest);
 }
@@ -1205,12 +1252,6 @@ void UserModel::moveUser(ClientUser *p, Channel *np) {
 
 	item = moveItem(opi, pi, item);
 
-	if (p->uiSession == Global::get().uiSession) {
-		ensureSelfVisible();
-		recheckLinks();
-		updateBadges();
-	}
-
 	while (opi) {
 		opi->iUsers--;
 		opi = opi->parent;
@@ -1218,6 +1259,13 @@ void UserModel::moveUser(ClientUser *p, Channel *np) {
 	while (pi) {
 		pi->iUsers++;
 		pi = pi->parent;
+	}
+
+	if (p->uiSession == Global::get().uiSession) {
+		applyExpansion();
+		ensureSelfVisible();
+		recheckLinks();
+		updateBadges();
 	}
 
 	if (Global::get().s.ceExpand == Settings::ChannelsWithUsers) {
@@ -1475,6 +1523,10 @@ void UserModel::addChannelListener(ClientUser *p, Channel *c) {
 		citem = citem->parent;
 	}
 
+	if (p->uiSession == Global::get().uiSession) {
+		applyExpansion();
+	}
+
 	updateOverlay();
 	updateBadges();
 }
@@ -1574,6 +1626,10 @@ void UserModel::removeChannelListener(ModelItem *item, ModelItem *citem) {
 	while (citem) {
 		citem->iUsers--;
 		citem = citem->parent;
+	}
+
+	if (p->uiSession == Global::get().uiSession) {
+		applyExpansion();
 	}
 
 	if (Global::get().s.ceExpand == Settings::ChannelsWithUsers)

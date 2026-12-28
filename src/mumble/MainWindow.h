@@ -95,6 +95,10 @@ public:
 	QMenu *qmChannel;
 	QMenu *qmListener;
 	QMenu *qmDeveloper;
+	/// Contains the settings about which channels to expand by default
+	QMenu *m_expansionMenu;
+
+	void updateExpansionMenu();
 	QIcon qiIcon, qiIconMutePushToMute, qiIconMuteSelf, qiIconMuteServer, qiIconDeafSelf, qiIconDeafServer,
 		qiIconMuteSuppressed;
 	QIcon qiTalkingOn, qiTalkingWhisper, qiTalkingShout, qiTalkingOff;

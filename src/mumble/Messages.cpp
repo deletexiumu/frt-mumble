@@ -137,6 +137,7 @@ void MainWindow::msgServerSync(const MumbleProto::ServerSync &msg) {
 	Global::get().pPermissions = ChanACL::Permissions(static_cast< unsigned int >(msg.permissions()));
 	Global::get().l->clearIgnore();
 	setAnnouncement(u8(msg.welcome_text()));
+	pmModel->applyExpansion();
 	pmModel->ensureSelfVisible();
 	pmModel->recheckLinks();
 

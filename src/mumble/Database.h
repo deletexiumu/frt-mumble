@@ -67,6 +67,7 @@ public:
 	QHash< unsigned int, bool > getChannelExpansions(const QByteArray &server_cert_digest);
 	void setChannelExpansion(const QByteArray &server_cert_digest, unsigned int channel_id, bool expanded);
 	void clearChannelExpansion(const QByteArray &server_cert_digest, unsigned int channel_id);
+	void clearChannelExpansions(const QByteArray &server_cert_digest);
 
 	QMap< UnresolvedServerAddress, unsigned int > getPingCache();
 	void setPingCache(const QMap< UnresolvedServerAddress, unsigned int > &cache);

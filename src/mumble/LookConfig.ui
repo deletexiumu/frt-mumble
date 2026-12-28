@@ -912,6 +912,16 @@
       <string>Channel Tree</string>
      </property>
      <layout class="QGridLayout" name="gridLayout_2" columnstretch="0,0">
+      <item row="10" column="0" colspan="2">
+       <widget class="QCheckBox" name="qcbExpandListened">
+        <property name="toolTip">
+         <string>Expand channels while you are listening to them</string>
+        </property>
+        <property name="text">
+         <string>Expand channels you are listening to</string>
+        </property>
+       </widget>
+      </item>
       <item row="9" column="0" colspan="2">
        <widget class="QCheckBox" name="qcbFilterHidesEmptyChannels">
         <property name="text">
@@ -925,7 +935,7 @@
          <string>When to automatically expand channels</string>
         </property>
         <property name="whatsThis">
-         <string>This sets which channels to automatically expand. &lt;i&gt;None&lt;/i&gt; and &lt;i&gt;All&lt;/i&gt; will expand no or all channels, while &lt;i&gt;Only with users&lt;/i&gt; will expand and collapse channels as users join and leave them.</string>
+         <string>This sets which channels to automatically expand. &lt;i&gt;Only yours&lt;/i&gt; will expand the channel you are in and, if enabled, the ones you are listening to. &lt;i&gt;Only with users&lt;/i&gt; will additionally expand and collapse channels as users join and leave them, while &lt;i&gt;All&lt;/i&gt; will expand all channels.</string>
         </property>
         <property name="accessibleName">
          <string>Channel expand mode</string>
@@ -1316,6 +1326,7 @@
   <tabstop>qcbChannelDrag</tabstop>
   <tabstop>qcbUserDrag</tabstop>
   <tabstop>qcbExpand</tabstop>
+  <tabstop>qcbExpandListened</tabstop>
   <tabstop>qcbUsersTop</tabstop>
   <tabstop>qcbShowUserCount</tabstop>
   <tabstop>qcbShowVolumeAdjustments</tabstop>
