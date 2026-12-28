@@ -296,7 +296,7 @@ public:
 	public:
 		LevelMonitor() { ++s_levelMonitorCount; }
 		~LevelMonitor() { --s_levelMonitorCount; }
-		LevelMonitor(const LevelMonitor &)            = delete;
+		LevelMonitor(const LevelMonitor &) = delete;
 		LevelMonitor &operator=(const LevelMonitor &) = delete;
 	};
 

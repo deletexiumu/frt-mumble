@@ -388,7 +388,7 @@ void ServerHandler::setServerSynchronized(bool synchronized) {
 }
 
 void ServerHandler::hostnameResolved() {
-	ServerResolver *sr                    = qobject_cast< ServerResolver                    *>(QObject::sender());
+	ServerResolver *sr                    = qobject_cast< ServerResolver * >(QObject::sender());
 	QList< ServerResolverRecord > records = sr->records();
 
 	// Exit the ServerHandler thread's event loop with an
@@ -937,10 +937,10 @@ void ServerHandler::serverConnectionConnected() {
 				qhaRemote.toSockaddr(&addr);
 
 				if (qhaRemote.isV6()) {
-					auto addrIn       = reinterpret_cast< sockaddr_in6       *>(&addr);
+					auto addrIn       = reinterpret_cast< sockaddr_in6 * >(&addr);
 					addrIn->sin6_port = htons(usResolvedPort);
 				} else {
-					auto addrIn      = reinterpret_cast< sockaddr_in      *>(&addr);
+					auto addrIn      = reinterpret_cast< sockaddr_in * >(&addr);
 					addrIn->sin_port = htons(usResolvedPort);
 				}
 
