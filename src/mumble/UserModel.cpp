@@ -1064,6 +1064,15 @@ void UserModel::ensureSelfVisible() {
 	scrollToSelf();
 }
 
+void UserModel::showChannel(unsigned int id) {
+	Channel *c = Channel::get(id);
+	if (!c)
+		return;
+
+	expandAll(c);
+	Global::get().mw->qtvUsers->scrollTo(index(c), QAbstractItemView::PositionAtCenter);
+}
+
 void UserModel::scrollToSelf() {
 	if (!Global::get().uiSession)
 		return;

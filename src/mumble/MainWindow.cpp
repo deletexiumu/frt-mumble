@@ -28,6 +28,7 @@
 #endif
 #include "../SignalCurry.h"
 #include "ChannelListenerManager.h"
+#include "ChannelStatusBar.h"
 #include "FailedConnectionDialog.h"
 #include "ListenerVolumeSlider.h"
 #include "Markdown.h"
@@ -80,6 +81,7 @@
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QScrollBar>
 #include <QtWidgets/QToolTip>
+#include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWhatsThis>
 
 #include "widgets/BanDialog.h"
@@ -469,7 +471,14 @@ void MainWindow::createActions() {
 
 void MainWindow::setupGui() {
 	updateWindowTitle();
-	setCentralWidget(qtvUsers);
+	QWidget *channelArea           = new QWidget(this);
+	QVBoxLayout *channelAreaLayout = new QVBoxLayout(channelArea);
+	channelAreaLayout->setContentsMargins(0, 0, 0, 0);
+	channelAreaLayout->setSpacing(0);
+	m_channelStatusBar = new ChannelStatusBar(channelArea);
+	channelAreaLayout->addWidget(m_channelStatusBar);
+	channelAreaLayout->addWidget(qtvUsers);
+	setCentralWidget(channelArea);
 	setAcceptDrops(true);
 
 #ifdef Q_OS_MACOS
@@ -505,6 +514,26 @@ void MainWindow::setupGui() {
 	QObject::connect(Global::get().channelListenerManager.get(), &ChannelListenerManager::localVolumeAdjustmentsChanged,
 					 pmModel, &UserModel::on_channelListenerLocalVolumeAdjustmentChanged);
 	QObject::connect(pmModel, &UserModel::userMoved, this, &MainWindow::on_user_moved);
+
+	m_channelStatusTimer.setSingleShot(true);
+	m_channelStatusTimer.setInterval(0);
+	QObject::connect(&m_channelStatusTimer, &QTimer::timeout, this, &MainWindow::updateChannelStatusBar);
+	const auto scheduleChannelStatusUpdate = [this]() { m_channelStatusTimer.start(); };
+	QObject::connect(pmModel, &UserModel::userMoved, this, [this](unsigned int userSessionID) {
+		if (userSessionID == Global::get().uiSession) {
+			m_channelStatusTimer.start();
+		}
+	});
+	QObject::connect(this, &MainWindow::channelStateChanged, this, scheduleChannelStatusUpdate);
+	QObject::connect(pmModel, &UserModel::channelRemoved, this, scheduleChannelStatusUpdate);
+	QObject::connect(this, &MainWindow::userAddedChannelListener, this, scheduleChannelStatusUpdate);
+	QObject::connect(this, &MainWindow::userRemovedChannelListener, this, scheduleChannelStatusUpdate);
+	QObject::connect(this, &MainWindow::serverSynchronized, this, scheduleChannelStatusUpdate);
+	QObject::connect(this, &MainWindow::disconnectedFromServer, this, scheduleChannelStatusUpdate);
+
+	QObject::connect(m_channelStatusBar, &ChannelStatusBar::channelClicked, pmModel, &UserModel::showChannel);
+	QObject::connect(m_channelStatusBar, &ChannelStatusBar::stopListeningRequested, this,
+					 [](unsigned int channelID) { Global::get().sh->stopListeningToChannel(channelID); });
 
 	// connect slots to PluginManager
 	QObject::connect(pmModel, &UserModel::userAdded, Global::get().pluginManager, &PluginManager::on_userAdded);
@@ -819,6 +848,7 @@ void MainWindow::focusNextMainWidget() {
 	};
 	const int numMainFocusWidgets = sizeof(mainFocusWidgets) / sizeof(mainFocusWidgets[0]);
 
+	// If none of the main widgets has the focus, start with the first one
 	int currentMainFocusWidgetIndex = -1;
 
 	QWidget *w = focusWidget();
@@ -829,8 +859,6 @@ void MainWindow::focusNextMainWidget() {
 			break;
 		}
 	}
-
-	Q_ASSERT(currentMainFocusWidgetIndex != -1);
 
 	int nextMainFocusWidgetIndex = (currentMainFocusWidgetIndex + 1) % numMainFocusWidgets;
 	QWidget *nextMainFocusWidget = mainFocusWidgets[nextMainFocusWidgetIndex];
@@ -852,6 +880,41 @@ void MainWindow::updateAudioToolTips() {
 void MainWindow::updateUserModel() {
 	UserModel *um = static_cast< UserModel * >(qtvUsers->model());
 	um->forceVisualUpdate();
+}
+
+void MainWindow::updateChannelStatusBar() {
+	QList< ChannelStatusBar::Entry > entries;
+
+	const auto addEntry = [&entries](ChannelBadge::Type type, const Channel *channel) {
+		QStringList path;
+		for (const Channel *parent = channel->cParent; parent && parent->cParent; parent = parent->cParent) {
+			path.prepend(parent->qsName);
+		}
+		entries.append({ type, channel->iId, channel->qsName, path });
+	};
+
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (self && self->cChannel) {
+		addEntry(ChannelBadge::Current, self->cChannel);
+
+		QList< Channel * > listenedChannels;
+		for (unsigned int channelID :
+			 Global::get().channelListenerManager->getListenedChannelsForUser(self->uiSession)) {
+			Channel *channel = Channel::get(channelID);
+			if (channel) {
+				listenedChannels.append(channel);
+			}
+		}
+		std::sort(listenedChannels.begin(), listenedChannels.end(), [](const Channel *lhs, const Channel *rhs) {
+			return QString::localeAwareCompare(lhs->qsName, rhs->qsName) < 0;
+		});
+
+		for (const Channel *channel : listenedChannels) {
+			addEntry(ChannelBadge::Listening, channel);
+		}
+	}
+
+	m_channelStatusBar->setEntries(entries);
 }
 
 void MainWindow::updateTransmitModeComboBox(Settings::AudioTransmit newMode) {
