@@ -217,6 +217,8 @@ bool AudioInputRegistrar::isMicrophoneAccessDeniedByOS() {
 	return false;
 }
 
+std::atomic< unsigned int > AudioInput::s_levelMonitorCount{ 0 };
+
 AudioInput::AudioInput()
 	: opusBuffer(static_cast< std::size_t >(Global::get().s.iFramesPerPacket * (SAMPLE_RATE / 100))) {
 	bDebugDumpInput         = Global::get().bDebugDumpInput;
@@ -900,108 +902,132 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 		dPeakSpeaker = 0.0;
 	}
 
-	QMutexLocker l(&qmSpeex);
-	resetAudioProcessor();
-
-	const std::int32_t gainValue = m_preprocessor.getAGCGain();
-
-	if (noiseCancel == Settings::NoiseCancelSpeex || noiseCancel == Settings::NoiseCancelBoth) {
-		m_preprocessor.setNoiseSuppress(Global::get().s.iSpeexNoiseCancelStrength - gainValue);
-	}
-
-	short psClean[iFrameSize];
-	if (sesEcho && chunk.speaker) {
-		speex_echo_cancellation(sesEcho, chunk.mic, chunk.speaker, psClean);
-		psSource = psClean;
-	} else {
-		psSource = chunk.mic;
-	}
-
-#ifdef USE_RNNOISE
-	// At the time of writing this code, RNNoise only supports a sample rate of 48000 Hz.
-	if (noiseCancel == Settings::NoiseCancelRNN || noiseCancel == Settings::NoiseCancelBoth) {
-		float denoiseFrames[480];
-		for (unsigned int i = 0; i < 480; i++) {
-			denoiseFrames[i] = psSource[i];
-		}
-
-		rnnoise_process_frame(denoiseState, denoiseFrames, denoiseFrames);
-
-		for (unsigned int i = 0; i < 480; i++) {
-			psSource[i] = clampFloatSample(denoiseFrames[i]);
-		}
-	}
-#endif
-
-	m_preprocessor.run(*psSource);
-
-	sum = 1.0f;
-	for (unsigned int i = 0; i < iFrameSize; i++)
-		sum += static_cast< float >(psSource[i] * psSource[i]);
-	float micLevel = sqrtf(sum / static_cast< float >(iFrameSize));
-	dPeakSignal    = qMax(20.0f * log10f(micLevel / 32768.0f), -96.0f);
-
-	if (bDebugDumpInput) {
-		outMic.write(reinterpret_cast< const char * >(chunk.mic), iFrameSize * sizeof(short));
-		if (chunk.speaker) {
-			outSpeaker.write(reinterpret_cast< const char * >(chunk.speaker),
-							 static_cast< std::streamsize >(iEchoFrameSize * sizeof(short)));
-		}
-		outProcessed.write(reinterpret_cast< const char * >(psSource),
-						   static_cast< std::streamsize >(iFrameSize * sizeof(short)));
-	}
-
-	fSpeechProb = static_cast< float >(m_preprocessor.getSpeechProb()) / 100.0f;
-
-	// clean microphone level: peak of filtered signal attenuated by AGC gain
-	dPeakCleanMic = qMax(dPeakSignal - static_cast< float >(gainValue), -96.0f);
-	float level   = (Global::get().s.vsVAD == Settings::SignalToNoise) ? fSpeechProb : (1.0f + dPeakCleanMic / 96.0f);
-
-	bool bIsSpeech = false;
-
-	if (level > Global::get().s.fVADmax) {
-		// Voice-activation threshold has been reached
-		bIsSpeech = true;
-	} else if (level > Global::get().s.fVADmin && bPreviousVoice) {
-		// Voice-deactivation threshold has not yet been reached
-		bIsSpeech = true;
-	}
-
-	if (!bIsSpeech) {
-		iHoldFrames++;
-		if (iHoldFrames < Global::get().s.iVoiceHold)
-			// Hold mic open until iVoiceHold threshold is reached
-			bIsSpeech = true;
-	} else {
-		iHoldFrames = 0;
-	}
-
 	// If Global::get().iPushToTalk > 0 that means that we are currently in some sort of PTT action. For
 	// instance this could mean we're currently whispering
 	bool isPTT = Global::get().iPushToTalk > 0;
 
-	if (Global::get().s.atTransmit == Settings::Continuous
-		|| API::PluginData::get().overwriteMicrophoneActivation.load()) {
-		// Continuous transmission is enabled
-		bIsSpeech = true;
-	} else if (Global::get().s.atTransmit == Settings::PushToTalk) {
-		// PTT is enabled, so check if it is currently active
+	const bool continuous = Global::get().s.atTransmit == Settings::Continuous
+							|| API::PluginData::get().overwriteMicrophoneActivation.load();
+	if (!continuous && Global::get().s.atTransmit == Settings::PushToTalk) {
 		bool doublePush = Global::get().s.uiDoublePush > 0
 						  && ((Global::get().uiDoublePush < Global::get().s.uiDoublePush)
 							  || (static_cast< quint64 >(Global::get().tDoublePush.elapsed().count())
 								  < Global::get().s.uiDoublePush));
 
 		// With double push enabled, we might be in a PTT state without pressing any PTT key
-		isPTT     = isPTT || doublePush;
+		isPTT = isPTT || doublePush;
+	}
+
+	ClientUser *p    = ClientUser::get(Global::get().uiSession);
+	const bool muted = Global::get().s.bMute
+					   || ((Global::get().s.lmLoopMode != Settings::Local) && p && (p->bMute || p->bSuppress))
+					   || Global::get().bPushToMute || (voiceTargetID < 0);
+	const bool muteCue = Global::get().s.bTxMuteCue && !Global::get().bPushToMute && !Global::get().s.bDeaf;
+
+	// Echo cancellation and noise suppression are by far the most expensive part of the input pipeline. Skip them
+	// while their result can't be heard by anyone: nothing can be transmitted right now, no audio stream has to be
+	// finished and no voice activity has to be detected for the mute cue.
+	const bool vadNeeded = Global::get().s.atTransmit == Settings::VAD && (!muted || muteCue);
+	const bool skipProcessing =
+		!continuous && !isPTT && !vadNeeded && !bPreviousVoice && s_levelMonitorCount.load() == 0;
+
+	QMutexLocker l(&qmSpeex);
+	resetAudioProcessor();
+
+	bool bIsSpeech = false;
+	short psClean[iFrameSize];
+
+	if (skipProcessing) {
+		psSource = chunk.mic;
+	} else {
+		const std::int32_t gainValue = m_preprocessor.getAGCGain();
+
+		if (noiseCancel == Settings::NoiseCancelSpeex || noiseCancel == Settings::NoiseCancelBoth) {
+			m_preprocessor.setNoiseSuppress(Global::get().s.iSpeexNoiseCancelStrength - gainValue);
+		}
+
+		if (sesEcho && chunk.speaker) {
+			speex_echo_cancellation(sesEcho, chunk.mic, chunk.speaker, psClean);
+			psSource = psClean;
+		} else {
+			psSource = chunk.mic;
+		}
+
+#ifdef USE_RNNOISE
+		// At the time of writing this code, RNNoise only supports a sample rate of 48000 Hz.
+		if (noiseCancel == Settings::NoiseCancelRNN || noiseCancel == Settings::NoiseCancelBoth) {
+			if (m_processingSkipped) {
+				// Start from a clean state so that no stale audio from before the pause leaks into the output
+				rnnoise_init(denoiseState, nullptr);
+			}
+
+			float denoiseFrames[480];
+			for (unsigned int i = 0; i < 480; i++) {
+				denoiseFrames[i] = psSource[i];
+			}
+
+			rnnoise_process_frame(denoiseState, denoiseFrames, denoiseFrames);
+
+			for (unsigned int i = 0; i < 480; i++) {
+				psSource[i] = clampFloatSample(denoiseFrames[i]);
+			}
+		}
+#endif
+
+		m_preprocessor.run(*psSource);
+
+		sum = 1.0f;
+		for (unsigned int i = 0; i < iFrameSize; i++)
+			sum += static_cast< float >(psSource[i] * psSource[i]);
+		float micLevel = sqrtf(sum / static_cast< float >(iFrameSize));
+		dPeakSignal    = qMax(20.0f * log10f(micLevel / 32768.0f), -96.0f);
+
+		if (bDebugDumpInput) {
+			outMic.write(reinterpret_cast< const char * >(chunk.mic), iFrameSize * sizeof(short));
+			if (chunk.speaker) {
+				outSpeaker.write(reinterpret_cast< const char * >(chunk.speaker),
+								 static_cast< std::streamsize >(iEchoFrameSize * sizeof(short)));
+			}
+			outProcessed.write(reinterpret_cast< const char * >(psSource),
+							   static_cast< std::streamsize >(iFrameSize * sizeof(short)));
+		}
+
+		fSpeechProb = static_cast< float >(m_preprocessor.getSpeechProb()) / 100.0f;
+
+		// clean microphone level: peak of filtered signal attenuated by AGC gain
+		dPeakCleanMic = qMax(dPeakSignal - static_cast< float >(gainValue), -96.0f);
+		float level = (Global::get().s.vsVAD == Settings::SignalToNoise) ? fSpeechProb : (1.0f + dPeakCleanMic / 96.0f);
+
+		if (level > Global::get().s.fVADmax) {
+			// Voice-activation threshold has been reached
+			bIsSpeech = true;
+		} else if (level > Global::get().s.fVADmin && bPreviousVoice) {
+			// Voice-deactivation threshold has not yet been reached
+			bIsSpeech = true;
+		}
+
+		if (!bIsSpeech) {
+			iHoldFrames++;
+			if (iHoldFrames < Global::get().s.iVoiceHold)
+				// Hold mic open until iVoiceHold threshold is reached
+				bIsSpeech = true;
+		} else {
+			iHoldFrames = 0;
+		}
+	}
+	m_processingSkipped = skipProcessing;
+
+	if (continuous) {
+		// Continuous transmission is enabled
+		bIsSpeech = true;
+	} else if (Global::get().s.atTransmit == Settings::PushToTalk) {
 		bIsSpeech = isPTT;
 	}
 
 	bIsSpeech = bIsSpeech || isPTT;
 
-	ClientUser *p          = ClientUser::get(Global::get().uiSession);
 	bool bTalkingWhenMuted = false;
-	if (Global::get().s.bMute || ((Global::get().s.lmLoopMode != Settings::Local) && p && (p->bMute || p->bSuppress))
-		|| Global::get().bPushToMute || (voiceTargetID < 0)) {
+	if (muted) {
 		bTalkingWhenMuted = bIsSpeech;
 		bIsSpeech         = false;
 	}
@@ -1049,8 +1075,7 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 				m_activeAudioCue = ao->playSample(Global::get().s.qsTxAudioCueOff, Global::get().s.cueVolume);
 			}
 
-			if (Global::get().s.bTxMuteCue && !Global::get().bPushToMute && !Global::get().s.bDeaf
-				&& bTalkingWhenMuted) {
+			if (muteCue && bTalkingWhenMuted) {
 				if (!qetLastMuteCue.isValid() || qetLastMuteCue.elapsed() > MUTE_CUE_DELAY) {
 					qetLastMuteCue.start();
 					ao->playSample(Global::get().s.qsTxMuteCue, Global::get().s.cueVolume);
