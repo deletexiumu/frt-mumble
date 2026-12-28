@@ -115,4 +115,45 @@ target_sources(rnnoise PRIVATE
 	"${RNNOISE_SRC_DIR}/src/celt_lpc.c"
 )
 
+# Build the SSE4.1 and AVX2 variants of the neural network code and select one at runtime based on the CPU.
+if(MUMBLE_TARGET_ARCH MATCHES "^(x64|x86_64)$")
+	set(RNNOISE_SSE4_1_SRC "${RNNOISE_SRC_DIR}/src/x86/nnet_sse4_1.c")
+	set(RNNOISE_AVX2_SRC "${RNNOISE_SRC_DIR}/src/x86/nnet_avx2.c")
+
+	target_sources(rnnoise PRIVATE
+		"${RNNOISE_SRC_DIR}/src/x86/x86_dnn_map.c"
+		"${RNNOISE_SRC_DIR}/src/x86/x86cpu.c"
+		"${RNNOISE_SSE4_1_SRC}"
+		"${RNNOISE_AVX2_SRC}"
+	)
+	target_compile_definitions(rnnoise PRIVATE "RNN_ENABLE_X86_RTCD")
+	# vec_avx.h replaces __m256 and related types with macros for its emulation code. In a unity build, they would
+	# break the <intrin.h> that x86cpu.c includes with MSVC-compatible compilers.
+	set_source_files_properties("${RNNOISE_SRC_DIR}/src/x86/x86cpu.c" PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+
+	if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
+		# MSVC doesn't define the __SSE*__ macros that RNNoise uses to pick its SIMD code paths.
+		# SSE2 is part of the x86-64 baseline.
+		target_compile_definitions(rnnoise PRIVATE "OPUS_X86_MAY_HAVE_SSE" "OPUS_X86_MAY_HAVE_SSE2")
+		set_source_files_properties("${RNNOISE_SSE4_1_SRC}" PROPERTIES
+			COMPILE_DEFINITIONS "OPUS_X86_MAY_HAVE_SSE4_1;__SSSE3__"
+		)
+		# /arch:AVX2 enables FMA as well, but only defines __AVX__ and __AVX2__.
+		set_source_files_properties("${RNNOISE_AVX2_SRC}" PROPERTIES
+			COMPILE_OPTIONS "/arch:AVX2"
+			COMPILE_DEFINITIONS "OPUS_X86_MAY_HAVE_SSE4_1;__FMA__"
+		)
+	else()
+		if(NOT MSVC)
+			target_compile_definitions(rnnoise PRIVATE "CPU_INFO_BY_ASM")
+		endif()
+		set_source_files_properties("${RNNOISE_SSE4_1_SRC}" PROPERTIES
+			COMPILE_OPTIONS "-msse4.1"
+		)
+		set_source_files_properties("${RNNOISE_AVX2_SRC}" PROPERTIES
+			COMPILE_OPTIONS "-mavx;-mfma;-mavx2"
+		)
+	endif()
+endif()
+
 target_disable_warnings(rnnoise)
