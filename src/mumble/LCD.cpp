@@ -176,8 +176,6 @@ LCD::LCD() : QObject() {
 	qfItalicBold = qfBold;
 	qfItalic.setItalic(true);
 
-	QFontMetrics qfm(qfNormal);
-
 	iFontHeight = 10;
 
 	initBuffers();
@@ -192,9 +190,13 @@ LCD::LCD() : QObject() {
 			Global::get().s.qmLCDDevices.contains(d->name()) ? Global::get().s.qmLCDDevices.value(d->name()) : true;
 		d->setEnabled(enabled);
 	}
-	qiLogo = QIcon(QLatin1String("skin:mumble.svg")).pixmap(48, 48).toImage().convertToFormat(QImage::Format_MonoLSB);
+	// The logo is only ever drawn onto a device's display, and rendering it is a noticeable part of the startup time
+	if (hasDevices()) {
+		qiLogo =
+			QIcon(QLatin1String("skin:mumble.svg")).pixmap(48, 48).toImage().convertToFormat(QImage::Format_MonoLSB);
 
-	qiLogo.invertPixels();
+		qiLogo.invertPixels();
+	}
 
 	updateUserView();
 }
