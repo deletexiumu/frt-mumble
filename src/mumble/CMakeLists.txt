@@ -126,6 +126,8 @@ set(MUMBLE_SOURCES
 	"Cert.cpp"
 	"Cert.h"
 	"Cert.ui"
+	"ChannelBadge.cpp"
+	"ChannelBadge.h"
 	"ChannelFilterMode.h"
 	"ClientUser.cpp"
 	"ClientUser.h"

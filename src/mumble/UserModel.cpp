@@ -597,6 +597,8 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 					return qc;
 				}
 				break;
+			case ChannelBadgesRole:
+				return static_cast< int >(getBadges(c));
 			case Qt::AccessibleTextRole:
 				return Accessibility::channelToText(c);
 			case Qt::AccessibleDescriptionRole:
@@ -606,6 +608,44 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 		}
 	}
 	return QVariant();
+}
+
+ChannelBadge::Types UserModel::getBadges(const Channel *c) const {
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (!self) {
+		return ChannelBadge::None;
+	}
+
+	const auto isInside = [c](const Channel *descendant) {
+		while (descendant && descendant != c) {
+			descendant = descendant->cParent;
+		}
+		return descendant != nullptr;
+	};
+
+	ChannelBadge::Types badges = ChannelBadge::None;
+
+	if (self->cChannel == c) {
+		badges |= ChannelBadge::Current;
+	} else if (isInside(self->cChannel)) {
+		badges |= ChannelBadge::ContainsCurrent;
+	}
+
+	for (unsigned int channelID : Global::get().channelListenerManager->getListenedChannelsForUser(self->uiSession)) {
+		const Channel *listened = Channel::get(channelID);
+		if (listened == c) {
+			badges |= ChannelBadge::Listening;
+		} else if (isInside(listened)) {
+			badges |= ChannelBadge::ContainsListening;
+		}
+	}
+
+	return badges;
+}
+
+void UserModel::updateBadges() const {
+	// Badges also depend on channels other than the one they are displayed for
+	Global::get().mw->qtvUsers->viewport()->update();
 }
 
 Qt::ItemFlags UserModel::flags(const QModelIndex &idx) const {
@@ -1162,6 +1202,7 @@ void UserModel::moveUser(ClientUser *p, Channel *np) {
 	if (p->uiSession == Global::get().uiSession) {
 		ensureSelfVisible();
 		recheckLinks();
+		updateBadges();
 	}
 
 	while (opi) {
@@ -1429,6 +1470,7 @@ void UserModel::addChannelListener(ClientUser *p, Channel *c) {
 	}
 
 	updateOverlay();
+	updateBadges();
 }
 
 void UserModel::removeChannelListener(const ClientUser *p, const Channel *c) {
@@ -1532,6 +1574,7 @@ void UserModel::removeChannelListener(ModelItem *item, ModelItem *citem) {
 		collapseEmpty(c);
 
 	updateOverlay();
+	updateBadges();
 
 	delete item;
 }

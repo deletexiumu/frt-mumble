@@ -6,6 +6,7 @@
 #include "UserView.h"
 
 #include "Channel.h"
+#include "ChannelBadge.h"
 #include "ClientUser.h"
 #include "Log.h"
 #include "MainWindow.h"
@@ -18,6 +19,36 @@
 #include <QtGui/QHelpEvent>
 #include <QtGui/QPainter>
 #include <QtWidgets/QWhatsThis>
+
+static constexpr int BADGE_SPACING    = 6;
+static constexpr int HIGHLIGHT_ALPHA  = 72;
+static constexpr int HIGHLIGHT_MARGIN = 3;
+
+/// @returns The type of badge whose color is to be used for highlighting the entire row of the given index
+static ChannelBadge::Type highlightedBadge(const QModelIndex &index) {
+	const ChannelBadge::Types badges(index.data(UserModel::ChannelBadgesRole).toInt());
+
+	for (ChannelBadge::Type type : { ChannelBadge::Current, ChannelBadge::Listening }) {
+		if (badges.testFlag(type)) {
+			return type;
+		}
+	}
+
+	return ChannelBadge::None;
+}
+
+/// @returns The badges to be displayed for the given index
+static ChannelBadge::Types visibleBadges(const QStyleOptionViewItem &option, const QModelIndex &index) {
+	ChannelBadge::Types badges(index.data(UserModel::ChannelBadgesRole).toInt());
+
+	// Referring to descendants is only useful as long as these aren't visible themselves
+	const QTreeView *view = qobject_cast< const QTreeView * >(option.widget);
+	if (view && view->isExpanded(index)) {
+		badges &= ChannelBadge::Current | ChannelBadge::Listening;
+	}
+
+	return badges;
+}
 
 UserDelegate::UserDelegate(QObject *p) : QStyledItemDelegate(p) {
 }
@@ -65,6 +96,13 @@ void UserDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
 	// draw background
 	style->drawPrimitive(QStyle::PE_PanelItemViewItem, &o, painter, o.widget);
 
+	const ChannelBadge::Type highlight = highlightedBadge(index);
+	if (highlight != ChannelBadge::None) {
+		QColor color = ChannelBadge::color(highlight);
+		color.setAlpha(HIGHLIGHT_ALPHA);
+		painter->fillRect(option.rect, color);
+	}
+
 	// resize rect to exclude the icons
 	o.rect = option.rect.adjusted(0, 0, static_cast< int >(-m_iconTotalDimension * ql.count()), 0);
 
@@ -72,12 +110,34 @@ void UserDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
 	QRect decorationRect = style->subElementRect(QStyle::SE_ItemViewItemDecoration, &o, o.widget);
 	o.icon.paint(painter, decorationRect, o.decorationAlignment, iconMode, QIcon::On);
 
+	QRect textRect = style->subElementRect(QStyle::SE_ItemViewItemText, &o, o.widget);
+
+	// reserve space for the badges
+	const ChannelBadge::Types badges = visibleBadges(o, index);
+	int badgesWidth                  = 0;
+	for (ChannelBadge::Type type : ChannelBadge::displayOrder) {
+		if (badges.testFlag(type)) {
+			badgesWidth += BADGE_SPACING + ChannelBadge::width(type, o.font);
+		}
+	}
+
 	// draw text
-	QRect textRect   = style->subElementRect(QStyle::SE_ItemViewItemText, &o, o.widget);
-	QString itemText = o.fontMetrics.elidedText(o.text, o.textElideMode, textRect.width());
+	const QString itemText = o.fontMetrics.elidedText(o.text, o.textElideMode, textRect.width() - badgesWidth);
 	painter->setFont(o.font);
 	style->drawItemText(painter, textRect, static_cast< int >(o.displayAlignment), o.palette, true, itemText,
 						colorRole);
+
+	// draw badges
+	int badgeOffset = QFontMetrics(o.font).horizontalAdvance(itemText);
+	for (ChannelBadge::Type type : ChannelBadge::displayOrder) {
+		if (badges.testFlag(type)) {
+			badgeOffset += BADGE_SPACING;
+			ChannelBadge::paint(*painter,
+								QStyle::visualRect(o.direction, textRect, textRect.adjusted(badgeOffset, 0, 0, 0)),
+								type, o.font, o.palette.color(colorRole), o.direction);
+			badgeOffset += ChannelBadge::width(type, o.font);
+		}
+	}
 
 	// draw icons to original rect
 	const QRect ps     = QRect(option.rect.right() - (static_cast< int >(ql.size() * m_iconTotalDimension)),
@@ -263,6 +323,17 @@ void UserView::nodeActivated(const QModelIndex &idx) {
 	if (c) {
 		// if a channel is activated join it
 		Global::get().sh->joinChannel(Global::get().uiSession, c->iId);
+	}
+}
+
+void UserView::drawRow(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const {
+	QTreeView::drawRow(painter, option, index);
+
+	const ChannelBadge::Type highlight = highlightedBadge(index);
+	if (highlight != ChannelBadge::None) {
+		const QRect edge(0, option.rect.y(), HIGHLIGHT_MARGIN, option.rect.height());
+		painter->fillRect(QStyle::visualRect(option.direction, viewport()->rect(), edge),
+						  ChannelBadge::color(highlight));
 	}
 }
 

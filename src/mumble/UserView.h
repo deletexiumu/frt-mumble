@@ -48,6 +48,7 @@ protected:
 	void keyPressEvent(QKeyEvent *) Q_DECL_OVERRIDE;
 	void wheelEvent(QWheelEvent *) Q_DECL_OVERRIDE;
 	bool event(QEvent *) Q_DECL_OVERRIDE;
+	void drawRow(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const Q_DECL_OVERRIDE;
 
 public:
 	UserView(QWidget *);
