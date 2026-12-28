@@ -23,6 +23,21 @@ verify_required_env_variables_set() {
 	fi
 }
 
+# Moves each given item into the directory named last. On Windows, a virus scanner can briefly
+# keep freshly extracted files open, and moving their directory then fails with "Permission
+# denied". Retry each item a few times before giving up.
+move_items() {
+	local target="${@: -1}"
+	local item
+	for item in "${@:1:$#-1}"; do
+		for attempt in 1 2 3 4 5; do
+			mv "$item" "$target" && continue 2
+			sleep 3
+		done
+		mv "$item" "$target"
+	done
+}
+
 extract_with_progress() {
 	local fromFile="$1"
 	local targetDir="$2"
@@ -94,12 +109,12 @@ extract_with_progress() {
 		# Skip top-level directory
 		pushd "$(pwd)"
 		cd "$tmp_dir"/*
-		mv * "$targetDir"
+		move_items * "$targetDir"
 		mv .* "$targetDir" 2> /dev/null || true
 		popd
 	else
 		# Move all files
-		mv "$tmp_dir"/* "$targetDir"
+		move_items "$tmp_dir"/* "$targetDir"
 		mv "$tmp_dir"/.* "$targetDir" 2> /dev/null || true
 	fi
 
