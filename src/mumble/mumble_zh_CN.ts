@@ -4235,6 +4235,43 @@ This field describes the size of an LCD device. The size is given either in pixe
     </message>
 </context>
 <context>
+    <name>LiveTranslate::Lane</name>
+    <message>
+        <source>The connection was closed (code %1)</source>
+        <translation>连接被关闭（代码 %1）</translation>
+    </message>
+    <message>
+        <source>The service doesn&apos;t answer</source>
+        <translation>翻译服务没有响应</translation>
+    </message>
+</context>
+<context>
+    <name>LiveTranslate::Service</name>
+    <message>
+        <source>Enter the API key for %1 first</source>
+        <translation>请先填写 %1 的 API Key</translation>
+    </message>
+    <message>
+        <source>The address has to start with ws:// or wss://</source>
+        <translation>接口地址要以 ws:// 或 wss:// 开头</translation>
+    </message>
+    <message>
+        <source>Stopped because no page was open</source>
+        <translation>没有打开的翻译页面，已自动停止</translation>
+    </message>
+</context>
+<context>
+    <name>LiveTranslate::WebSocketClient</name>
+    <message>
+        <source>Connection timed out</source>
+        <translation>连接超时</translation>
+    </message>
+    <message>
+        <source>Invalid response from the server</source>
+        <translation>服务器的响应无效</translation>
+    </message>
+</context>
+<context>
     <name>Log</name>
     <message>
         <source>Debug</source>
@@ -5363,6 +5400,18 @@ The setting only applies for new messages, the already shown ones will retain th
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>Live &amp;Translation...</source>
+        <translation>实时翻译(&amp;T)...</translation>
+    </message>
+    <message>
+        <source>This opens a web page which shows a live translation of what the others are saying.</source>
+        <translation>打开一个网页，实时显示其他人发言的译文。</translation>
+    </message>
+    <message>
+        <source>Unable to start the web server for the live translation.</source>
+        <translation>无法启动实时翻译的网页服务。</translation>
+    </message>
     <message>
         <source>Root</source>
         <translation>Root</translation>

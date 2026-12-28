@@ -4176,6 +4176,43 @@ This field describes the size of an LCD device. The size is given either in pixe
     </message>
 </context>
 <context>
+    <name>LiveTranslate::Lane</name>
+    <message>
+        <source>The connection was closed (code %1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The service doesn&apos;t answer</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LiveTranslate::Service</name>
+    <message>
+        <source>Enter the API key for %1 first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The address has to start with ws:// or wss://</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped because no page was open</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LiveTranslate::WebSocketClient</name>
+    <message>
+        <source>Connection timed out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Invalid response from the server</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Log</name>
     <message>
         <source>Debug</source>
@@ -5301,6 +5338,18 @@ The setting only applies for new messages, the already shown ones will retain th
 </context>
 <context>
     <name>MainWindow</name>
+    <message>
+        <source>Live &amp;Translation...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This opens a web page which shows a live translation of what the others are saying.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unable to start the web server for the live translation.</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Root</source>
         <translation type="unfinished"></translation>
