@@ -16,6 +16,7 @@
 #include "OverlayText.h"
 
 #include <atomic>
+#include <memory>
 
 #include "ui_OverlayEditor.h"
 
@@ -24,6 +25,7 @@ class Overlay;
 class QLocalServer;
 class OverlayClient;
 class OverlayConfig;
+class OverlayWindow;
 
 struct OverlayAppInfo {
 	static QString applicationIdentifierForPath(const QString &path);
@@ -98,6 +100,10 @@ protected:
 	QMap< QString, QString > qmOverlayHash;
 	QLocalServer *qlsServer;
 	QList< OverlayClient * > qlClients;
+#ifdef Q_OS_MACOS
+	/// The window displaying the overlay. Only exists while the overlay is active.
+	std::unique_ptr< OverlayWindow > m_window;
+#endif
 protected slots:
 	void disconnected();
 	void error(QLocalSocket::LocalSocketError);

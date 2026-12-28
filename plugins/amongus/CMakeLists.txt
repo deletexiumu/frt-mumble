@@ -12,11 +12,7 @@ add_library(amongus SHARED
 	"../ProcessWindows.cpp"
 )
 
-if(WIN32)
-	target_sources(amongus PRIVATE "../HostWindows.cpp")
-else()
-	target_sources(amongus PRIVATE "../HostLinux.cpp")
-endif()
+target_sources(amongus PRIVATE "../HostWindows.cpp")
 
 find_package("utf8cpp" REQUIRED)
 

@@ -10,8 +10,4 @@ add_library(remnant2 SHARED
 	"../ProcessBase.cpp"
 	"../ProcessWindows.cpp")
 
-if(WIN32)
-	target_sources(remnant2 PRIVATE "../HostWindows.cpp")
-else()
-	target_sources(remnant2 PRIVATE "../HostLinux.cpp")
-endif()
+target_sources(remnant2 PRIVATE "../HostWindows.cpp")

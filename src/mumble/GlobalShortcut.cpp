@@ -23,7 +23,7 @@
 #include <QtWidgets/QToolTip>
 
 #ifdef Q_OS_MACOS
-#	include <ApplicationServices/ApplicationServices.h>
+#	include "widgets/AccessibilityAccessDialog.h"
 #endif
 
 #include <cassert>
@@ -570,7 +570,7 @@ QString ShortcutDelegate::displayText(const QVariant &item, const QLocale &loc) 
 				QString text;
 				for (const auto &button : buttons) {
 					if (!text.isEmpty()) {
-						text += ' ';
+						text += QLatin1String(" + ");
 					}
 
 					const auto info = GlobalShortcutEngine::engine->buttonInfo(button);
@@ -633,29 +633,11 @@ GlobalShortcutConfig::GlobalShortcutConfig(Settings &st) : ConfigWidget(st) {
 	qcbEnableGlobalShortcuts->setVisible(canDisable);
 
 	qlWaylandNote->setVisible(false);
-#ifdef Q_OS_LINUX
-	if (EnvUtils::waylandIsUsed()) {
-		// Our global shortcut system doesn't work properly with Wayland
-		qlWaylandNote->setVisible(true);
-	}
-#endif
 
 #ifdef Q_OS_MACOS
 	// Help Mac users enable accessibility access for Mumble...
-	label->setText(tr("<html><head/><body>"
-					  "<p>"
-					  "Mumble can currently only use mouse buttons and keyboard modifier keys (Alt, Ctrl, Cmd, "
-					  "etc.) for global shortcuts."
-					  "</p>"
-					  "<p>"
-					  "If you want more flexibility, you can add Mumble as a trusted accessibility program in the "
-					  "Privacy & Security section "
-					  "of your Mac's System Settings."
-					  "</p>"
-					  "<p>"
-					  "In System Settings, open Privacy & Security, then scroll to find Accessibility in the list. "
-					  "Finally, add Mumble to the list of trusted accessibility programs."
-					  "</body></html>"));
+	label->setText(tr("<b>Shortcuts don't work at the moment, including push-to-talk.</b> macOS has to allow Mumble to "
+					  "receive them first."));
 #endif
 }
 
@@ -674,7 +656,7 @@ bool GlobalShortcutConfig::eventFilter(QObject * /*object*/, QEvent *e) {
 
 bool GlobalShortcutConfig::showWarning() const {
 #ifdef Q_OS_MACOS
-	return !AXIsProcessTrustedWithOptions(nullptr);
+	return !AccessibilityAccessDialog::hasAccess();
 #endif
 	return false;
 }
@@ -684,6 +666,13 @@ void GlobalShortcutConfig::on_qpbSkipWarning_clicked() {
 	// we don't expect the user to click Apply for their choice to work.
 	Global::get().s.bSuppressMacEventTapWarning = s.bSuppressMacEventTapWarning = true;
 	qwWarningContainer->setVisible(false);
+}
+
+void GlobalShortcutConfig::on_qpbGrantAccess_clicked() {
+#ifdef Q_OS_MACOS
+	AccessibilityAccessDialog(this).exec();
+	qwWarningContainer->setVisible(showWarning());
+#endif
 }
 
 void GlobalShortcutConfig::commit() {

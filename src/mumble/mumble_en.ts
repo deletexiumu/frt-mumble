@@ -2,6 +2,37 @@
 <!DOCTYPE TS>
 <TS version="2.1">
 <context>
+    <name>AccessibilityAccessDialog</name>
+    <message>
+        <source>Allow Mumble to receive shortcuts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Push-to-talk and other shortcuts don&apos;t work yet, because macOS has to allow Mumble to receive them.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Open the System Settings, drag the icon below into the list and make sure that Mumble is switched on. This window closes as soon as it worked.&lt;/p&gt;&lt;p&gt;If there already is a Mumble on the list, remove it first.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble application, drag into the list in the System Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drag me into the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don&apos;t ask again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not Now</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ACLEditor</name>
     <message>
         <source>Deny</source>
@@ -501,6 +532,13 @@ This value allows you to set the maximum number of users allowed in the channel.
     </message>
     <message>
         <source>Getting name of the sound card failed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>AnnouncementPane</name>
+    <message>
+        <source>Server announcement</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2989,6 +3027,59 @@ Are you sure you wish to replace your certificate?
     </message>
 </context>
 <context>
+    <name>ChannelBadge</name>
+    <message>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listening</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current inside</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Listening inside</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ChannelStatusBar</name>
+    <message>
+        <source>Your channels</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ChannelStatusRow</name>
+    <message>
+        <source>Shows the channel in the channel tree</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop listening to this channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop listening to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frequent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter or listen to a channel you frequently use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Frequently used channels</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ChatbarTextEdit</name>
     <message>
         <source>Paste and &amp;Send</source>
@@ -3716,6 +3807,10 @@ Label of the server. This is what the server will be named like in your server l
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Grant Access...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Skip</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3785,6 +3880,10 @@ Without this option enabled, using Mumble&apos;s global shortcuts in privileged 
 <context>
     <name>GlobalShortcutButtons</name>
     <message>
+        <source>If several buttons are listed, all of them have to be held at the same time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Edit shortcut</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3853,7 +3952,7 @@ Without this option enabled, using Mumble&apos;s global shortcuts in privileged 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mumble can currently only use mouse buttons and keyboard modifier keys (Alt, Ctrl, Cmd, etc.) for global shortcuts.&lt;/p&gt;&lt;p&gt;If you want more flexibility, you can add Mumble as a trusted accessibility program in the Privacy &amp; Security section of your Mac&apos;s System Settings.&lt;/p&gt;&lt;p&gt;In System Settings, open Privacy &amp; Security, then scroll to find Accessibility in the list. Finally, add Mumble to the list of trusted accessibility programs.&lt;/body&gt;&lt;/html&gt;</source>
+        <source>&lt;b&gt;Shortcuts don&apos;t work at the moment, including push-to-talk.&lt;/b&gt; macOS has to allow Mumble to receive them first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4245,6 +4344,18 @@ This field describes the size of an LCD device. The size is given either in pixe
     </message>
     <message>
         <source>[embedded content]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>User joined channel you are listening to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>User left channel you are listening to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Server announcement</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5169,6 +5280,22 @@ The setting only applies for new messages, the already shown ones will retain th
     </message>
     <message>
         <source>CTRL + Scroll to change selected user&apos;s volume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only yours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expand channels while you are listening to them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expand channels you are listening to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This sets which channels to automatically expand. &lt;i&gt;Only yours&lt;/i&gt; will expand the channel you are in and, if enabled, the ones you are listening to. &lt;i&gt;Only with users&lt;/i&gt; will additionally expand and collapse channels as users join and leave them, while &lt;i&gt;All&lt;/i&gt; will expand all channels.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7183,6 +7310,86 @@ the channel&apos;s context menu.</source>
     </message>
     <message>
         <source>Added %1 to favorites.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Activity log filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Relevant to you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All activity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hides users connecting to or disconnecting from channels you are neither in nor listening to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 connected and entered %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 entered %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 left %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 left %2 and disconnected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Channels &amp;Expanded by Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only &amp;Yours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;With Users</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Expand Channels You Are &amp;Listening To</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Often entered</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Often listened to</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Forget Frequent Channels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your favorite channels and the ones you use often are going to show up here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Favorite Channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Offer this channel at the top of the menu with the frequently used channels</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

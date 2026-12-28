@@ -39,6 +39,16 @@
        </widget>
       </item>
       <item>
+       <widget class="QLabel" name="combinationHint">
+        <property name="text">
+         <string>If several buttons are listed, all of them have to be held at the same time.</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
        <layout class="QHBoxLayout" name="buttonLayout">
         <item>
          <widget class="QPushButton" name="addButton">

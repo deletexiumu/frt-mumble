@@ -23,9 +23,6 @@
 #ifdef USE_ZEROCONF
 #	include "Zeroconf.h"
 #endif
-#ifdef USE_DBUS
-#	include "DBus.h"
-#endif
 #ifdef USE_VLD
 #	include "vld.h"
 #endif
@@ -34,7 +31,6 @@
 #include "ChannelListenerManager.h"
 #include "ClientUser.h"
 #include "CrashReporter.h"
-#include "EnvUtils.h"
 #include "License.h"
 #include "MumbleApplication.h"
 #include "NetworkConfig.h"
@@ -54,10 +50,15 @@
 
 #include "widgets/TrayIcon.h"
 
+#ifdef Q_OS_MACOS
+#	include "widgets/AccessibilityAccessDialog.h"
+#endif
+
 #include <CLI/CLI.hpp>
 
 #include <QLocale>
 #include <QScreen>
+#include <QSslCertificate>
 #include <QtCore/QProcess>
 #include <QtGui/QDesktopServices>
 #include <QtWidgets/QMessageBox>
@@ -65,6 +66,7 @@
 
 #include <algorithm>
 #include <exception>
+#include <future>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -74,9 +76,6 @@
 #include <spdlog/sinks/qt_sinks.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 
-#ifdef USE_DBUS
-#	include <QtDBus/QDBusInterface>
-#endif
 
 #ifdef Q_OS_WIN
 #	include <shellapi.h>
@@ -309,7 +308,6 @@ CLIOptions parseCLI(int argc, char **argv) {
 		->group(CLIOptions::CLI_GENERAL_SECTION);
 
 
-
 	app.add_flag("--hidden", options.startHiddenInTray, "Start Mumble hidden in the system tray.")
 		->group(CLIOptions::CLI_GENERAL_SECTION);
 
@@ -397,10 +395,6 @@ int main(int argc, char **argv) {
 
 #if defined(Q_OS_WIN)
 	SetDllDirectory(L"");
-#else
-#	ifndef Q_OS_MACOS
-	EnvUtils::setenv(QLatin1String("AVAHI_COMPAT_NOWARN"), QLatin1String("1"));
-#	endif
 #endif
 
 	// Initialize application object.
@@ -417,6 +411,11 @@ int main(int argc, char **argv) {
 #endif
 
 	MumbleSSL::initialize();
+
+	// Qt loads the system's CA certificates the first time that a certificate is used, which takes about 100 ms on
+	// macOS. Get that done in the background while the rest of the client starts up.
+	std::future< void > sslWarmUp = std::async(std::launch::async, []() { QSslCertificate(); });
+
 	CLIOptions options = parseCLI(argc, argv);
 
 	if (options.quit) {
@@ -551,38 +550,6 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 
-#ifdef USE_DBUS
-#	ifdef Q_OS_WIN
-	// By default, windbus expects the path to dbus-daemon to be in PATH, and the path
-	// should contain bin\\, and the path to the config is hardcoded as ..\etc
-
-	{
-		size_t reqSize;
-		if (_wgetenv_s(&reqSize, nullptr, 0, L"PATH") != 0) {
-			qWarning() << "Failed to get PATH. Not adding application directory to PATH. DBus bindings may not work.";
-		} else if (reqSize > 0) {
-			std::vector< wchar_t > buff;
-			buff.resize(reqSize + 1);
-			if (_wgetenv_s(&reqSize, buff, reqSize, L"PATH") != 0) {
-				qWarning()
-					<< "Failed to get PATH. Not adding application directory to PATH. DBus bindings may not work.";
-			} else {
-				QString path =
-					QString::fromLatin1("%1;%2")
-						.arg(QDir::toNativeSeparators(MumbleApplication::instance()->applicationVersionRootPath()))
-						.arg(QString::fromWCharArray(buff));
-				static std::vector< wchar_t > outBuffer;
-				outBuffer.resize(path.length() + 1);
-				wchar_t *buffout = outBuffer.data();
-				path.toWCharArray(buffout);
-				if (_wputenv_s(L"PATH", buffout) != 0) {
-					qWarning() << "Failed to set PATH. DBus bindings may not work.";
-				}
-			}
-		}
-	}
-#	endif
-#endif
 
 	if (options.rpcMode) {
 		bool sent = false;
@@ -599,49 +566,15 @@ int main(int argc, char **argv) {
 
 	if (!options.allowMultiple) {
 		if (url.isValid()) {
-#ifndef USE_DBUS
 			QMap< QString, QVariant > param;
 			param.insert(QLatin1String("href"), url);
-#endif
 			bool sent = false;
-#ifdef USE_DBUS
-			QDBusInterface qdbi(QLatin1String("info.mumble.mumble"), QLatin1String("/"),
-								QLatin1String("info.mumble.Mumble"));
-
-			QDBusMessage reply = qdbi.call(QLatin1String("openUrl"), QLatin1String(url.toEncoded()));
-			sent               = (reply.type() == QDBusMessage::ReplyMessage);
-
-			if (!sent) {
-				QDBusInterface qdbiLegacy(QLatin1String("net.sourceforge.mumble.mumble"), QLatin1String("/"),
-										  QLatin1String("net.sourceforge.mumble.Mumble"));
-
-				reply = qdbiLegacy.call(QLatin1String("openUrl"), QLatin1String(url.toEncoded()));
-				sent  = (reply.type() == QDBusMessage::ReplyMessage);
-			}
-#else
-			sent = SocketRPC::send(QLatin1String("Mumble"), QLatin1String("url"), param);
-#endif
+			sent      = SocketRPC::send(QLatin1String("Mumble"), QLatin1String("url"), param);
 			if (sent)
 				return 0;
 		} else {
 			bool sent = false;
-#ifdef USE_DBUS
-			QDBusInterface qdbi(QLatin1String("info.mumble.mumble"), QLatin1String("/"),
-								QLatin1String("info.mumble.Mumble"));
-
-			QDBusMessage reply = qdbi.call(QLatin1String("focus"));
-			sent               = (reply.type() == QDBusMessage::ReplyMessage);
-
-			if (!sent) {
-				QDBusInterface qdbiLegacy(QLatin1String("net.sourceforge.mumble.mumble"), QLatin1String("/"),
-										  QLatin1String("net.sourceforge.mumble.Mumble"));
-
-				reply = qdbiLegacy.call(QLatin1String("focus"));
-				sent  = (reply.type() == QDBusMessage::ReplyMessage);
-			}
-#else
-			sent = SocketRPC::send(QLatin1String("Mumble"), QLatin1String("focus"));
-#endif
+			sent      = SocketRPC::send(QLatin1String("Mumble"), QLatin1String("focus"));
 			if (sent)
 				return 0;
 		}
@@ -832,13 +765,6 @@ int main(int argc, char **argv) {
 	mumble_mw_hwnd = reinterpret_cast< HWND >(Global::get().mw->winId());
 #endif
 
-#ifdef USE_DBUS
-	new MumbleDBus(Global::get().mw);
-	new MumbleDBusLegacy(Global::get().mw);
-	QDBusConnection::sessionBus().registerObject(QLatin1String("/"), Global::get().mw);
-	QDBusConnection::sessionBus().registerService(QLatin1String("info.mumble.mumble"));
-	QDBusConnection::sessionBus().registerService(QLatin1String("net.sourceforge.mumble.mumble"));
-#endif
 
 	SocketRPC *srpc = new SocketRPC(QLatin1String("Mumble"));
 
@@ -904,6 +830,12 @@ int main(int argc, char **argv) {
 #else  // QT_NO_DEBUG
 	Global::get().mw->msgBox(MainWindow::tr("Skipping version check in debug mode."));
 #endif // QT_NO_DEBUG
+
+#ifdef Q_OS_MACOS
+	if (!options.startHiddenInTray && AccessibilityAccessDialog::shouldAsk()) {
+		AccessibilityAccessDialog(Global::get().mw).exec();
+	}
+#endif
 
 	if (url.isValid()) {
 		OpenURLEvent *oue = new OpenURLEvent(url);

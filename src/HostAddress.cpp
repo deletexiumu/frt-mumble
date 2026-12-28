@@ -13,11 +13,6 @@
 #	include <ws2tcpip.h>
 #else
 #	include <arpa/inet.h>
-#	if defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
-#		include <netinet/in.h>
-#		include <sys/socket.h>
-#		include <sys/types.h>
-#	endif
 #endif
 
 #include <cassert>

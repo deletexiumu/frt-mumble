@@ -7,6 +7,7 @@
 #define MUMBLE_MUMBLE_GLOBALSHORTCUT_MACX_H_
 
 #include <QtCore/QObject>
+#include <QtCore/QTimer>
 #include <stdlib.h>
 
 #include <ApplicationServices/ApplicationServices.h>
@@ -36,6 +37,14 @@ protected:
 	CFMachPortRef port;
 	CGEventFlags modmask;
 	UCKeyboardLayout *kbdLayout;
+	bool m_enabled = true;
+	/// Runs for as long as macOS doesn't permit us to create an event tap
+	QTimer m_permissionTimer;
+
+	/// Creates the event tap and starts processing its events
+	///
+	/// @returns Whether the event tap could be created
+	bool createEventTap();
 
 	void run() Q_DECL_OVERRIDE;
 

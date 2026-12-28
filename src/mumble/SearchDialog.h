@@ -41,7 +41,12 @@ struct SearchResult {
 	int64_t length = -1;
 	SearchType type;
 	QString fullText;
+	/// The names of the channels leading to the result (without the root channel) as rich text
 	QString channelHierarchy;
+	/// The lower this value, the more likely the result is what the user is looking for
+	int rank = 0;
+	/// The amount of users in the channel, if this is a channel
+	int userCount = 0;
 
 	operator bool() {
 		// A search result is only valid if it has start and end
@@ -69,6 +74,15 @@ struct SearchResultSortComparator {
 
 		if (lhs.fullText != rhs.fullText) {
 			return lhs.fullText.compare(rhs.fullText) < 0;
+		}
+
+		// There may be many channels with the same name, so start with the ones that are the most relevant
+		if (lhs.rank != rhs.rank) {
+			return lhs.rank < rhs.rank;
+		}
+
+		if (lhs.userCount != rhs.userCount) {
+			return lhs.userCount > rhs.userCount;
 		}
 
 		if (lhs.channelHierarchy != rhs.channelHierarchy) {

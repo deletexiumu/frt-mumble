@@ -20,7 +20,9 @@ class SearchDialogItemDelegate : public QStyledItemDelegate {
 
 public:
 	constexpr static int CHANNEL_TREE_ROLE            = Qt::UserRole + 1;
-	constexpr static uint8_t BOTTOM_MARGIN            = 0;
+	constexpr static int CHANNEL_BADGES_ROLE          = Qt::UserRole + 2;
+	constexpr static uint8_t BOTTOM_MARGIN            = 6;
+	constexpr static uint8_t BADGE_SPACING            = 5;
 	constexpr static uint8_t CHANNEL_TREE_LEFT_INDENT = 5;
 
 	SearchDialogItemDelegate(QObject *parent = nullptr);

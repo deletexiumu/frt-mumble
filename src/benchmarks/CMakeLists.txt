@@ -16,4 +16,3 @@ set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "")
 FetchContent_MakeAvailable(googlebenchmark)
 
 add_subdirectory(protocol)
-add_subdirectory(AudioReceiverBuffer)

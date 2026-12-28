@@ -11,6 +11,9 @@
 #include "MainWindow.h"
 #include "OverlayClient.h"
 #include "OverlayText.h"
+#ifdef Q_OS_MACOS
+#	include "OverlayWindow.h"
+#endif
 #include "RichTextEditor.h"
 #include "ServerHandler.h"
 #include "User.h"
@@ -30,6 +33,10 @@
 
 #ifdef Q_OS_WIN
 #	include <shellapi.h>
+#endif
+
+#ifdef Q_OS_MACOS
+#	include <CoreServices/CoreServices.h>
 #endif
 
 using namespace mumble;
@@ -225,6 +232,16 @@ void Overlay::initialize() {
 }
 
 void Overlay::setActive(bool act) {
+#ifdef Q_OS_MACOS
+	// Instead of being drawn by the game itself, the overlay is displayed in a separate window
+	if (!act) {
+		m_window.reset();
+	} else if (!m_window) {
+		m_window = std::make_unique< OverlayWindow >();
+	}
+	return;
+#endif
+
 	if (!act && !m_initialized.load()) {
 		// Disabling when the Overlay hasn't been initialized yet, doesn't make much sense
 		return;
@@ -292,10 +309,23 @@ void Overlay::error(QLocalSocket::LocalSocketError) {
 }
 
 bool Overlay::isActive() const {
+#ifdef Q_OS_MACOS
+	if (m_window) {
+		return true;
+	}
+#endif
+
 	return !qlClients.isEmpty();
 }
 
 void Overlay::toggleShow() {
+#ifdef Q_OS_MACOS
+	if (m_window) {
+		m_window->toggleVisibility();
+	}
+	return;
+#endif
+
 	if (Global::get().ocIntercept) {
 		Global::get().ocIntercept->hideGui();
 	} else {
@@ -319,6 +349,12 @@ void Overlay::forceSettings() {
 	for (OverlayClient *oc : qlClients) {
 		oc->reset();
 	}
+
+#ifdef Q_OS_MACOS
+	if (m_window) {
+		m_window->reset();
+	}
+#endif
 
 	updateOverlay();
 }
@@ -439,10 +475,22 @@ void Overlay::updateOverlay() {
 	if (!Global::get().uiSession)
 		qsQueried.clear();
 
-	if (qlClients.isEmpty())
+#ifdef Q_OS_MACOS
+	const bool hasWindow = m_window != nullptr;
+#else
+	const bool hasWindow = false;
+#endif
+
+	if (qlClients.isEmpty() && !hasWindow)
 		return;
 
 	qsQuery.clear();
+
+#ifdef Q_OS_MACOS
+	if (m_window) {
+		m_window->refresh();
+	}
+#endif
 
 	for (OverlayClient *oc : qlClients) {
 		if (!oc->update()) {

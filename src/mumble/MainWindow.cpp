@@ -27,7 +27,9 @@
 #	include "OverlayClient.h"
 #endif
 #include "../SignalCurry.h"
+#include "AnnouncementPane.h"
 #include "ChannelListenerManager.h"
+#include "ChannelStatusBar.h"
 #include "FailedConnectionDialog.h"
 #include "ListenerVolumeSlider.h"
 #include "Markdown.h"
@@ -77,10 +79,14 @@
 #include <QtGui/QWindow>
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QInputDialog>
+#include <QtWidgets/QLabel>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QScrollBar>
+#include <QtWidgets/QTabBar>
 #include <QtWidgets/QToolTip>
+#include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWhatsThis>
+#include <QtWidgets/QWidgetAction>
 
 #include "widgets/BanDialog.h"
 #include "widgets/ResponsiveImageDialog.h"
@@ -167,6 +173,11 @@ MainWindow::MainWindow(QWidget *p)
 	qmListener = new QMenu(tr("&Listener"), this);
 
 	qmDeveloper = new QMenu(tr("&Developer"), this);
+
+	m_expansionMenu = new QMenu(tr("Channels &Expanded by Default"), this);
+
+	m_frequentChannelsMenu = new QMenu(this);
+	QObject::connect(m_frequentChannelsMenu, &QMenu::aboutToShow, this, &MainWindow::updateFrequentChannelsMenu);
 
 	qaEmpty = new QAction(tr("No action available..."), this);
 	qaEmpty->setEnabled(false);
@@ -469,7 +480,14 @@ void MainWindow::createActions() {
 
 void MainWindow::setupGui() {
 	updateWindowTitle();
-	setCentralWidget(qtvUsers);
+	QWidget *channelArea           = new QWidget(this);
+	QVBoxLayout *channelAreaLayout = new QVBoxLayout(channelArea);
+	channelAreaLayout->setContentsMargins(0, 0, 0, 0);
+	channelAreaLayout->setSpacing(0);
+	m_channelStatusBar = new ChannelStatusBar(channelArea);
+	channelAreaLayout->addWidget(m_channelStatusBar);
+	channelAreaLayout->addWidget(qtvUsers);
+	setCentralWidget(channelArea);
 	setAcceptDrops(true);
 
 #ifdef Q_OS_MACOS
@@ -485,13 +503,47 @@ void MainWindow::setupGui() {
 	qteChat->setAttribute(Qt::WA_MacShowFocusRect, false);
 	qteChat->setFrameShape(QFrame::NoFrame);
 	qteLog->setFrameStyle(QFrame::NoFrame);
+	qteLog->setKeepScrolledToBottom(true);
 #endif
 
-	LogDocument *ld = new LogDocument(qteLog);
-	qteLog->setDocument(ld);
+	m_fullLog     = new LogDocument(this);
+	m_relevantLog = new LogDocument(this);
+	for (LogDocument *log : { m_fullLog, m_relevantLog }) {
+		log->setMaximumBlockCount(Global::get().s.iMaxLogBlocks);
+		log->setDefaultStyleSheet(qApp->styleSheet());
+	}
 
-	qteLog->document()->setMaximumBlockCount(Global::get().s.iMaxLogBlocks);
-	qteLog->document()->setDefaultStyleSheet(qApp->styleSheet());
+	QWidget *logArea           = new QWidget(qdwLog);
+	QVBoxLayout *logAreaLayout = new QVBoxLayout(logArea);
+	logAreaLayout->setContentsMargins(0, 0, 0, 0);
+	logAreaLayout->setSpacing(0);
+
+	m_announcementPane = new AnnouncementPane(logArea);
+	connect(m_announcementPane, &AnnouncementPane::collapsedByUser, this, [this]() {
+		if (Global::get().sh) {
+			Global::get().db->setSeenComment(announcementKey(), m_announcementHash);
+		}
+	});
+	connect(m_announcementPane->textBrowser(), &QTextBrowser::anchorClicked, this,
+			&MainWindow::on_qteLog_anchorClicked);
+	connect(m_announcementPane->textBrowser(), &QTextBrowser::highlighted, this, &MainWindow::on_qteLog_highlighted);
+
+	QTabBar *logTabs = new QTabBar(logArea);
+	logTabs->setAccessibleName(tr("Activity log filter"));
+	logTabs->setDrawBase(false);
+	logTabs->setExpanding(false);
+	logTabs->addTab(tr("Relevant to you"));
+	logTabs->setTabToolTip(0, tr("Hides users connecting to or disconnecting from channels you are neither in nor "
+								 "listening to"));
+	logTabs->addTab(tr("All activity"));
+	connect(logTabs, &QTabBar::currentChanged, this,
+			[this](int index) { showLog(index == 0 ? m_relevantLog : m_fullLog); });
+	showLog(m_relevantLog);
+
+	logAreaLayout->addWidget(m_announcementPane);
+	logAreaLayout->addWidget(logTabs);
+	logAreaLayout->addWidget(qteLog);
+	qdwLog->setWidget(logArea);
 
 	pmModel = new UserModel(qtvUsers);
 	qtvUsers->setModel(pmModel);
@@ -505,6 +557,27 @@ void MainWindow::setupGui() {
 	QObject::connect(Global::get().channelListenerManager.get(), &ChannelListenerManager::localVolumeAdjustmentsChanged,
 					 pmModel, &UserModel::on_channelListenerLocalVolumeAdjustmentChanged);
 	QObject::connect(pmModel, &UserModel::userMoved, this, &MainWindow::on_user_moved);
+
+	m_channelStatusTimer.setSingleShot(true);
+	m_channelStatusTimer.setInterval(0);
+	QObject::connect(&m_channelStatusTimer, &QTimer::timeout, this, &MainWindow::updateChannelStatusBar);
+	const auto scheduleChannelStatusUpdate = [this]() { m_channelStatusTimer.start(); };
+	QObject::connect(pmModel, &UserModel::userMoved, this, [this](unsigned int userSessionID) {
+		if (userSessionID == Global::get().uiSession) {
+			m_channelStatusTimer.start();
+		}
+	});
+	QObject::connect(this, &MainWindow::channelStateChanged, this, scheduleChannelStatusUpdate);
+	QObject::connect(pmModel, &UserModel::channelRemoved, this, scheduleChannelStatusUpdate);
+	QObject::connect(this, &MainWindow::userAddedChannelListener, this, scheduleChannelStatusUpdate);
+	QObject::connect(this, &MainWindow::userRemovedChannelListener, this, scheduleChannelStatusUpdate);
+	QObject::connect(this, &MainWindow::serverSynchronized, this, scheduleChannelStatusUpdate);
+	QObject::connect(this, &MainWindow::disconnectedFromServer, this, scheduleChannelStatusUpdate);
+
+	m_channelStatusBar->setFrequentChannelsMenu(m_frequentChannelsMenu);
+	QObject::connect(m_channelStatusBar, &ChannelStatusBar::channelClicked, pmModel, &UserModel::showChannel);
+	QObject::connect(m_channelStatusBar, &ChannelStatusBar::stopListeningRequested, this,
+					 [](unsigned int channelID) { Global::get().sh->stopListeningToChannel(channelID); });
 
 	// connect slots to PluginManager
 	QObject::connect(pmModel, &UserModel::userAdded, Global::get().pluginManager, &PluginManager::on_userAdded);
@@ -819,6 +892,7 @@ void MainWindow::focusNextMainWidget() {
 	};
 	const int numMainFocusWidgets = sizeof(mainFocusWidgets) / sizeof(mainFocusWidgets[0]);
 
+	// If none of the main widgets has the focus, start with the first one
 	int currentMainFocusWidgetIndex = -1;
 
 	QWidget *w = focusWidget();
@@ -829,8 +903,6 @@ void MainWindow::focusNextMainWidget() {
 			break;
 		}
 	}
-
-	Q_ASSERT(currentMainFocusWidgetIndex != -1);
 
 	int nextMainFocusWidgetIndex = (currentMainFocusWidgetIndex + 1) % numMainFocusWidgets;
 	QWidget *nextMainFocusWidget = mainFocusWidgets[nextMainFocusWidgetIndex];
@@ -852,6 +924,168 @@ void MainWindow::updateAudioToolTips() {
 void MainWindow::updateUserModel() {
 	UserModel *um = static_cast< UserModel * >(qtvUsers->model());
 	um->forceVisualUpdate();
+}
+
+void MainWindow::showLog(LogDocument *log) {
+	// Qt only applies the font of the log view to the document that is displayed at the time the font changes
+	log->setDefaultFont(qteLog->font());
+	qteLog->setDocument(log);
+	qteLog->moveCursor(QTextCursor::End);
+}
+
+/// @returns The names of the given channel's parents (except for the root channel), starting with the outermost one
+static QStringList getParentNames(const Channel *channel) {
+	QStringList names;
+	for (const Channel *parent = channel->cParent; parent && parent->cParent; parent = parent->cParent) {
+		names.prepend(parent->qsName);
+	}
+
+	return names;
+}
+
+void MainWindow::updateFrequentChannelsMenu() {
+	constexpr int MAX_CHANNELS   = 8;
+	constexpr int MAX_PATH_WIDTH = 40;
+
+	m_frequentChannelsMenu->clear();
+
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (!self) {
+		return;
+	}
+
+	const QByteArray digest = Global::get().sh->qbaDigest;
+
+	const auto addTitle = [this](const QString &text) {
+		// A disabled action would be hardly readable in some themes
+		QLabel *label = new QLabel(text, m_frequentChannelsMenu);
+		QFont font    = label->font();
+		font.setBold(true);
+		label->setFont(font);
+		label->setContentsMargins(8, 6, 8, 2);
+
+		QWidgetAction *title = new QWidgetAction(m_frequentChannelsMenu);
+		title->setDefaultWidget(label);
+
+		m_frequentChannelsMenu->addSeparator();
+		m_frequentChannelsMenu->addAction(title);
+	};
+	const auto addChannel = [this](const Channel *channel) {
+		const int maxPathWidth = fontMetrics().averageCharWidth() * MAX_PATH_WIDTH;
+		const QString path     = fontMetrics().elidedText(getParentNames(channel).join(QString::fromUtf8(" \u203a ")),
+                                                      Qt::ElideMiddle, maxPathWidth);
+
+		QString text = channel->qsName;
+		if (!path.isEmpty()) {
+			text += QString::fromUtf8("  \u2013  ") + path;
+		}
+
+		return m_frequentChannelsMenu->addAction(text.replace(QLatin1Char('&'), QLatin1String("&&")));
+	};
+
+	const auto addChannelToEnter = [this, addChannel](const Channel *channel) {
+		const unsigned int channelID = channel->iId;
+
+		QAction *action = addChannel(channel);
+		action->setEnabled(!channel->isInaccessible());
+		QObject::connect(action, &QAction::triggered, this,
+						 [channelID]() { Global::get().sh->joinChannel(Global::get().uiSession, channelID); });
+	};
+
+	const QList< unsigned int > favoriteIDs = Global::get().db->getFavoriteChannels(digest);
+	QList< const Channel * > favorites;
+	for (unsigned int channelID : favoriteIDs) {
+		const Channel *channel = Channel::get(channelID);
+		if (channel) {
+			favorites << channel;
+		}
+	}
+	std::sort(favorites.begin(), favorites.end(), [](const Channel *lhs, const Channel *rhs) {
+		return QString::localeAwareCompare(lhs->qsName, rhs->qsName) < 0;
+	});
+	if (!favorites.isEmpty()) {
+		addTitle(tr("Favorites"));
+	}
+	for (const Channel *channel : favorites) {
+		addChannelToEnter(channel);
+	}
+
+	int count = 0;
+	for (unsigned int channelID : Global::get().db->getFrequentChannels(digest, Database::ChannelUsage::Entered)) {
+		const Channel *channel = Channel::get(channelID);
+		if (!channel || channel == self->cChannel || favoriteIDs.contains(channelID) || count == MAX_CHANNELS) {
+			continue;
+		}
+		if (count++ == 0) {
+			addTitle(tr("Often entered"));
+		}
+
+		addChannelToEnter(channel);
+	}
+
+	count = 0;
+	for (unsigned int channelID : Global::get().db->getFrequentChannels(digest, Database::ChannelUsage::Listened)) {
+		const Channel *channel = Channel::get(channelID);
+		if (!channel || count == MAX_CHANNELS) {
+			continue;
+		}
+		if (count++ == 0) {
+			addTitle(tr("Often listened to"));
+		}
+
+		QAction *action = addChannel(channel);
+		action->setCheckable(true);
+		action->setChecked(Global::get().channelListenerManager->isListening(self->uiSession, channelID));
+		QObject::connect(action, &QAction::triggered, this, [channelID](bool listen) {
+			if (listen) {
+				Global::get().sh->startListeningToChannel(channelID);
+			} else {
+				Global::get().sh->stopListeningToChannel(channelID);
+			}
+		});
+	}
+
+	if (m_frequentChannelsMenu->isEmpty()) {
+		m_frequentChannelsMenu
+			->addAction(tr("Your favorite channels and the ones you use often are going to show up here"))
+			->setEnabled(false);
+		return;
+	}
+
+	m_frequentChannelsMenu->addSeparator();
+	QObject::connect(m_frequentChannelsMenu->addAction(tr("Forget Frequent Channels")), &QAction::triggered, this,
+					 [digest]() { Global::get().db->clearChannelUsages(digest); });
+}
+
+void MainWindow::updateChannelStatusBar() {
+	QList< ChannelStatusBar::Entry > entries;
+
+	const auto addEntry = [&entries](ChannelBadge::Type type, const Channel *channel) {
+		entries.append({ type, channel->iId, channel->qsName, getParentNames(channel) });
+	};
+
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (self && self->cChannel) {
+		addEntry(ChannelBadge::Current, self->cChannel);
+
+		QList< Channel * > listenedChannels;
+		for (unsigned int channelID :
+			 Global::get().channelListenerManager->getListenedChannelsForUser(self->uiSession)) {
+			Channel *channel = Channel::get(channelID);
+			if (channel) {
+				listenedChannels.append(channel);
+			}
+		}
+		std::sort(listenedChannels.begin(), listenedChannels.end(), [](const Channel *lhs, const Channel *rhs) {
+			return QString::localeAwareCompare(lhs->qsName, rhs->qsName) < 0;
+		});
+
+		for (const Channel *channel : listenedChannels) {
+			addEntry(ChannelBadge::Listening, channel);
+		}
+	}
+
+	m_channelStatusBar->setEntries(entries);
 }
 
 void MainWindow::updateTransmitModeComboBox(Settings::AudioTransmit newMode) {
@@ -954,7 +1188,7 @@ bool MainWindow::handleSpecialContextMenu(const QUrl &url, const QPoint &pos_, b
 		}
 		if (ok && cuContextUser) {
 			if (focus) {
-				qtvUsers->setCurrentIndex(pmModel->index(cuContextUser.data()));
+				pmModel->setSelectedUser(cuContextUser->uiSession);
 				qteChat->setFocus();
 			} else {
 				qpContextPosition = QPoint();
@@ -975,7 +1209,7 @@ bool MainWindow::handleSpecialContextMenu(const QUrl &url, const QPoint &pos_, b
 		ok                         = ok && sh && (qbaServerDigest == sh->qbaDigest);
 		if (ok) {
 			if (focus) {
-				qtvUsers->setCurrentIndex(pmModel->index(cContextChannel.data()));
+				pmModel->setSelectedChannel(cContextChannel->iId);
 				qteChat->setFocus();
 			} else {
 				qpContextPosition = QPoint();
@@ -1078,7 +1312,10 @@ void MainWindow::on_qteLog_customContextMenuRequested(const QPoint &mpos) {
 	}
 
 	menu->addSeparator();
-	menu->addAction(tr("Clear"), qteLog, SLOT(clear(void)));
+	menu->addAction(tr("Clear"), this, [this]() {
+		m_fullLog->clear();
+		m_relevantLog->clear();
+	});
 	menu->exec(qteLog->mapToGlobal(mpos));
 	delete menu;
 }
@@ -2327,12 +2564,42 @@ void MainWindow::on_qmConfig_aboutToShow() {
 	qmConfig->addSeparator();
 	qmConfig->addAction(qaConfigMinimal);
 	qmConfig->addAction(qaFilterToggle);
+	updateExpansionMenu();
+	qmConfig->addMenu(m_expansionMenu);
 
 	qaTalkingUIToggle->setChecked(Global::get().talkingUI && Global::get().talkingUI->isVisible());
 
 	qmConfig->addAction(qaTalkingUIToggle);
 	if (Global::get().s.bMinimalView)
 		qmConfig->addAction(qaConfigHideFrame);
+}
+
+void MainWindow::updateExpansionMenu() {
+	m_expansionMenu->clear();
+
+	const auto addMode = [this](const QString &text, Settings::ChannelExpand mode) {
+		QAction *action = m_expansionMenu->addAction(text);
+		action->setCheckable(true);
+		action->setChecked(Global::get().s.ceExpand == mode);
+		// Selecting a mode always applies it to all channels, so this is also a way of tidying up the channel tree
+		QObject::connect(action, &QAction::triggered, this, [this, mode]() {
+			Global::get().s.ceExpand = mode;
+			pmModel->resetExpansion();
+		});
+	};
+	addMode(tr("Only &Yours"), Settings::NoChannels);
+	addMode(tr("&With Users"), Settings::ChannelsWithUsers);
+	addMode(tr("&All"), Settings::AllChannels);
+
+	m_expansionMenu->addSeparator();
+
+	QAction *listened = m_expansionMenu->addAction(tr("Expand Channels You Are &Listening To"));
+	listened->setCheckable(true);
+	listened->setChecked(Global::get().s.bExpandListenedChannels);
+	QObject::connect(listened, &QAction::triggered, this, [this](bool checked) {
+		Global::get().s.bExpandListenedChannels = checked;
+		pmModel->applyExpansion();
+	});
 }
 
 void MainWindow::qmChannel_aboutToShow() {
@@ -2349,6 +2616,12 @@ void MainWindow::qmChannel_aboutToShow() {
 		// and thus it doesn't make sense to show the action for it
 		qmChannel->addAction(qaChannelListen);
 		qaChannelListen->setChecked(Global::get().channelListenerManager->isListening(Global::get().uiSession, c->iId));
+	}
+
+	if (c && Global::get().sh) {
+		qmChannel->addAction(qaChannelFavorite);
+		qaChannelFavorite->setChecked(
+			Global::get().db->getFavoriteChannels(Global::get().sh->qbaDigest).contains(c->iId));
 	}
 
 	qmChannel->addSeparator();
@@ -2470,6 +2743,14 @@ void MainWindow::on_qaChannelListen_triggered() {
 		} else {
 			Global::get().sh->stopListeningToChannel(c->iId);
 		}
+	}
+}
+
+void MainWindow::on_qaChannelFavorite_triggered() {
+	const Channel *c = getContextMenuChannel();
+
+	if (c) {
+		Global::get().db->setChannelFavorite(Global::get().sh->qbaDigest, c->iId, qaChannelFavorite->isChecked());
 	}
 }
 
@@ -3582,6 +3863,7 @@ void MainWindow::serverConnected() {
 	Channel *root = Channel::get(ROOT_CHANNEL_ID);
 	pmModel->renameChannel(root, tr("Root"));
 	pmModel->setCommentHash(root, QByteArray());
+	pmModel->loadExpansionChoices();
 	root->uiPermissions = 0;
 
 	qtvUsers->setRowHidden(0, QModelIndex(), false);
@@ -4260,7 +4542,15 @@ void MainWindow::openConfigDialog() {
 		}
 	});
 
+	const Settings::ChannelExpand oldExpansion = Global::get().s.ceExpand;
+
 	if (dlg->exec() == QDialog::Accepted) {
+		if (Global::get().s.ceExpand != oldExpansion) {
+			pmModel->resetExpansion();
+		} else {
+			pmModel->applyExpansion();
+		}
+
 		setupView(false);
 		showRaiseWindow();
 		updateTransmitModeComboBox(Global::get().s.atTransmit);

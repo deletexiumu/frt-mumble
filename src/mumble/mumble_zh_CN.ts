@@ -2,6 +2,37 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN">
 <context>
+    <name>AccessibilityAccessDialog</name>
+    <message>
+        <source>Allow Mumble to receive shortcuts</source>
+        <translation>允许 Mumble 接收快捷键</translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Push-to-talk and other shortcuts don&apos;t work yet, because macOS has to allow Mumble to receive them.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Open the System Settings, drag the icon below into the list and make sure that Mumble is switched on. This window closes as soon as it worked.&lt;/p&gt;&lt;p&gt;If there already is a Mumble on the list, remove it first.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;macOS 还没有允许 Mumble 接收按键，所以按键发言和其他快捷键目前用不了。&lt;/b&gt;&lt;/p&gt;&lt;p&gt;请打开系统设置，把下面的图标拖进列表，并确认 Mumble 的开关是打开的。授权成功后，这个窗口会自动关闭。&lt;/p&gt;&lt;p&gt;如果列表里已经有 Mumble，请先把它删掉。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>Mumble application, drag into the list in the System Settings</source>
+        <translation>Mumble 应用，请拖进系统设置的列表</translation>
+    </message>
+    <message>
+        <source>Drag me into the list</source>
+        <translation>把我拖进列表</translation>
+    </message>
+    <message>
+        <source>Don&apos;t ask again</source>
+        <translation>不再提醒</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>打开系统设置</translation>
+    </message>
+    <message>
+        <source>Not Now</source>
+        <translation>以后再说</translation>
+    </message>
+</context>
+<context>
     <name>ACLEditor</name>
     <message>
         <source>Deny</source>
@@ -510,6 +541,13 @@ This value allows you to set the maximum number of users allowed in the channel.
     <message>
         <source>Getting name of the sound card failed: %1</source>
         <translation>获取声卡名称失败：%1</translation>
+    </message>
+</context>
+<context>
+    <name>AnnouncementPane</name>
+    <message>
+        <source>Server announcement</source>
+        <translation>服务器公告</translation>
     </message>
 </context>
 <context>
@@ -3030,6 +3068,59 @@ Are you sure you wish to replace your certificate?
     </message>
 </context>
 <context>
+    <name>ChannelBadge</name>
+    <message>
+        <source>Current</source>
+        <translation>当前</translation>
+    </message>
+    <message>
+        <source>Listening</source>
+        <translation>监听</translation>
+    </message>
+    <message>
+        <source>Current inside</source>
+        <translation>当前频道在内</translation>
+    </message>
+    <message>
+        <source>Listening inside</source>
+        <translation>监听频道在内</translation>
+    </message>
+</context>
+<context>
+    <name>ChannelStatusBar</name>
+    <message>
+        <source>Your channels</source>
+        <translation>我的频道</translation>
+    </message>
+</context>
+<context>
+    <name>ChannelStatusRow</name>
+    <message>
+        <source>Shows the channel in the channel tree</source>
+        <translation>在频道列表中显示该频道</translation>
+    </message>
+    <message>
+        <source>Stop listening to this channel</source>
+        <translation>停止监听此频道</translation>
+    </message>
+    <message>
+        <source>Stop listening to %1</source>
+        <translation>停止监听 %1</translation>
+    </message>
+    <message>
+        <source>Frequent</source>
+        <translation>常用</translation>
+    </message>
+    <message>
+        <source>Enter or listen to a channel you frequently use</source>
+        <translation>进入或监听收藏和常用的频道</translation>
+    </message>
+    <message>
+        <source>Frequently used channels</source>
+        <translation>常用频道</translation>
+    </message>
+</context>
+<context>
     <name>ChatbarTextEdit</name>
     <message>
         <source>Paste and &amp;Send</source>
@@ -3766,6 +3857,10 @@ Label of the server. This is what the server will be named like in your server l
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mumble 目前仅支持鼠标按钮和键盘修饰键（Alt、Ctrl、Cmd 等）作为全局快捷键。&lt;/p&gt;&lt;p&gt;如果您希望更灵活，可以在系统辅助功能偏好设置中启用&lt;span style=&quot; font-style:italic;&quot;&gt;辅助设备访问&lt;/span&gt;。但请注意，此更改还可能允许恶意程序读取键盘上键入的内容。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
+        <source>Grant Access...</source>
+        <translation>授权...</translation>
+    </message>
+    <message>
         <source>Skip</source>
         <translation>跳过</translation>
     </message>
@@ -3837,6 +3932,10 @@ Without this option enabled, using Mumble&apos;s global shortcuts in privileged 
 <context>
     <name>GlobalShortcutButtons</name>
     <message>
+        <source>If several buttons are listed, all of them have to be held at the same time.</source>
+        <translation>列出多个按键时，需要同时按住才会生效。</translation>
+    </message>
+    <message>
         <source>Edit shortcut</source>
         <translation>编辑快捷键</translation>
     </message>
@@ -3905,8 +4004,8 @@ Without this option enabled, using Mumble&apos;s global shortcuts in privileged 
         <translation>快捷键输入组合</translation>
     </message>
     <message>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mumble can currently only use mouse buttons and keyboard modifier keys (Alt, Ctrl, Cmd, etc.) for global shortcuts.&lt;/p&gt;&lt;p&gt;If you want more flexibility, you can add Mumble as a trusted accessibility program in the Privacy &amp; Security section of your Mac&apos;s System Settings.&lt;/p&gt;&lt;p&gt;In System Settings, open Privacy &amp; Security, then scroll to find Accessibility in the list. Finally, add Mumble to the list of trusted accessibility programs.&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mumble 的全局快捷键目前只能使用鼠标按钮和键盘修饰键（Alt、Ctrl、Cmd 等）。&lt;/p&gt;&lt;p&gt;如果您需要更灵活地配置，可以在 Mac 系统设置的“隐私与安全性”中把 Mumble 添加为受信任的辅助功能程序。&lt;/p&gt;&lt;p&gt;在系统设置中，打开隐私与安全性，在列表中滚动到辅助功能。最后，将 Mumble 添加到受信任的辅助功能程序列表中。&lt;/body&gt;&lt;/html&gt;</translation>
+        <source>&lt;b&gt;Shortcuts don&apos;t work at the moment, including push-to-talk.&lt;/b&gt; macOS has to allow Mumble to receive them first.</source>
+        <translation>&lt;b&gt;快捷键目前用不了，包括按键发言。&lt;/b&gt;需要先在 macOS 里允许 Mumble 接收按键。</translation>
     </message>
     <message>
         <source>Unassigned</source>
@@ -4306,6 +4405,18 @@ This field describes the size of an LCD device. The size is given either in pixe
     <message>
         <source>[embedded content]</source>
         <translation>[嵌入内容]</translation>
+    </message>
+    <message>
+        <source>User joined channel you are listening to</source>
+        <translation>用户进入您监听的频道</translation>
+    </message>
+    <message>
+        <source>User left channel you are listening to</source>
+        <translation>用户离开您监听的频道</translation>
+    </message>
+    <message>
+        <source>Server announcement</source>
+        <translation>服务器公告</translation>
     </message>
 </context>
 <context>
@@ -5232,6 +5343,22 @@ The setting only applies for new messages, the already shown ones will retain th
     <message>
         <source>CTRL + Scroll to change selected user&apos;s volume</source>
         <translation>CTRL + 滚轮更改已选用户音量</translation>
+    </message>
+    <message>
+        <source>Only yours</source>
+        <translation>仅自己的频道</translation>
+    </message>
+    <message>
+        <source>Expand channels while you are listening to them</source>
+        <translation>监听频道时将其展开</translation>
+    </message>
+    <message>
+        <source>Expand channels you are listening to</source>
+        <translation>展开正在监听的频道</translation>
+    </message>
+    <message>
+        <source>This sets which channels to automatically expand. &lt;i&gt;Only yours&lt;/i&gt; will expand the channel you are in and, if enabled, the ones you are listening to. &lt;i&gt;Only with users&lt;/i&gt; will additionally expand and collapse channels as users join and leave them, while &lt;i&gt;All&lt;/i&gt; will expand all channels.</source>
+        <translation>设置自动展开哪些频道。&lt;i&gt;仅自己的频道&lt;/i&gt;会展开您所在的频道，并在启用相应选项时展开您正在监听的频道。&lt;i&gt;仅有用户时&lt;/i&gt;还会随着用户的进出展开和折叠频道，&lt;i&gt;全部&lt;/i&gt;则会展开所有频道。</translation>
     </message>
 </context>
 <context>
@@ -7251,6 +7378,86 @@ the channel&apos;s context menu.</source>
     <message>
         <source>Added %1 to favorites.</source>
         <translation>已添加 %1 为收藏。</translation>
+    </message>
+    <message>
+        <source>Activity log filter</source>
+        <translation>活动日志筛选</translation>
+    </message>
+    <message>
+        <source>Relevant to you</source>
+        <translation>与我有关</translation>
+    </message>
+    <message>
+        <source>All activity</source>
+        <translation>全部动态</translation>
+    </message>
+    <message>
+        <source>Hides users connecting to or disconnecting from channels you are neither in nor listening to</source>
+        <translation>隐藏与您所在频道和监听频道无关的用户连接与断开消息</translation>
+    </message>
+    <message>
+        <source>%1 connected and entered %2.</source>
+        <translation>%1 连接到服务器并进入 %2。</translation>
+    </message>
+    <message>
+        <source>%1 entered %2.</source>
+        <translation>%1 进入 %2。</translation>
+    </message>
+    <message>
+        <source>%1 left %2.</source>
+        <translation>%1 离开 %2。</translation>
+    </message>
+    <message>
+        <source>%1 left %2 and disconnected.</source>
+        <translation>%1 离开 %2 并断开连接。</translation>
+    </message>
+    <message>
+        <source>Channels &amp;Expanded by Default</source>
+        <translation>默认展开的频道(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Only &amp;Yours</source>
+        <translation>仅自己的频道(&amp;Y)</translation>
+    </message>
+    <message>
+        <source>&amp;With Users</source>
+        <translation>有人的频道(&amp;W)</translation>
+    </message>
+    <message>
+        <source>&amp;All</source>
+        <translation>全部频道(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Expand Channels You Are &amp;Listening To</source>
+        <translation>展开正在监听的频道(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>收藏</translation>
+    </message>
+    <message>
+        <source>Often entered</source>
+        <translation>常进入</translation>
+    </message>
+    <message>
+        <source>Often listened to</source>
+        <translation>常监听</translation>
+    </message>
+    <message>
+        <source>Forget Frequent Channels</source>
+        <translation>清除常用记录</translation>
+    </message>
+    <message>
+        <source>Your favorite channels and the ones you use often are going to show up here</source>
+        <translation>收藏的频道和常用的频道会显示在这里</translation>
+    </message>
+    <message>
+        <source>&amp;Favorite Channel</source>
+        <translation>收藏频道(&amp;F)</translation>
+    </message>
+    <message>
+        <source>Offer this channel at the top of the menu with the frequently used channels</source>
+        <translation>将此频道固定在“常用”菜单的最上方</translation>
     </message>
 </context>
 <context>

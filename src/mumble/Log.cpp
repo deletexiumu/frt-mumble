@@ -316,7 +316,8 @@ void LogConfig::accept() const {
 #ifndef USE_NO_TTS
 	Global::get().l->tts->setVolume(s.iTTSVolume);
 #endif
-	Global::get().mw->qteLog->document()->setMaximumBlockCount(s.iMaxLogBlocks);
+	Global::get().mw->m_fullLog->setMaximumBlockCount(s.iMaxLogBlocks);
+	Global::get().mw->m_relevantLog->setMaximumBlockCount(s.iMaxLogBlocks);
 }
 
 void LogConfig::on_qtwMessages_itemChanged(QTreeWidgetItem *i, int column) {
@@ -424,7 +425,6 @@ Log::Log(QObject *p) : QObject(p) {
 	tts->setVolume(Global::get().s.iTTSVolume);
 #endif
 	uiLastId = 0;
-	qdDate   = QDate::currentDate();
 
 	QObject::connect(this, &Log::highlightSpawned, Global::get().mw, &MainWindow::highlightWindow);
 }
@@ -437,6 +437,7 @@ const Log::MsgType Log::msgOrder[] = { DebugInfo,
 									   Information,
 									   ServerConnected,
 									   ServerDisconnected,
+									   WelcomeMessage,
 									   UserJoin,
 									   UserLeave,
 									   ChannelListeningAdd,
@@ -459,6 +460,8 @@ const Log::MsgType Log::msgOrder[] = { DebugInfo,
 									   ChannelLeave,
 									   ChannelJoinConnect,
 									   ChannelLeaveDisconnect,
+									   ListenedChannelJoin,
+									   ListenedChannelLeave,
 									   PermissionDenied,
 									   TextMessage,
 									   PrivateTextMessage,
@@ -495,7 +498,10 @@ const char *Log::msgNames[] = { QT_TRANSLATE_NOOP("Log", "Debug"),
 								QT_TRANSLATE_NOOP("Log", "Private text message"),
 								QT_TRANSLATE_NOOP("Log", "User started listening to channel"),
 								QT_TRANSLATE_NOOP("Log", "User stopped listening to channel"),
-								QT_TRANSLATE_NOOP("Log", "Plugin message") };
+								QT_TRANSLATE_NOOP("Log", "Plugin message"),
+								QT_TRANSLATE_NOOP("Log", "User joined channel you are listening to"),
+								QT_TRANSLATE_NOOP("Log", "User left channel you are listening to"),
+								QT_TRANSLATE_NOOP("Log", "Server announcement") };
 
 QString Log::msgName(MsgType t) const {
 	return tr(msgNames[t]);
@@ -715,6 +721,88 @@ QString Log::validHtml(const QString &html, QTextCursor *tc) {
 	}
 }
 
+bool Log::isBackgroundActivity(MsgType mt) {
+	return mt == UserJoin || mt == UserLeave || mt == WelcomeMessage;
+}
+
+void Log::appendToLog(LogDocument &log, const QString &console, const QString &plain, const QDateTime &dt,
+					  bool ownMessage) {
+	QTextCursor tc(&log);
+
+	tc.movePosition(QTextCursor::End);
+
+	// We copy the value from the settings in order to make sure that
+	// we use the same margin everywhere while in this method (even if
+	// the setting might change in that time).
+	const int msgMargin = Global::get().s.iChatMessageMargins;
+
+	QTextFrameFormat qttf;
+	qttf.setTopMargin(0);
+	qttf.setBottomMargin(msgMargin);
+
+	LogTextBrowser *tlog     = Global::get().mw->qteLog;
+	const bool isDisplayed   = tlog->document() == &log;
+	const int oldscrollvalue = tlog->getLogScroll();
+	// Restore the previous scroll position after inserting a new message
+	// if the message was not sent by the user AND the chat log is not
+	// scrolled all the way down.
+	const bool restoreScroll = !(ownMessage || tlog->isScrolledToBottom());
+
+	// A newline is inserted after each frame, but this spaces out the
+	// log entries too much, so the line height is set to zero to reduce
+	// the space between log entries. This line height is only set for the
+	// blank lines between entries, not for entries themselves.
+	//
+	// NOTE: All further log entries must go in a new text frame.
+	// Otherwise, they will not display correctly as a result of having
+	// line height equal to 0 for the current block.
+	QTextBlockFormat bf = tc.blockFormat();
+	bf.setLineHeight(0, QTextBlockFormat::FixedHeight);
+	bf.setTopMargin(0);
+	bf.setBottomMargin(0);
+
+	// Set the line height of the leading blank line to zero
+	tc.setBlockFormat(bf);
+
+	if (log.m_lastMessageDate != dt.date()) {
+		log.m_lastMessageDate = dt.date();
+		tc.insertFrame(qttf);
+		tc.insertHtml(
+			tr("[Date changed to %1]\n").arg(QLocale().toString(dt.date(), QLocale::ShortFormat).toHtmlEscaped()));
+		tc.movePosition(QTextCursor::End);
+		tc.setBlockFormat(bf);
+	}
+
+	if (plain.contains(QRegularExpression(QLatin1String("\\n[ \\t]*$")))) {
+		// If the message ends with one or more blank lines (or lines only containing whitespace)
+		// paint a border around the message to make clear that it contains invisible parts.
+		// The beginning of the message is clear anyway (the date and potentially the "To XY" part)
+		// so we don't have to care about that.
+		qttf.setBorder(1);
+		qttf.setPadding(2);
+		qttf.setBorderStyle(QTextFrameFormat::BorderStyle_Dashed);
+	}
+
+	tc.insertFrame(qttf);
+
+	const QString timeString =
+		dt.time().toString(QLatin1String(Global::get().s.bLog24HourClock ? "HH:mm:ss" : "hh:mm:ss AP"));
+	tc.insertHtml(Log::msgColor(QString::fromLatin1("[%1] ").arg(timeString.toHtmlEscaped()), Log::Time));
+
+	validHtml(console, &tc);
+	tc.movePosition(QTextCursor::End);
+	if (isDisplayed) {
+		tlog->setTextCursor(tc);
+	}
+
+	// Set the line height of the trailing blank line to zero
+	tc.setBlockFormat(bf);
+
+	if (isDisplayed && restoreScroll) {
+		tlog->setLogScroll(oldscrollvalue);
+	}
+}
+
 void Log::log(MsgType mt, const QString &console, const QString &terse, bool ownMessage, const QString &overrideTTS,
 			  bool ignoreTTS) {
 	if (QThread::currentThread() != thread()) {
@@ -741,80 +829,12 @@ void Log::log(MsgType mt, const QString &console, const QString &terse, bool own
 
 	// Message output on console
 	if ((flags & Settings::LogConsole)) {
-		QTextCursor tc = Global::get().mw->qteLog->textCursor();
-
-		tc.movePosition(QTextCursor::End);
-
-		// We copy the value from the settings in order to make sure that
-		// we use the same margin everywhere while in this method (even if
-		// the setting might change in that time).
-		const int msgMargin = Global::get().s.iChatMessageMargins;
-
-		QTextFrameFormat qttf;
-		qttf.setTopMargin(0);
-		qttf.setBottomMargin(msgMargin);
-
-		LogTextBrowser *tlog     = Global::get().mw->qteLog;
-		const int oldscrollvalue = tlog->getLogScroll();
-		// Restore the previous scroll position after inserting a new message
-		// if the message was not sent by the user AND the chat log is not
-		// scrolled all the way down.
-		const bool restoreScroll = !(ownMessage || tlog->isScrolledToBottom());
-
-		// A newline is inserted after each frame, but this spaces out the
-		// log entries too much, so the line height is set to zero to reduce
-		// the space between log entries. This line height is only set for the
-		// blank lines between entries, not for entries themselves.
-		//
-		// NOTE: All further log entries must go in a new text frame.
-		// Otherwise, they will not display correctly as a result of having
-		// line height equal to 0 for the current block.
-		QTextBlockFormat bf = tc.blockFormat();
-		bf.setLineHeight(0, QTextBlockFormat::FixedHeight);
-		bf.setTopMargin(0);
-		bf.setBottomMargin(0);
-
-		// Set the line height of the leading blank line to zero
-		tc.setBlockFormat(bf);
-
-		if (qdDate != dt.date()) {
-			qdDate = dt.date();
-			tc.insertFrame(qttf);
-			tc.insertHtml(
-				tr("[Date changed to %1]\n").arg(QLocale().toString(qdDate, QLocale::ShortFormat).toHtmlEscaped()));
-			tc.movePosition(QTextCursor::End);
-			tc.setBlockFormat(bf);
-		}
-
 		// Convert CRLF to unix-style LF and old mac-style LF (single \r) to unix-style as well
-		QString fixedNLPlain =
-			plain.replace(QLatin1String("\r\n"), QLatin1String("\n")).replace(QLatin1String("\r"), QLatin1String("\n"));
+		plain.replace(QLatin1String("\r\n"), QLatin1String("\n")).replace(QLatin1String("\r"), QLatin1String("\n"));
 
-		if (fixedNLPlain.contains(QRegularExpression(QLatin1String("\\n[ \\t]*$")))) {
-			// If the message ends with one or more blank lines (or lines only containing whitespace)
-			// paint a border around the message to make clear that it contains invisible parts.
-			// The beginning of the message is clear anyway (the date and potentially the "To XY" part)
-			// so we don't have to care about that.
-			qttf.setBorder(1);
-			qttf.setPadding(2);
-			qttf.setBorderStyle(QTextFrameFormat::BorderStyle_Dashed);
-		}
-
-		tc.insertFrame(qttf);
-
-		const QString timeString =
-			dt.time().toString(QLatin1String(Global::get().s.bLog24HourClock ? "HH:mm:ss" : "hh:mm:ss AP"));
-		tc.insertHtml(Log::msgColor(QString::fromLatin1("[%1] ").arg(timeString.toHtmlEscaped()), Log::Time));
-
-		validHtml(console, &tc);
-		tc.movePosition(QTextCursor::End);
-		Global::get().mw->qteLog->setTextCursor(tc);
-
-		// Set the line height of the trailing blank line to zero
-		tc.setBlockFormat(bf);
-
-		if (restoreScroll) {
-			tlog->setLogScroll(oldscrollvalue);
+		appendToLog(*Global::get().mw->m_fullLog, console, plain, dt, ownMessage);
+		if (!isBackgroundActivity(mt)) {
+			appendToLog(*Global::get().mw->m_relevantLog, console, plain, dt, ownMessage);
 		}
 	}
 
@@ -870,6 +890,9 @@ void Log::log(MsgType mt, const QString &console, const QString &terse, bool own
 					case ChannelListeningAdd:
 					case ChannelListeningRemove:
 					case PluginMessage:
+					case ListenedChannelJoin:
+					case ListenedChannelLeave:
+					case WelcomeMessage:
 						msgIcon = QSystemTrayIcon::Information;
 						break;
 				}

@@ -13,10 +13,17 @@
 #include "GlobalShortcutTypes.h"
 
 #include <QSettings>
+#include <QtCore/QDateTime>
 #include <QtCore/QStandardPaths>
 #include <QtSql/QSqlError>
 #include <QtSql/QSqlQuery>
 #include <QtWidgets/QMessageBox>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <utility>
+#include <vector>
 
 using namespace mumble;
 
@@ -48,9 +55,6 @@ bool Database::findOrCreateDatabase() {
 
 	datapaths << Global::get().qdBasePath.absolutePath();
 	datapaths << QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
-	datapaths << QDir::homePath() + QLatin1String("/.config/Mumble");
-#endif
 	datapaths << QDir::homePath();
 	datapaths << QDir::currentPath();
 	datapaths << qApp->applicationDirPath();
@@ -242,6 +246,21 @@ Database::Database(const QString &dbname) {
 	query.exec(QLatin1String("ALTER TABLE `filtered_channels` ADD COLUMN `filter_mode` INTEGER DEFAULT ")
 			   + QString::number(
 				   static_cast< int >(ChannelFilterMode::HIDE))); // Upgrade path, failing this query is not noteworthy
+
+	execQueryAndLogFailure(query,
+						   QLatin1String("CREATE TABLE IF NOT EXISTS `channel_expansions` (`server_cert_digest` TEXT "
+										 "NOT NULL, `channel_id` INTEGER NOT NULL, `expanded` INTEGER NOT NULL, "
+										 "PRIMARY KEY (`server_cert_digest`, `channel_id`))"));
+
+	execQueryAndLogFailure(query, QLatin1String("CREATE TABLE IF NOT EXISTS `channel_favorites` (`server_cert_digest` "
+												"TEXT NOT NULL, `channel_id` INTEGER NOT NULL, PRIMARY KEY "
+												"(`server_cert_digest`, `channel_id`))"));
+
+	execQueryAndLogFailure(query,
+						   QLatin1String("CREATE TABLE IF NOT EXISTS `channel_usage` (`server_cert_digest` TEXT NOT "
+										 "NULL, `channel_id` INTEGER NOT NULL, `usage` INTEGER NOT NULL, `score` REAL "
+										 "NOT NULL, `last_used` INTEGER NOT NULL, PRIMARY KEY (`server_cert_digest`, "
+										 "`channel_id`, `usage`))"));
 
 	execQueryAndLogFailure(query, QLatin1String("CREATE TABLE IF NOT EXISTS `pingcache` (`id` INTEGER PRIMARY KEY "
 												"AUTOINCREMENT, `hostname` TEXT, `port` INTEGER, `ping` INTEGER)"));
@@ -486,6 +505,159 @@ void Database::setChannelFilterMode(const QByteArray &server_cert_digest, const 
 	query.bindValue(0, server_cert_digest);
 	query.bindValue(1, channel_id);
 
+	execQueryAndLogFailure(query);
+}
+
+QHash< unsigned int, bool > Database::getChannelExpansions(const QByteArray &server_cert_digest) {
+	QSqlQuery query(db);
+	QHash< unsigned int, bool > expansions;
+
+	query.prepare(
+		QLatin1String("SELECT `channel_id`, `expanded` FROM `channel_expansions` WHERE `server_cert_digest` = ?"));
+	query.addBindValue(server_cert_digest);
+	execQueryAndLogFailure(query);
+	while (query.next()) {
+		expansions.insert(query.value(0).toUInt(), query.value(1).toBool());
+	}
+
+	return expansions;
+}
+
+void Database::setChannelExpansion(const QByteArray &server_cert_digest, const unsigned int channel_id,
+								   const bool expanded) {
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("INSERT OR REPLACE INTO `channel_expansions` (`server_cert_digest`, `channel_id`, "
+								"`expanded`) VALUES (?, ?, ?)"));
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	query.addBindValue(expanded);
+	execQueryAndLogFailure(query);
+}
+
+void Database::clearChannelExpansion(const QByteArray &server_cert_digest, const unsigned int channel_id) {
+	QSqlQuery query(db);
+
+	query.prepare(
+		QLatin1String("DELETE FROM `channel_expansions` WHERE `server_cert_digest` = ? AND `channel_id` = ?"));
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	execQueryAndLogFailure(query);
+}
+
+void Database::clearChannelExpansions(const QByteArray &server_cert_digest) {
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("DELETE FROM `channel_expansions` WHERE `server_cert_digest` = ?"));
+	query.addBindValue(server_cert_digest);
+	execQueryAndLogFailure(query);
+}
+
+QList< unsigned int > Database::getFavoriteChannels(const QByteArray &server_cert_digest) {
+	QSqlQuery query(db);
+	QList< unsigned int > channelIDs;
+
+	query.prepare(QLatin1String("SELECT `channel_id` FROM `channel_favorites` WHERE `server_cert_digest` = ?"));
+	query.addBindValue(server_cert_digest);
+	execQueryAndLogFailure(query);
+	while (query.next()) {
+		channelIDs << query.value(0).toUInt();
+	}
+
+	return channelIDs;
+}
+
+void Database::setChannelFavorite(const QByteArray &server_cert_digest, const unsigned int channel_id,
+								  const bool favorite) {
+	QSqlQuery query(db);
+
+	if (favorite) {
+		query.prepare(QLatin1String(
+			"INSERT OR REPLACE INTO `channel_favorites` (`server_cert_digest`, `channel_id`) VALUES (?, ?)"));
+	} else {
+		query.prepare(
+			QLatin1String("DELETE FROM `channel_favorites` WHERE `server_cert_digest` = ? AND `channel_id` = ?"));
+	}
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	execQueryAndLogFailure(query);
+}
+
+/// @returns What is left of the given score that has been determined at the given time (in seconds since the epoch)
+static double decayedScore(double score, qint64 lastUsed, qint64 now) {
+	constexpr double HALF_LIFE = 14 * 24 * 60 * 60;
+
+	return score * std::exp2(-static_cast< double >(std::max< qint64 >(now - lastUsed, 0)) / HALF_LIFE);
+}
+
+QList< unsigned int > Database::getFrequentChannels(const QByteArray &server_cert_digest, ChannelUsage usage) {
+	const qint64 now = QDateTime::currentSecsSinceEpoch();
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("SELECT `channel_id`, `score`, `last_used` FROM `channel_usage` WHERE "
+								"`server_cert_digest` = ? AND `usage` = ?"));
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(static_cast< int >(usage));
+	execQueryAndLogFailure(query);
+
+	std::vector< std::pair< double, unsigned int > > scores;
+	while (query.next()) {
+		scores.emplace_back(decayedScore(query.value(1).toDouble(), query.value(2).toLongLong(), now),
+							query.value(0).toUInt());
+	}
+	std::sort(scores.begin(), scores.end(), std::greater<>());
+
+	QList< unsigned int > channelIDs;
+	for (const auto &current : scores) {
+		channelIDs << current.second;
+	}
+
+	return channelIDs;
+}
+
+void Database::recordChannelUsage(const QByteArray &server_cert_digest, const unsigned int channel_id,
+								  const ChannelUsage usage, const bool onlyIfUnknown) {
+	const qint64 now = QDateTime::currentSecsSinceEpoch();
+	double score     = 0;
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("SELECT `score`, `last_used` FROM `channel_usage` WHERE `server_cert_digest` = ? AND "
+								"`channel_id` = ? AND `usage` = ?"));
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	query.addBindValue(static_cast< int >(usage));
+	execQueryAndLogFailure(query);
+	if (query.next()) {
+		if (onlyIfUnknown) {
+			return;
+		}
+		score = decayedScore(query.value(0).toDouble(), query.value(1).toLongLong(), now);
+	}
+
+	query.prepare(QLatin1String("INSERT OR REPLACE INTO `channel_usage` (`server_cert_digest`, `channel_id`, `usage`, "
+								"`score`, `last_used`) VALUES (?, ?, ?, ?, ?)"));
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	query.addBindValue(static_cast< int >(usage));
+	query.addBindValue(score + 1);
+	query.addBindValue(now);
+	execQueryAndLogFailure(query);
+}
+
+void Database::clearChannelUsage(const QByteArray &server_cert_digest, const unsigned int channel_id) {
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("DELETE FROM `channel_usage` WHERE `server_cert_digest` = ? AND `channel_id` = ?"));
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	execQueryAndLogFailure(query);
+}
+
+void Database::clearChannelUsages(const QByteArray &server_cert_digest) {
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("DELETE FROM `channel_usage` WHERE `server_cert_digest` = ?"));
+	query.addBindValue(server_cert_digest);
 	execQueryAndLogFailure(query);
 }
 

@@ -18,6 +18,8 @@ public:
 	virtual ~OverlayPositionableItem();
 	void updateRender();
 	void setItemVisible(const bool &visible);
+	/// Displays the given text at the position this item is bound to
+	void showText(const QString &text, const QFont &font, const QColor &color);
 
 private:
 	/// Float value between 0 and 1 where 0,0 is top left, and 1,1 is bottom right

@@ -11,8 +11,4 @@ add_library(se SHARED
 	"../ProcessWindows.cpp"
 )
 
-if(WIN32)
-	target_sources(se PRIVATE "../HostWindows.cpp")
-else()
-	target_sources(se PRIVATE "../HostLinux.cpp" "../ProcessLinux.cpp")
-endif()
+target_sources(se PRIVATE "../HostWindows.cpp")

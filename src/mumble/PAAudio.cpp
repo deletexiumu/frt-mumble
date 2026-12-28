@@ -101,7 +101,7 @@ void PortAudioOutputRegistrar::setDeviceChoice(const QVariant &choice, Settings 
 void PortAudioInit::initialize() {
 	pas.reset(new PortAudioSystem());
 
-	if (pas->bOk) {
+	if (pas->m_loaded) {
 		airPortAudio.reset(new PortAudioInputRegistrar());
 		aorPortAudio.reset(new PortAudioOutputRegistrar());
 	} else {
@@ -118,7 +118,7 @@ void PortAudioInit::destroy() {
 // Instantiate PortAudioSystem, PortAudioInputRegistrar and PortAudioOutputRegistrar
 static PortAudioInit pai;
 
-PortAudioSystem::PortAudioSystem() : bOk(false) {
+PortAudioSystem::PortAudioSystem() {
 	QStringList alternatives;
 #ifdef Q_OS_WIN
 	alternatives << QLatin1String("portaudio_x64.dll");
@@ -158,15 +158,28 @@ PortAudioSystem::PortAudioSystem() : bOk(false) {
 	RESOLVE(Pa_GetHostApiInfo)
 	RESOLVE(Pa_GetDeviceInfo)
 
+	m_loaded = true;
+}
+
+bool PortAudioSystem::initialize() {
+	QMutexLocker lock(&m_initializationMutex);
+
+	if (!m_loaded || m_initializationAttempted) {
+		return bOk;
+	}
+	m_initializationAttempted = true;
+
 	const auto ret = Pa_Initialize();
 	if (ret != paNoError) {
 		qWarning("PortAudioSystem: failed to initialize library - Pa_Initialize() returned: %s", Pa_GetErrorText(ret));
-		return;
+		return false;
 	}
 
 	bOk = true;
 
 	qDebug("%s from %s", Pa_GetVersionText(), qPrintable(qlPortAudio.fileName()));
+
+	return true;
 }
 
 PortAudioSystem::~PortAudioSystem() {
@@ -182,7 +195,7 @@ PortAudioSystem::~PortAudioSystem() {
 const QList< audioDevice > PortAudioSystem::enumerateDevices(const bool input) {
 	QList< audioDevice > audioDevices;
 
-	if (!bOk) {
+	if (!initialize()) {
 		return audioDevices;
 	}
 
@@ -228,7 +241,7 @@ bool PortAudioSystem::isStreamRunning(PaStream *stream) {
 }
 
 int PortAudioSystem::openStream(PaStream **stream, PaDeviceIndex device, const uint32_t frameSize, const bool isInput) {
-	if (!bOk || !stream) {
+	if (!stream || !initialize()) {
 		return 0;
 	}
 

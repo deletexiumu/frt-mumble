@@ -5,6 +5,7 @@
 
 #include "SearchDialogItemDelegate.h"
 
+#include "ChannelBadge.h"
 #include "QtWidgetUtils.h"
 
 #include <QApplication>
@@ -70,6 +71,11 @@ void SearchDialogItemDelegate::paint(QPainter *painter, const QStyleOptionViewIt
 	const QString resultText      = index.data(Qt::DisplayRole).toString();
 	const QString channelTreeText = index.data(CHANNEL_TREE_ROLE).toString();
 
+	if (resultText.isEmpty()) {
+		// This is the column that only contains an icon
+		return;
+	}
+
 	QTextDocument resultDoc;
 	QTextDocument channelTreeDoc;
 
@@ -82,8 +88,17 @@ void SearchDialogItemDelegate::paint(QPainter *painter, const QStyleOptionViewIt
 
 	const QRect textRect = style->subElementRect(QStyle::SE_ItemViewItemText, &option);
 
-	if (resultDoc.size().width() > textRect.width()) {
-		QtUtils::elideText(resultDoc, static_cast< unsigned int >(textRect.width()));
+	const ChannelBadge::Types badges(index.data(CHANNEL_BADGES_ROLE).toInt());
+	int badgesWidth = 0;
+	for (ChannelBadge::Type type : ChannelBadge::displayOrder) {
+		if (badges.testFlag(type)) {
+			badgesWidth += BADGE_SPACING + ChannelBadge::width(type, option.font);
+		}
+	}
+
+	const int maxResultWidth = std::max(textRect.width() - badgesWidth, 0);
+	if (resultDoc.size().width() > maxResultWidth) {
+		QtUtils::elideText(resultDoc, static_cast< unsigned int >(maxResultWidth));
 	}
 
 	// Figure out where to render the text in order to follow the requested alignment
@@ -103,6 +118,19 @@ void SearchDialogItemDelegate::paint(QPainter *painter, const QStyleOptionViewIt
 	painter->translate(contentLayoutRect.topLeft());
 	resultDoc.drawContents(painter, clipRect);
 	painter->resetTransform();
+
+	QRect badgeRect(contentLayoutRect.topLeft(), resultDoc.size().toSize());
+	badgeRect.moveLeft(badgeRect.right() + 1);
+	for (ChannelBadge::Type type : ChannelBadge::displayOrder) {
+		if (badges.testFlag(type)) {
+			badgeRect.translate(BADGE_SPACING, 0);
+			badgeRect.setWidth(ChannelBadge::width(type, option.font));
+			ChannelBadge::paint(*painter, badgeRect, type, option.font, option.palette.color(QPalette::Text),
+								Qt::LeftToRight);
+			badgeRect.moveLeft(badgeRect.right() + 1);
+		}
+	}
+
 	painter->translate(contentLayoutRect.topLeft());
 	painter->translate(CHANNEL_TREE_LEFT_INDENT, resultDoc.size().height());
 	channelTreeDoc.drawContents(painter, clipRect);

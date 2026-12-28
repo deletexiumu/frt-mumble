@@ -11,8 +11,4 @@ add_library(cod2 SHARED
 	"../ProcessWindows.cpp"
 )
 
-if(WIN32)
-	target_sources(cod2 PRIVATE "../HostWindows.cpp")
-else()
-	target_sources(cod2 PRIVATE "../HostLinux.cpp")
-endif()
+target_sources(cod2 PRIVATE "../HostWindows.cpp")
