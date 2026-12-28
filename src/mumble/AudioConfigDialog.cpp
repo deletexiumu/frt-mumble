@@ -16,6 +16,7 @@
 
 #include <QSignalBlocker>
 
+#include <algorithm>
 #include <cstdint>
 
 using namespace mumble;
@@ -77,8 +78,9 @@ AudioInputDialog::AudioInputDialog(Settings &st) : ConfigWidget(st) {
 	on_Tick_timeout();
 	on_qcbIdleAction_currentIndexChanged(Global::get().s.iaeIdleAction);
 
-	// Hide the slider by default
+	// Hide the sliders by default
 	showSpeexNoiseSuppressionSlider(false);
+	updateRNNoiseAttenuationLimitVisibility();
 
 #ifndef USE_RNNOISE
 	// Hide options related to RNNoise
@@ -145,6 +147,12 @@ void AudioInputDialog::load(const Settings &r) {
 		loadSlider(qsSpeexNoiseSupStrength, -r.iSpeexNoiseCancelStrength);
 	} else {
 		loadSlider(qsSpeexNoiseSupStrength, 14);
+	}
+	if (r.iRNNoiseAttenuationLimit > 0) {
+		loadSlider(qsRNNoiseAttenuationLimit,
+				   std::min(r.iRNNoiseAttenuationLimit, qsRNNoiseAttenuationLimit->maximum() - 1));
+	} else {
+		loadSlider(qsRNNoiseAttenuationLimit, qsRNNoiseAttenuationLimit->maximum());
 	}
 
 	bool allowRNNoise = SAMPLE_RATE == 48000;
@@ -231,6 +239,9 @@ void AudioInputDialog::save() const {
 	s.iQuality                  = qsQuality->value();
 	s.bAllowLowDelay            = qcbAllowLowDelay->isChecked();
 	s.iSpeexNoiseCancelStrength = (qsSpeexNoiseSupStrength->value() == 14) ? 0 : -qsSpeexNoiseSupStrength->value();
+	s.iRNNoiseAttenuationLimit  = (qsRNNoiseAttenuationLimit->value() == qsRNNoiseAttenuationLimit->maximum())
+									 ? 0
+									 : qsRNNoiseAttenuationLimit->value();
 
 	if (qrbNoiseSupDeactivated->isChecked()) {
 		s.noiseCancelMode = Settings::NoiseCancelOff;
@@ -335,6 +346,16 @@ void AudioInputDialog::on_qsSpeexNoiseSupStrength_valueChanged(int v) {
 		Accessibility::setSliderSemanticValue(qsSpeexNoiseSupStrength, QString("-%1 %2").arg(v).arg(tr("decibels")));
 	}
 	qlSpeexNoiseSupStrength->setPalette(pal);
+}
+
+void AudioInputDialog::on_qsRNNoiseAttenuationLimit_valueChanged(int v) {
+	if (v == qsRNNoiseAttenuationLimit->maximum()) {
+		qlRNNoiseAttenuationLimitValue->setText(tr("No limit"));
+		Accessibility::setSliderSemanticValue(qsRNNoiseAttenuationLimit, tr("No limit"));
+	} else {
+		qlRNNoiseAttenuationLimitValue->setText(tr("-%1 dB").arg(v));
+		Accessibility::setSliderSemanticValue(qsRNNoiseAttenuationLimit, QString("-%1 %2").arg(v).arg(tr("decibels")));
+	}
 }
 
 void AudioInputDialog::on_qsAmp_valueChanged(int v) {
@@ -584,6 +605,13 @@ void AudioInputDialog::showSpeexNoiseSuppressionSlider(bool show) {
 	qlSpeexNoiseSupStrength->setVisible(show);
 }
 
+void AudioInputDialog::updateRNNoiseAttenuationLimitVisibility() {
+	const bool show = qrbNoiseSupRNNoise->isChecked() || qrbNoiseSupBoth->isChecked();
+	qlRNNoiseAttenuationLimit->setVisible(show);
+	qsRNNoiseAttenuationLimit->setVisible(show);
+	qlRNNoiseAttenuationLimitValue->setVisible(show);
+}
+
 void AudioInputDialog::on_Tick_timeout() {
 	AudioInputPtr ai = Global::get().ai;
 
@@ -617,8 +645,13 @@ void AudioInputDialog::on_qrbNoiseSupSpeex_toggled(bool checked) {
 	showSpeexNoiseSuppressionSlider(checked);
 }
 
+void AudioInputDialog::on_qrbNoiseSupRNNoise_toggled(bool) {
+	updateRNNoiseAttenuationLimitVisibility();
+}
+
 void AudioInputDialog::on_qrbNoiseSupBoth_toggled(bool checked) {
 	showSpeexNoiseSuppressionSlider(checked);
+	updateRNNoiseAttenuationLimitVisibility();
 }
 
 void AudioOutputDialog::enablePulseAudioAttenuationOptionsFor(const QString &outputName) {

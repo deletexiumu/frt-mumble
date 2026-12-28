@@ -48,6 +48,7 @@
 	PROCESS(audio, VAD_MAX_KEY, fVADmax)                                                    \
 	PROCESS(audio, NOISE_CANCEL_MODE_KEY, noiseCancelMode)                                  \
 	PROCESS(audio, SPEEX_NOISE_CANCEL_STRENGTH_KEY, iSpeexNoiseCancelStrength)              \
+	PROCESS(audio, RNNOISE_ATTENUATION_LIMIT_KEY, iRNNoiseAttenuationLimit)                 \
 	PROCESS(audio, INPUT_CHANNEL_MASK_KEY, uiAudioInputChannelMask)                         \
 	PROCESS(audio, ALLOW_LOW_DELAY_MODE_KEY, bAllowLowDelay)                                \
 	PROCESS(audio, VOICE_HOLD_KEY, iVoiceHold)                                              \
