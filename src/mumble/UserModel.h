@@ -6,6 +6,8 @@
 #ifndef MUMBLE_MUMBLE_USERMODEL_H_
 #define MUMBLE_MUMBLE_USERMODEL_H_
 
+#include "ChannelBadge.h"
+
 #include <QtCore/QAbstractItemModel>
 #include <QtCore/QHash>
 #include <QtCore/QObject>
@@ -105,7 +107,16 @@ protected:
 	/// 	the parent of the provided item is used directly.
 	void removeChannelListener(ModelItem *item, ModelItem *citem = nullptr);
 
+	/// @returns How the local user is related to the given channel
+	ChannelBadge::Types getBadges(const Channel *c) const;
+	void updateBadges() const;
+
 public:
+	enum Role {
+		/// The ChannelBadge::Types (as an int) that apply to a channel
+		ChannelBadgesRole = Qt::UserRole
+	};
+
 	UserModel(QObject *parent = 0);
 	~UserModel() Q_DECL_OVERRIDE;
 
