@@ -50,6 +50,9 @@ protected:
 public:
 	UserView(QWidget *);
 	void keyboardSearch(const QString &search) Q_DECL_OVERRIDE;
+	/// Scrolls to the given index. In contrast to QTreeView's implementation, this does not expand collapsed
+	/// parents. If the index is hidden inside a collapsed item, that item is scrolled to instead.
+	void scrollTo(const QModelIndex &index, ScrollHint hint = EnsureVisible) Q_DECL_OVERRIDE;
 	void dataChanged(const QModelIndex &topLeft, const QModelIndex &bottomRight,
 					 const QVector< int > &roles = QVector< int >()) Q_DECL_OVERRIDE;
 

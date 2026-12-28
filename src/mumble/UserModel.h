@@ -191,6 +191,7 @@ public:
 
 	void removeAll();
 
+	/// Expands the given channel and all of its parents
 	void expandAll(Channel *c);
 	void collapseEmpty(Channel *c);
 
@@ -211,7 +212,10 @@ public slots:
 	/// Invalidates the model data of the ClientUser triggering this slot.
 	void userStateChanged();
 	void on_channelListenerLocalVolumeAdjustmentChanged(unsigned int channelID, float oldValue, float newValue);
+	/// Expands the local user's channel (including all of its parents) and scrolls to the local user
 	void ensureSelfVisible();
+	/// Scrolls to the local user (or the collapsed channel they are hidden in) without expanding any channel
+	void scrollToSelf();
 	void recheckLinks();
 	void updateOverlay() const;
 	void forceVisualUpdate(Channel *c = nullptr);

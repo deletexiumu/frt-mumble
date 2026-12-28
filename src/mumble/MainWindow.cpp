@@ -954,7 +954,7 @@ bool MainWindow::handleSpecialContextMenu(const QUrl &url, const QPoint &pos_, b
 		}
 		if (ok && cuContextUser) {
 			if (focus) {
-				qtvUsers->setCurrentIndex(pmModel->index(cuContextUser.data()));
+				pmModel->setSelectedUser(cuContextUser->uiSession);
 				qteChat->setFocus();
 			} else {
 				qpContextPosition = QPoint();
@@ -975,7 +975,7 @@ bool MainWindow::handleSpecialContextMenu(const QUrl &url, const QPoint &pos_, b
 		ok                         = ok && sh && (qbaServerDigest == sh->qbaDigest);
 		if (ok) {
 			if (focus) {
-				qtvUsers->setCurrentIndex(pmModel->index(cContextChannel.data()));
+				pmModel->setSelectedChannel(cContextChannel->iId);
 				qteChat->setFocus();
 			} else {
 				qpContextPosition = QPoint();

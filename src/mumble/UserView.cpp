@@ -270,6 +270,17 @@ void UserView::keyboardSearch(const QString &) {
 	return;
 }
 
+void UserView::scrollTo(const QModelIndex &index, ScrollHint hint) {
+	QModelIndex target = index;
+	for (QModelIndex current = index.parent(); current.isValid(); current = current.parent()) {
+		if (!isExpanded(current)) {
+			target = current;
+		}
+	}
+
+	QTreeView::scrollTo(target, hint);
+}
+
 void UserView::updateChannel(const QModelIndex &idx) {
 	UserModel *um = static_cast< UserModel * >(model());
 
