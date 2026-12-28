@@ -103,7 +103,7 @@ GlobalShortcutMac::GlobalShortcutMac()
 #endif
 
 	{
-		TISInputSourceRef inputSource = TISCopyCurrentKeyboardInputSource();
+		TISInputSourceRef inputSource = TISCopyCurrentKeyboardLayoutInputSource();
 		if (inputSource) {
 			CFDataRef data = static_cast<CFDataRef>(TISGetInputSourceProperty(inputSource, kTISPropertyUnicodeKeyLayoutData));
 			if (data)
