@@ -1030,6 +1030,17 @@ the channel's context menu.</string>
     <string>Listen to this channel without joining it</string>
    </property>
   </action>
+  <action name="qaChannelFavorite">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>&amp;Favorite Channel</string>
+   </property>
+   <property name="toolTip">
+    <string>Offer this channel at the top of the menu with the frequently used channels</string>
+   </property>
+  </action>
   <action name="qaTalkingUIToggle">
    <property name="checkable">
     <bool>true</bool>

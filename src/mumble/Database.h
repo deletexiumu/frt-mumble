@@ -69,6 +69,10 @@ public:
 	void clearChannelExpansion(const QByteArray &server_cert_digest, unsigned int channel_id);
 	void clearChannelExpansions(const QByteArray &server_cert_digest);
 
+	/// @returns The IDs of the given server's channels that the user has marked as favorites
+	QList< unsigned int > getFavoriteChannels(const QByteArray &server_cert_digest);
+	void setChannelFavorite(const QByteArray &server_cert_digest, unsigned int channel_id, bool favorite);
+
 	enum class ChannelUsage { Entered = 0, Listened = 1 };
 
 	/// @returns The IDs of the channels of the given server that have been used in the given way, starting with the

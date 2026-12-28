@@ -1033,6 +1033,7 @@ void MainWindow::msgChannelRemove(const MumbleProto::ChannelRemove &msg) {
 		c->clearFilterMode();
 		pmModel->forgetExpansion(c);
 		Global::get().db->clearChannelUsage(Global::get().sh->qbaDigest, c->iId);
+		Global::get().db->setChannelFavorite(Global::get().sh->qbaDigest, c->iId, false);
 
 		if (Global::get().mw->m_searchDialog) {
 			QMetaObject::invokeMethod(Global::get().mw->m_searchDialog, "on_channelRemoved", Qt::QueuedConnection,

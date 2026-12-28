@@ -100,7 +100,7 @@ public:
 
 	void updateExpansionMenu();
 
-	/// Offers the channels the user frequently enters or listens to
+	/// Offers the user's favorite channels as well as the ones they frequently enter or listen to
 	QMenu *m_frequentChannelsMenu;
 
 	void updateFrequentChannelsMenu();
@@ -314,6 +314,7 @@ public slots:
 	void on_qaChannelUnlink_triggered();
 	void on_qaChannelUnlinkAll_triggered();
 	void on_qaChannelSendMessage_triggered();
+	void on_qaChannelFavorite_triggered();
 	void on_qaChannelHide_triggered();
 	void on_qaChannelPin_triggered();
 	void on_qaChannelCopyURL_triggered();
