@@ -496,6 +496,7 @@ void MainWindow::setupGui() {
 	qteChat->setAttribute(Qt::WA_MacShowFocusRect, false);
 	qteChat->setFrameShape(QFrame::NoFrame);
 	qteLog->setFrameStyle(QFrame::NoFrame);
+	qteLog->setKeepScrolledToBottom(true);
 #endif
 
 	m_fullLog     = new LogDocument(this);
