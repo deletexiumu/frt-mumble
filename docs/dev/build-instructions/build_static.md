@@ -8,7 +8,7 @@ This will typically take 3 steps: installing dependencies, running the CMake gen
 ## Dependencies
 
 We are using [vcpkg](https://github.com/Microsoft/vcpkg) in order to manage the dependencies needed for the build. This package manager is available
-on all major platforms (Windows, Linux, macOS, probably more), so the instructions here apply to all of these systems.
+on Windows and macOS, so the instructions here apply to all of these systems.
 In order to ensure maximum reproducibility, we host our own fork of vcpkg at https://github.com/mumble-voip/vcpkg that contains vcpkg packages at the
 exact state that have been used by us to build Mumble. There are also [pre-built environments](https://github.com/mumble-voip/vcpkg/releases)
 available there.
@@ -16,7 +16,7 @@ available there.
 The entire build environment will require between 30GB and 60GB of space on your hard-drive. If installed via script, it tends to converge towards the
 lower bound whereas a manual installation usually tends towards the higher bound.
 
-Furthermore you need a C++ compiler. On Linux and MacOS that'd usually be `gcc` (`g++`) or `clang`. On Windows you probably want to use MSVC
+Furthermore you need a C++ compiler. On macOS that'd usually be `clang`. On Windows you probably want to use MSVC
 (check out [Setup Visual Studio](setup_visual_studio.md) on how to install it).
 
 
@@ -26,7 +26,7 @@ The recommended way of installing the dependencies on your system is to clone ou
 repository's root.
 
 On Windows you'll have to run the script by opening a PowerShell window, executing `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` and then
-running the mentioned script. On Linux and macOS no such preliminaries are necessary.
+running the mentioned script. On macOS no such preliminaries are necessary.
 
 If you already have vcpkg installed on your system, you should probably prefer using the manual installation of dependencies in order to avoid a
 second vcpkg installation.
@@ -37,15 +37,14 @@ second vcpkg installation.
 For common configurations, you can also use the [pre-built vcpkg environments](https://github.com/mumble-voip/vcpkg/releases) mentioned above instead of using the script.
 
 1. Download & unzip the appropriate environment from [the releases page](https://github.com/mumble-voip/vcpkg/releases).
-2. When using the `cmake` commands below, use the unzipped folder as `<vcpkg dir>` in the `-DCMAKE_TOOLCHAIN_FILE` and `-DIce_HOME` arguments. Use
+2. When using the `cmake` commands below, use the unzipped folder as `<vcpkg dir>` in the `-DCMAKE_TOOLCHAIN_FILE` argument. Use
    the corresponding triplet for `-DVCPKG_TARGET_TRIPLET`.
 
 For example, on Windows, after extracting `mumble_env.x64-windows-static-md.<hash>.7z` to `C:\mumble-env\`, `CMAKE_TOOLCHAIN_FILE` would be `C:\mumble-env\mumble_env.x64-windows-static-md.<hash>\scripts\buildsystems\vcpkg.cmake"`. (Replace `<hash>` with the commit hash in the filename, e.g. `b1fe4a4257`.)
 
 ### Manual installation
 
-Again, we advise you to use our vcpkg fork or pre-built environments. If you are using upstream vcpkg, you do not have access to a compatible version of ZeroC Ice, so you'll have
-to disable that when building the server.
+Again, we advise you to use our vcpkg fork or pre-built environments.
 
 The current list of vcpkg packages required to build Mumble can be found at https://github.com/mumble-voip/vcpkg/blob/master/mumble_dependencies.txt.
 
@@ -57,32 +56,9 @@ package you want to install and `<triplet>` is the desired target triplet. We re
 | **OS** | **Triplet** |
 |--------|-------------|
 | Windows | x64-windows-static-md |
-| Linux | x64-linux |
 | macOS | x64-osx |
 
 Therefore if you are on Windows, you'd install `boost` as `vcpkg install boost --triplet x64-windows-static-md`.
-
-
-### Additional dependencies on Linux
-
-Additional `dev` packages will need to be installed for some components in vcpkg on GNU/Linux (package names match Ubuntu packages):
-
-* `libxi(X11)`
-* `libgl1-mesa`
-* `libglu1-mesa`
-* `mesa-common`
-* `libxrandr`
-* `libxxf86vm`
-* `libbluetooth`
-* `libx11-xcb`
-
-vcpkg will also require installation of:
-
-* `python3`
-* `python2`
-* `python`
-
-Most GNU/Linux distros should have these or equivalent packages.
 
 
 ### Additional dependencies on macOS
@@ -125,25 +101,11 @@ Important configuration options
 
 | Option | Value | Description |
 | --- | --- | --- |
-| `VCPKG_TARGET_TRIPLET` | `x64-windows-static-md`, `x64-linux`, `x64-osx` or whatever the pre-built environment used | The vcpkg triplet chosen when installing the dependencies via vcpkg |
+| `VCPKG_TARGET_TRIPLET` | `x64-windows-static-md`, `x64-osx` or whatever the pre-built environment used | The vcpkg triplet chosen when installing the dependencies via vcpkg |
 | `CMAKE_TOOLCHAIN_FILE` | `<vcpkg_root>/scripts/buildsystems/vcpkg.cmake` | |
-| `Ice_HOME` | `<vcpkg dir>/installed/x64-windows-static-md` | Required if you build with Ice (enabled by default) |
 | `static` | `ON` | |
 
 `<vcpkg dir>` is a placeholder for your prepared build environment vcpkg setup (the path to the vcpkg directory created by the get_dependency script, or the path to your pre-built environment).
-
-For Linux the cmake invokation may be (using the default generator `make`):
-
-```bash
-# From your build/ directory
-cmake \
-      "-DVCPKG_TARGET_TRIPLET=x64-linux" \
-      "-Dstatic=ON" \
-      "-DCMAKE_TOOLCHAIN_FILE=<vcpkg dir>/scripts/buildsystems/vcpkg.cmake" \
-      "-DIce_HOME=<vcpkg dir>/installed/x64-linux" \
-      "-DCMAKE_BUILD_TYPE=Release" \
-      ..
-```
 
 For macOS the command may be:
 ```bash
@@ -152,7 +114,6 @@ cmake \
       "-DVCPKG_TARGET_TRIPLET=x64-osx" \
       "-Dstatic=ON" \
       "-DCMAKE_TOOLCHAIN_FILE=<vcpkg dir>/scripts/buildsystems/vcpkg.cmake" \
-      "-DIce_HOME=<vcpkg dir>/installed/x64-osx" \
       "-DCMAKE_BUILD_TYPE=Release" \
       ..
 ```
@@ -166,7 +127,6 @@ cmake -G "NMake Makefiles" `
       "-DVCPKG_TARGET_TRIPLET=x64-windows-static-md" `
       "-Dstatic=ON" `
       "-DCMAKE_TOOLCHAIN_FILE=<vcpkg dir>/scripts/buildsystems/vcpkg.cmake" `
-      "-DIce_HOME=<vcpkg dir>/installed/x64-windows-static-md" `
       "-DCMAKE_BUILD_TYPE=Release" `
       ..
 ```

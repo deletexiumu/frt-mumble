@@ -49,7 +49,6 @@ to perform this HTTP request automatically.
 
 In order to actually build Mumble, you can follow one of the following instruction sets:
 - [Build on Windows](build_windows.md)
-- [Build on Linux](build_linux.md)
 - [Build on macOS](build_macos.md)
 - [Static build](build_static.md)
 
