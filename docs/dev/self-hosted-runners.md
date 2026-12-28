@@ -38,6 +38,10 @@ everything each time, the workflow keeps these in the runner's tool cache
 
 GitHub's cache actions are skipped on these machines.
 
+These machines have many cores, so Ninja would start a link for every test program at once
+when the compiler cache is warm. The workflow allows at most 6 links at the same time, because
+more ran the Windows machine out of memory.
+
 ## macOS
 
 - Runner directory: `~/actions-runner/frt-mumble`, started at login by a LaunchAgent
