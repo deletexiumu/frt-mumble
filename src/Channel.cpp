@@ -106,6 +106,10 @@ void Channel::clearFilterMode() {
 	}
 }
 
+bool Channel::isInaccessible() const {
+	return hasEnterRestrictions.load() && !localUserCanEnter.load();
+}
+
 bool Channel::isFiltered() const {
 	if (!Global::get().s.bFilterActive) {
 		// Channel filtering is disabled

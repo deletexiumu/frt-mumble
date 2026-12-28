@@ -77,6 +77,8 @@ public:
 	void setFilterMode(ChannelFilterMode filterMode);
 	void clearFilterMode();
 	bool isFiltered() const;
+	/// @returns Whether access restrictions prevent the local user from entering this channel
+	bool isInaccessible() const;
 
 	static QHash< unsigned int, Channel * > c_qhChannels;
 	static QReadWriteLock c_qrwlChannels;
