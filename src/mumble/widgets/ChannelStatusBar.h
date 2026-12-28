@@ -13,6 +13,7 @@
 #include <QtWidgets/QAbstractButton>
 #include <QtWidgets/QScrollArea>
 
+class QMenu;
 class QToolButton;
 
 /// Displays a single channel together with the way in which the local user is related to it
@@ -28,6 +29,9 @@ public:
 
 	QSize sizeHint() const override;
 
+	/// Adds a button at the end of the row that opens the given menu
+	void setFrequentChannelsMenu(QMenu *menu);
+
 signals:
 	void stopListeningRequested();
 
@@ -38,7 +42,11 @@ protected:
 private:
 	const ChannelBadge::Type m_type;
 	const QString m_path;
-	QToolButton *m_stopListening = nullptr;
+	/// The button at the end of the row, if any
+	QToolButton *m_button = nullptr;
+
+	/// @returns The width of the button at the end of the row
+	int buttonWidth() const;
 };
 
 /// Permanently displays which channel the local user is in and which ones they are listening to
@@ -60,6 +68,8 @@ public:
 
 	/// Sets the channels to be displayed. If there are none, the bar is hidden.
 	void setEntries(const QList< Entry > &entries);
+	/// Sets the menu that offers the channels the local user frequently uses
+	void setFrequentChannelsMenu(QMenu *menu);
 
 signals:
 	void channelClicked(unsigned int channelID);
@@ -73,6 +83,7 @@ private:
 	static constexpr int MAX_VISIBLE_ROWS = 6;
 
 	QList< Entry > m_entries;
+	QMenu *m_frequentChannelsMenu = nullptr;
 
 	void rebuild();
 };
