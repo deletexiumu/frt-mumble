@@ -80,7 +80,7 @@ protected:
 	QIcon qiAuthenticated, qiChannel, qiLinkedChannel, qiActiveChannel;
 	QIcon qiFriend;
 	QIcon qiComment, qiCommentSeen, qiFilter, qiPin;
-	QIcon qiLock_locked, qiLock_unlocked;
+	QIcon qiLock_locked;
 	QIcon qiEar;
 	ModelItem *miRoot;
 	QSet< Channel * > qsLinked;

@@ -273,7 +273,7 @@ void UserView::mouseReleaseEvent(QMouseEvent *evt) {
 					break;
 			}
 
-			if (channel->hasEnterRestrictions) {
+			if (channel->isInaccessible()) {
 				commentIconPxOffset -= m_iconTotalDimension;
 			}
 		}

@@ -261,7 +261,6 @@ UserModel::UserModel(QObject *p) : QAbstractItemModel(p) {
 	qiFilter          = QIcon(QLatin1String("skin:filter.svg"));
 	qiPin             = QIcon(QLatin1String("skin:pin.svg"));
 	qiLock_locked     = QIcon(QLatin1String("skin:lock_locked.svg"));
-	qiLock_unlocked   = QIcon(QLatin1String("skin:lock_unlocked.svg"));
 	qiEar             = QIcon(QLatin1String("skin:ear.svg"));
 
 	ModelItem::bUsersTop = Global::get().s.bUserTop;
@@ -567,13 +566,8 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 						break;
 				}
 
-				// Show a lock icon for enter restricted channels
-				if (c->hasEnterRestrictions.load()) {
-					if (c->localUserCanEnter.load()) {
-						l << qiLock_unlocked;
-					} else {
-						l << qiLock_locked;
-					}
+				if (c->isInaccessible()) {
+					l << qiLock_locked;
 				}
 				return l;
 			case Qt::FontRole:
@@ -847,16 +841,13 @@ QVariant UserModel::otherRoles(const QModelIndex &idx, int role) const {
 												   "valign=\"middle\">%13</td></tr>"
 												   "<tr><td><img src=\"skin:lock_locked.svg\" height=64 /></td><td "
 												   "valign=\"middle\">%14</td></tr>"
-												   "<tr><td><img src=\"skin:lock_unlocked.svg\" height=64 /></td><td "
-												   "valign=\"middle\">%15</td></tr>"
 												   "</table>")
 							.arg(tr("This shows the flags the channel has, if any:"),
 								 tr("Channel has a new comment set (click to show)"),
 								 tr("Channel has a comment set, which you've already seen. (click to show)"),
 								 tr("Channel will be hidden when filtering is enabled"),
 								 tr("Channel will be pinned when filtering is enabled"),
-								 tr("Channel has access restrictions so that you can't enter it"),
-								 tr("Channel has access restrictions but you can enter nonetheless"));
+								 tr("Channel has access restrictions so that you can't enter it"));
 			}
 			break;
 	}
