@@ -637,6 +637,12 @@ ChannelBadge::Types UserModel::getBadges(const Channel *c) const {
 	return badges;
 }
 
+int UserModel::getUserCount(const Channel *c) const {
+	const ModelItem *item = ModelItem::c_qhChannels.value(c);
+
+	return item ? item->iUsers : 0;
+}
+
 void UserModel::updateBadges() const {
 	// Badges also depend on channels other than the one they are displayed for
 	Global::get().mw->qtvUsers->viewport()->update();

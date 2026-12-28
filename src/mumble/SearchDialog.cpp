@@ -6,6 +6,7 @@
 #include "SearchDialog.h"
 #include "Accessibility.h"
 #include "Channel.h"
+#include "ChannelBadge.h"
 #include "ClientUser.h"
 #include "MainWindow.h"
 #include "SearchDialogItemDelegate.h"
@@ -13,12 +14,14 @@
 #include "UserModel.h"
 #include "Global.h"
 
+#include <QApplication>
 #include <QContextMenuEvent>
 #include <QFontMetrics>
 #include <QHash>
 #include <QHideEvent>
 #include <QIcon>
 #include <QKeyEvent>
+#include <QPalette>
 #include <QReadLocker>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
@@ -53,6 +56,22 @@ QString SearchDialog::toString(ChannelAction action) {
 	throw "Function incomplete or invalid enum value passed";
 }
 
+static constexpr int TYPE_COLUMN  = 0;
+static constexpr int MATCH_COLUMN = 1;
+
+/**
+ * @returns The given text (which must not contain rich text) in a less prominent color than regular text
+ */
+static QString toSecondaryText(const QString &text) {
+	const QColor foreground = QApplication::palette().color(QPalette::Text);
+	const QColor background = QApplication::palette().color(QPalette::Base);
+	const QColor blended((3 * foreground.red() + 2 * background.red()) / 5,
+						 (3 * foreground.green() + 2 * background.green()) / 5,
+						 (3 * foreground.blue() + 2 * background.blue()) / 5);
+
+	return QString::fromLatin1("<span style=\"color: %1\">%2</span>").arg(blended.name(), text.toHtmlEscaped());
+}
+
 class SearchResultItem : public QTreeWidgetItem {
 	Q_DISABLE_COPY(SearchResultItem)
 
@@ -61,9 +80,6 @@ public:
 	SearchResultItem(const SearchResult &result, unsigned int id, parent_t parent,
 					 QTreeWidgetItem *precedingItem = nullptr)
 		: QTreeWidgetItem(parent, precedingItem), m_result(result), m_id(id) {
-		constexpr int TYPE_COLUMN  = 0;
-		constexpr int MATCH_COLUMN = 1;
-
 		if (m_result.type == SearchType::User) {
 			QIcon userIcon = QIcon(QLatin1String("skin:talking_off.svg"));
 			setIcon(TYPE_COLUMN, userIcon);
@@ -71,15 +87,42 @@ public:
 
 		setChildIndicatorPolicy(QTreeWidgetItem::DontShowIndicator);
 
-		const qsizetype begin  = m_result.begin;
-		const qsizetype length = m_result.length;
-		const QString matchText =
-			m_result.fullText.replace(begin, length, "<b>" + m_result.fullText.mid(begin, length) + "</b>");
+		const qsizetype begin   = m_result.begin;
+		const qsizetype length  = m_result.length;
+		const QString matchText = m_result.fullText.left(begin).toHtmlEscaped() + "<b>"
+								  + m_result.fullText.mid(begin, length).toHtmlEscaped() + "</b>"
+								  + m_result.fullText.mid(begin + length).toHtmlEscaped();
 
 		setData(MATCH_COLUMN, Qt::DisplayRole, std::move(matchText));
 		setData(MATCH_COLUMN, SearchDialogItemDelegate::CHANNEL_TREE_ROLE, m_result.channelHierarchy);
 
 		setTextAlignment(MATCH_COLUMN, Qt::AlignLeft | Qt::AlignVCenter);
+	}
+
+	/// Channels can change while they are being displayed, so everything that depends on their state is determined on
+	/// demand
+	QVariant data(int column, int role) const override {
+		const Channel *channel = m_result.type == SearchType::Channel ? Channel::get(m_id) : nullptr;
+
+		if (channel) {
+			const UserModel *model = Global::get().mw->pmModel;
+
+			if (column == TYPE_COLUMN && role == Qt::DecorationRole && channel->isInaccessible()) {
+				return QIcon(QLatin1String("skin:lock_locked.svg"));
+			}
+			if (column == MATCH_COLUMN && role == Qt::DisplayRole) {
+				const int userCount = model->getUserCount(channel);
+				const QString name  = QTreeWidgetItem::data(column, role).toString();
+
+				return userCount > 0 ? name + toSecondaryText(QString::fromLatin1(" (%1)").arg(userCount)) : name;
+			}
+			if (column == MATCH_COLUMN && role == SearchDialogItemDelegate::CHANNEL_BADGES_ROLE) {
+				return static_cast< int >(model->getBadges(channel)
+										  & (ChannelBadge::Current | ChannelBadge::Listening));
+			}
+		}
+
+		return QTreeWidgetItem::data(column, role);
 	}
 
 	unsigned int getID() const { return m_id; }
@@ -150,6 +193,11 @@ SearchDialog::SearchDialog(QWidget *parent) : QWidget(parent), m_itemDelegate(ne
 	if (Global::get().mw) {
 		QObject::connect(Global::get().mw, &MainWindow::serverSynchronized, this,
 						 &SearchDialog::on_serverConnectionSynchronized);
+
+		// The displayed channels contain information about the users in them
+		const auto updateResults = [this]() { searchResultTree->viewport()->update(); };
+		QObject::connect(Global::get().mw->pmModel, &UserModel::rowsInserted, this, updateResults);
+		QObject::connect(Global::get().mw->pmModel, &UserModel::rowsRemoved, this, updateResults);
 
 		// Add the action to toggle the search dialog to this dialof as well in order to make sure that
 		// toggling it off again also works when the search dialog has focus.
@@ -301,16 +349,21 @@ QString getChannelHierarchy(const Channel &channel, bool includeSource) {
 	}
 
 	const Channel *currentChannel = &channel;
-	;
 	while ((currentChannel = currentChannel->cParent)) {
 		channels.push(currentChannel);
 	}
 
-	const QString separator = Global::get().s.qsHierarchyChannelSeparator;
+	if (channels.size() > 1) {
+		// All channels are descendants of the root channel, so there is no point in mentioning it
+		channels.pop();
+	}
+
+	const QString separator =
+		toSecondaryText(QString::fromLatin1(" %1 ").arg(Global::get().s.qsHierarchyChannelSeparator.trimmed()));
 
 	QString hierarchy;
 	while (!channels.empty()) {
-		hierarchy += channels.top()->qsName;
+		hierarchy += channels.top()->qsName.toHtmlEscaped();
 		channels.pop();
 
 		if (!channels.empty()) {
@@ -319,6 +372,23 @@ QString getChannelHierarchy(const Channel &channel, bool includeSource) {
 	}
 
 	return hierarchy;
+}
+
+/**
+ * Determines how relevant the given channel is to the local user. The lower the returned value, the more relevant it
+ * is.
+ */
+int getRank(const Channel &channel) {
+	const ChannelBadge::Types badges = Global::get().mw->pmModel->getBadges(&channel);
+
+	if (badges & ChannelBadge::Current) {
+		return 0;
+	}
+	if (badges & ChannelBadge::Listening) {
+		return 1;
+	}
+
+	return channel.isInaccessible() ? 3 : 2;
 }
 
 void SearchDialog::search(const QString &searchTerm) {
@@ -386,10 +456,15 @@ void SearchDialog::search(const QString &searchTerm) {
 
 	// Continue doing the same for channels
 	if (searchChannels) {
-		QReadLocker userLock(&Channel::c_qrwlChannels);
+		QHash< unsigned int, Channel * > channels;
+		{
+			// Looking up the badges of a channel requires this lock as well
+			QReadLocker channelLock(&Channel::c_qrwlChannels);
+			channels = Channel::c_qhChannels;
+		}
 
-		QHash< unsigned int, Channel * >::const_iterator it = Channel::c_qhChannels.constBegin();
-		while (it != Channel::c_qhChannels.constEnd()) {
+		QHash< unsigned int, Channel * >::const_iterator it = channels.constBegin();
+		while (it != channels.constEnd()) {
 			const Channel *currentChannel = it.value();
 
 			SearchResult result;
@@ -401,6 +476,8 @@ void SearchDialog::search(const QString &searchTerm) {
 
 			if (result) {
 				result.channelHierarchy = getChannelHierarchy(*currentChannel, false);
+				result.rank             = getRank(*currentChannel);
+				result.userCount        = Global::get().mw->pmModel->getUserCount(currentChannel);
 				// As the channel ID is never negative, we can safely cast it to an unsigned int
 				matches.insert({ result, static_cast< unsigned int >(currentChannel->iId) });
 			}

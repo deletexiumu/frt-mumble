@@ -107,8 +107,6 @@ protected:
 	/// 	the parent of the provided item is used directly.
 	void removeChannelListener(ModelItem *item, ModelItem *citem = nullptr);
 
-	/// @returns How the local user is related to the given channel
-	ChannelBadge::Types getBadges(const Channel *c) const;
 	void updateBadges() const;
 
 public:
@@ -119,6 +117,11 @@ public:
 
 	UserModel(QObject *parent = 0);
 	~UserModel() Q_DECL_OVERRIDE;
+
+	/// @returns How the local user is related to the given channel
+	ChannelBadge::Types getBadges(const Channel *c) const;
+	/// @returns The number of users and listeners in the given channel and its descendants
+	int getUserCount(const Channel *c) const;
 
 	QModelIndex index(ClientUser *, int column = 0) const;
 	QModelIndex index(Channel *, int column = 0) const;
