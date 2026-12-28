@@ -35,6 +35,11 @@
 				</div>
 			</div>
 			<button type="button" class="button latest" id="latest" hidden>回到最新一句</button>
+			<div class="composer">
+				<label>我来说，译成 <select id="speakLanguage"></select></label>
+				<button type="button" class="button primary" id="speak" aria-describedby="speak-hint">按住说话</button>
+				<small id="speak-hint">只在这里翻译，按住期间不会发到频道</small>
+			</div>
 			<footer class="feed-footer">
 				<span id="statistics"></span>
 				<span class="feed-tools">
@@ -138,7 +143,7 @@
 				<label class="field">
 					<span>自定义术语</span>
 					<textarea id="customTerms" rows="4" spellcheck="false" placeholder="每行一条，例如：&#10;CFNI=暴风舰队型&#10;4-HWWF"></textarea>
-					<small>不写等号时，这个词保持原样不翻译</small>
+					<small>对方语言写在等号左边，我的语言写在右边。不写等号时，这个词保持原样</small>
 				</label>
 				<label class="field">
 					<span>查术语</span>

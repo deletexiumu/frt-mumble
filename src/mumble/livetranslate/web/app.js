@@ -83,12 +83,13 @@ function handleEvent(event) {
 		case "status": applyStatus(event); break;
 		case "statistics": renderStatistics(event); break;
 		case "caption": updateCaption(event.caption); break;
-		case "audio": player.add(event.caption, event.pcm); break;
+		case "audio": handleAudio(event); break;
 	}
 }
 
 function showDisconnected(message = "和 Mumble 的连接断开了，Mumble 重新运行后会自动恢复") {
 	status = null;
+	microphone.render();
 	$("status").dataset.state = "error";
 	$("status-text").textContent = "未连接";
 	showNotice(message, true);
@@ -125,6 +126,7 @@ function applyStatus(next) {
 		showNotice("");
 	}
 	renderEmpty();
+	microphone.render();
 }
 
 function renderStatistics(statistics) {
@@ -207,6 +209,7 @@ function applyState(next) {
 	$("betaFormat").checked = Boolean(settings().betaFormat);
 	$("voice-field").hidden = !capabilities.voice;
 	setValue("voice", settings().voice || "");
+	fillSelect($("speakLanguage"), LANGUAGES, config.speakLanguage);
 	$("lanes").value = config.lanes;
 	$("threshold").value = config.threshold;
 
@@ -265,7 +268,7 @@ for (const id of ["baseUrl", "voice"]) {
 	$(id).addEventListener("change", (event) => postSettings({ [id]: event.target.value }));
 }
 $("betaFormat").addEventListener("change", (event) => postSettings({ betaFormat: event.target.checked }));
-for (const id of ["myLanguage", "otherLanguage", "customTerms"]) {
+for (const id of ["myLanguage", "otherLanguage", "customTerms", "speakLanguage"]) {
 	$(id).addEventListener("change", (event) => post("config", { [id]: event.target.value }));
 }
 for (const id of ["lanes", "threshold"]) {
@@ -340,8 +343,12 @@ function createCaption(caption) {
 	const speaker = document.createElement("div");
 	speaker.className = "caption-speaker";
 	const name = document.createElement("b");
-	name.textContent = name.title = caption.speaker || "已离开的用户";
-	name.className = `speaker-${speakerColor(caption.speaker)}`;
+	if (caption.own) {
+		name.textContent = `我说，译成${LANGUAGES[caption.language] || caption.language}`;
+	} else {
+		name.textContent = name.title = caption.speaker || "已离开的用户";
+		name.className = `speaker-${speakerColor(caption.speaker)}`;
+	}
 	const time = document.createElement("time");
 	time.textContent = new Date(caption.start).toLocaleTimeString("zh-CN", { hour12: false });
 	speaker.append(name, time);
@@ -353,7 +360,48 @@ function createCaption(caption) {
 	source.className = "caption-source";
 	text.append(target, source);
 	element.append(speaker, text);
-	return { element, target, source, caption };
+	const entry = { element, target, source, caption, chunks: [] };
+	if (caption.own) {
+		element.classList.add("own");
+		text.append(createTools(entry));
+	}
+	return entry;
+}
+
+function createTools(entry) {
+	const tools = document.createElement("div");
+	tools.className = "caption-tools";
+	const add = (label, action) => {
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "link";
+		button.textContent = label;
+		button.addEventListener("click", () => action(button));
+		tools.append(button);
+		return button;
+	};
+	// Only available if the audio arrived while this page was open
+	entry.playButton = add("播放译文", () => player.replay(entry.chunks));
+	entry.playButton.hidden = true;
+	entry.copyButton = add("复制译文", async (button) => {
+		await navigator.clipboard.writeText(entry.caption.target.trim());
+		button.textContent = "已复制";
+		setTimeout(() => { button.textContent = "复制译文"; }, 1500);
+	});
+	return tools;
+}
+
+function handleAudio({ caption, pcm }) {
+	const entry = captions.get(caption);
+	if (entry && entry.caption.own) {
+		// Is always generated, but might not be wanted right now
+		entry.chunks.push(pcm);
+		entry.playButton.hidden = false;
+		if (!state.config.wantAudio) {
+			return;
+		}
+	}
+	player.add(caption, pcm);
 }
 
 /// Colors are assigned in order of appearance, so that they only repeat if there are many speakers
@@ -365,18 +413,22 @@ function speakerColor(name) {
 	return speakerColors.get(name);
 }
 
-function renderCaption({ element, target, source, caption }) {
+function renderCaption({ element, target, source, caption, copyButton }) {
 	// Models that can't stay silent are told to answer with a dash
 	const translation = /^[\s\-–—.…]*$/.test(caption.target) ? "" : caption.target.trim();
 	const original = caption.source.trim();
 	const { config } = state;
-	const targetLanguage = config.direction === "toOther" ? config.otherLanguage : config.myLanguage;
-	const same = config.direction !== "both" && !translation && isWrittenIn(original, targetLanguage);
+	const targetLanguage = caption.own ? caption.language
+		: config.direction === "toOther" ? config.otherLanguage : config.myLanguage;
+	const same = (caption.own || config.direction !== "both") && !translation && isWrittenIn(original, targetLanguage);
 	const untranslated = caption.final && !translation && !same;
 
 	element.classList.toggle("live", !caption.final);
 	element.classList.toggle("same", same || untranslated);
-	element.hidden = same && $("hideSame").checked;
+	element.hidden = same && !caption.own && $("hideSame").checked;
+	if (copyButton) {
+		copyButton.hidden = !translation;
+	}
 	target.replaceChildren(...(same || untranslated ? glossary.mark(original) : glossary.mark(translation)));
 	source.replaceChildren(...(untranslated ? ["没有收到译文"] : same ? [] : glossary.mark(original)));
 }
@@ -389,7 +441,7 @@ function regroup() {
 			continue;
 		}
 		element.classList.toggle("first",
-			!previous || previous.session !== caption.session || caption.start - previous.start > 60000);
+			!previous || previous.session !== caption.session || previous.language !== caption.language || caption.start - previous.start > 60000);
 		previous = caption;
 	}
 }
@@ -412,7 +464,7 @@ $("latest").addEventListener("click", () => {
 
 $("export").addEventListener("click", () => {
 	const lines = [...captions.values()].map(({ caption }) =>
-		`[${new Date(caption.start).toLocaleString("zh-CN", { hour12: false })}] ${caption.speaker}\n`
+		`[${new Date(caption.start).toLocaleString("zh-CN", { hour12: false })}] ${caption.own ? "我" : caption.speaker}\n`
 		+ `${caption.target.trim()}\n${caption.source.trim()}\n`);
 	const link = document.createElement("a");
 	link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain" }));
@@ -437,9 +489,6 @@ const player = {
 	time: 0,
 
 	add(id, pcm) {
-		if (!this.context) {
-			this.context = new AudioContext({ sampleRate: 24000 });
-		}
 		let entry = this.queue.find((candidate) => candidate.id === id);
 		if (!entry) {
 			entry = { id, chunks: [], complete: this.completed.has(id) };
@@ -459,8 +508,16 @@ const player = {
 			this.play();
 		}
 	},
+	replay(chunks) {
+		this.stop();
+		this.queue.push({ id: null, chunks: [...chunks], complete: true });
+		this.play();
+	},
 	/// Only the first caption is played, so that people who talked at the same time are read out one after another
 	play() {
+		if (microphone.isActive) {
+			return;
+		}
 		while (this.queue.length) {
 			const [entry] = this.queue;
 			entry.chunks.splice(0).forEach((chunk) => this.schedule(chunk));
@@ -476,6 +533,7 @@ const player = {
 		if (!samples.length) {
 			return;
 		}
+		this.context ||= new AudioContext({ sampleRate: 24000 });
 		const buffer = this.context.createBuffer(1, samples.length, 24000);
 		buffer.getChannelData(0).set(Float32Array.from(samples, (sample) => sample / 32768));
 		const source = this.context.createBufferSource();
@@ -502,6 +560,66 @@ $("run").addEventListener("click", () => {
 	}
 	post(active ? "stop" : "start");
 });
+
+/* Own speech */
+
+const microphone = {
+	isActive: false,
+	/// Whether Mumble has been listening since the button was pressed
+	wasCapturing: false,
+	timer: null,
+	/// Keeps the requests in order, even if the button is only touched briefly
+	pending: Promise.resolve(),
+
+	send(active) {
+		this.pending = this.pending.then(() => post("speak", { active }));
+	},
+	set(active) {
+		if (active === this.isActive) {
+			return;
+		}
+		this.isActive = active;
+		this.wasCapturing = false;
+		clearInterval(this.timer);
+		if (active) {
+			// It would be picked up by the microphone
+			player.stop();
+			// Without being told repeatedly, Mumble assumes that the page is gone
+			this.timer = setInterval(() => this.send(true), 1000);
+		}
+		this.send(active);
+		this.render();
+		if (!active) {
+			// Mumble keeps listening for a moment
+			setTimeout(() => player.play(), 500);
+		}
+	},
+	render() {
+		const isCapturing = this.isActive && status && status.capturing;
+		this.wasCapturing ||= isCapturing;
+		$("speak").classList.toggle("active", this.isActive);
+		$("speak").textContent = !this.isActive ? "按住说话"
+			: isCapturing ? "正在听，松开结束"
+				: this.wasCapturing || (status && status.message) ? "已停止听，请松开" : "正在准备";
+	},
+};
+$("speak").addEventListener("pointerdown", (event) => {
+	if (event.button === 0) {
+		$("speak").setPointerCapture(event.pointerId);
+		microphone.set(true);
+	}
+});
+$("speak").addEventListener("keydown", (event) => {
+	if (event.key === " " || event.key === "Enter") {
+		event.preventDefault();
+		microphone.set(true);
+	}
+});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture", "keyup", "blur"]) {
+	$("speak").addEventListener(type, () => microphone.set(false));
+}
+$("speak").addEventListener("contextmenu", (event) => event.preventDefault());
+window.addEventListener("blur", () => microphone.set(false));
 
 /* Glossary */
 

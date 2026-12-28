@@ -28,8 +28,10 @@ struct PromptOptions {
 	QString otherLanguage;
 	/// Whether to include the terms of EVE Online
 	bool eveTerms = false;
-	/// One term per line, optionally followed by "=" and its translation
+	/// One term of the other language per line, optionally followed by "=" and its translation into the own one
 	QString customTerms;
+	/// Whether the translations of the custom terms are of use for the languages above
+	bool customTranslations = true;
 };
 
 QString targetLanguage(const PromptOptions &options);

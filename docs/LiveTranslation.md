@@ -3,8 +3,11 @@
 Mumble can translate what other users say while they are speaking. *Self → Live Translation…* opens a web page that shows
 the captions and contains all settings. The page is served by Mumble itself and is only accessible from the same computer.
 
-Only the audio that other users transmit to you is translated. Your own microphone isn't part of it. While you are
-deafened, the server doesn't send any audio, so that there is nothing to translate.
+While you are deafened, the server doesn't send any audio, so that there is nothing to translate.
+
+In order to find out how to say something in another language, select the language at the bottom of the page and hold
+the button while speaking. This is translated for you only: Nothing is transmitted to the server meanwhile, regardless
+of the transmission mode. The translation can be copied and played.
 
 **The audio is sent to the service that you select.** Make sure that the people you are talking to agree with that. If
 the audio must not leave your network, use a self-hosted model.

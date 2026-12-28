@@ -738,7 +738,12 @@ int main(int argc, char **argv) {
 		const ClientUser *self = ClientUser::get(Global::get().uiSession);
 		return self && (self->bSelfDeaf || self->bDeaf);
 	};
-	Global::get().liveTranslate = new LiveTranslate::Service(Global::get().qdBasePath, environment);
+	environment.captureMicrophone = [](bool enable) {
+		static std::unique_ptr< AudioInput::LevelMonitor > monitor;
+		monitor = enable ? std::make_unique< AudioInput::LevelMonitor >() : nullptr;
+	};
+	environment.suppressTransmission = [](bool enable) { Global::get().suppressTransmission = enable; };
+	Global::get().liveTranslate      = new LiveTranslate::Service(Global::get().qdBasePath, environment);
 	if (Global::get().liveTranslate->startsWithClient()) {
 		Global::get().liveTranslate->open();
 	}

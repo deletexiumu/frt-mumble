@@ -34,6 +34,10 @@ public:
 		std::function< QString(quint32 session) > speakerName;
 		std::function< bool() > isConnected;
 		std::function< bool() > isDeafened;
+		/// Lets addMicrophone() receive audio
+		std::function< void(bool enable) > captureMicrophone;
+		/// Keeps the audio of the microphone from being transmitted to the server
+		std::function< void(bool enable) > suppressTransmission;
 		/// Time after which the translation stops if no page is open. Closing the page looks like stopping, but the
 		/// service would continue to cost money. Reloading the page must not have an effect, though.
 		int unattendedMs = 60 * 1000;
@@ -54,6 +58,8 @@ public:
 	/// Called on the audio thread
 	void addAudio(quint32 session, unsigned int sampleRate, const float *pcm, unsigned int frames,
 				  unsigned int channels);
+	/// Called on the audio thread
+	void addMicrophone(unsigned int sampleRate, const short *pcm, unsigned int frames);
 
 private:
 	enum class State { Idle, Connecting, Running, Error };
@@ -66,6 +72,12 @@ private:
 	QString model() const;
 	SessionConfig sessionConfig() const;
 	PromptOptions promptOptions() const;
+	/// The configuration for translating what the user of this client says
+	SessionConfig ownSessionConfig() const;
+	/// Fills in everything that doesn't depend on the languages
+	SessionConfig sessionConfig(const PromptOptions &options) const;
+	/// @returns Why the configuration can't be used or an empty string
+	QString findProblem(const SessionConfig &config) const;
 
 	WebServer::Response handleRequest(const QByteArray &method, const QByteArray &path, const QJsonObject &body);
 	QJsonObject state() const;
@@ -83,6 +95,13 @@ private:
 	/// Sets the pointer to nullptr
 	void removeInterpreter(Interpreter *&interpreter);
 	void handleCaption(const Caption &caption);
+
+	/// The page calls this repeatedly while the button is being held
+	void hold();
+	void release();
+	void startCapture();
+	void endCapture(qint64 now);
+	void tickCapture(qint64 now);
 
 	void tick();
 	void broadcastStatus(qint64 now);
@@ -104,6 +123,19 @@ private:
 
 	/// Only exists while the translation is running
 	Interpreter *m_interpreter = nullptr;
+
+	/// Translates what the user of this client says. Created on demand.
+	Interpreter *m_ownInterpreter = nullptr;
+	AudioTap m_microphone;
+	std::atomic< bool > m_isCapturing{ false };
+	bool m_gotMicrophone  = false;
+	qint64 m_captureUntil = 0;
+	/// Number of ticks after which the button counts as released, unless the page reports it again. 0 if it is not
+	/// being held. Counting instead of measuring the time makes sure that a blocked event loop doesn't have an effect.
+	int m_holdTicks        = 0;
+	bool m_isSuppressed    = false;
+	qint64 m_suppressUntil = 0;
+
 	QList< Caption > m_captions;
 
 	double m_sentSeconds   = 0;

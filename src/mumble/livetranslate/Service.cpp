@@ -21,8 +21,14 @@ namespace {
 	constexpr int MAX_LANES                  = 4;
 	constexpr int WARNING_MS                 = 15 * 1000;
 	constexpr qsizetype MAX_CAPTIONS         = 300;
-	constexpr qint64 BYTES_PER_SAMPLE        = 2;
-	constexpr qint64 OUTPUT_BYTES_PER_SECOND = 24000 * BYTES_PER_SAMPLE;
+	constexpr qint64 OUTPUT_BYTES_PER_SECOND = 24000 * sizeof(qint16);
+
+	/// The session ID of the user of this client. The server never assigns it.
+	constexpr quint32 OWN_SESSION = 0;
+	constexpr int MAX_CAPTURE_MS  = 60 * 1000;
+	/// The audio of the last moments is still on its way when the button is released
+	constexpr int CAPTURE_TAIL_MS = 200;
+	constexpr int HOLD_TICKS      = 3000 / TICK_MS;
 
 	const QString CONFIG_FILE = QStringLiteral("live_translate.json");
 
@@ -30,6 +36,8 @@ namespace {
 		return { { "id", QString::number(caption.id) },
 				 { "session", static_cast< qint64 >(caption.session) },
 				 { "speaker", caption.speaker },
+				 { "own", caption.session == OWN_SESSION },
+				 { "language", caption.language },
 				 { "start", caption.start },
 				 { "source", caption.source },
 				 { "target", caption.target },
@@ -48,6 +56,7 @@ namespace {
 				 { "eveTerms", true },
 				 { "customTerms", "" },
 				 { "startWithClient", false },
+				 { "speakLanguage", "en" },
 				 { "port", DEFAULT_PORT } };
 	}
 } // namespace
@@ -62,6 +71,12 @@ Service::Service(const QDir &directory, Environment environment, QObject *parent
 
 Service::~Service() {
 	m_running = false;
+	if (m_isCapturing) {
+		m_environment.captureMicrophone(false);
+	}
+	if (m_isSuppressed) {
+		m_environment.suppressTransmission(false);
+	}
 }
 
 QUrl Service::open() {
@@ -87,6 +102,12 @@ void Service::addAudio(quint32 session, unsigned int sampleRate, const float *pc
 					   unsigned int channels) {
 	if (m_running.load(std::memory_order_relaxed) && session != 0) {
 		m_tap.push(session, sampleRate, pcm, frames, channels);
+	}
+}
+
+void Service::addMicrophone(unsigned int sampleRate, const short *pcm, unsigned int frames) {
+	if (m_isCapturing.load(std::memory_order_relaxed)) {
+		m_microphone.push(OWN_SESSION, sampleRate, pcm, frames, 1, 1.0f / 32768.0f);
 	}
 }
 
@@ -129,8 +150,9 @@ void Service::saveConfig() const {
 }
 
 void Service::updateConfig(const QJsonObject &changes) {
-	static const QStringList plainKeys = { "myLanguage", "otherLanguage", "direction",   "wantAudio",      "lanes",
-										   "threshold",  "eveTerms",      "customTerms", "startWithClient" };
+	static const QStringList plainKeys = { "myLanguage",      "otherLanguage", "direction", "wantAudio",
+										   "lanes",           "threshold",     "eveTerms",  "customTerms",
+										   "startWithClient", "speakLanguage" };
 	for (const QString &key : plainKeys) {
 		// A value of the wrong type would silently turn into its default later on
 		if (changes.contains(key) && changes[key].type() == m_config[key].type()) {
@@ -190,8 +212,26 @@ PromptOptions Service::promptOptions() const {
 }
 
 SessionConfig Service::sessionConfig() const {
-	const PromptOptions options = promptOptions();
+	return sessionConfig(promptOptions());
+}
 
+SessionConfig Service::ownSessionConfig() const {
+	PromptOptions options = promptOptions();
+	options.direction     = Direction::ToOther;
+
+	const QString language = m_config["speakLanguage"].toString();
+	if (language != options.otherLanguage) {
+		options.otherLanguage      = language;
+		options.customTranslations = false;
+	}
+
+	SessionConfig config = sessionConfig(options);
+	// The user might want to play the translation to somebody
+	config.wantAudio = true;
+	return config;
+}
+
+SessionConfig Service::sessionConfig(const PromptOptions &options) const {
 	SessionConfig config;
 	config.provider       = m_config["provider"].toString();
 	config.model          = model();
@@ -230,6 +270,15 @@ WebServer::Response Service::handleRequest(const QByteArray &method, const QByte
 		start();
 	} else if (path == "/api/stop") {
 		stop();
+	} else if (path == "/api/speak") {
+		if (!body["active"].toBool()) {
+			release();
+		} else if (m_holdTicks > 0) {
+			hold();
+			return { 200, {} };
+		} else {
+			hold();
+		}
 	} else if (path == "/api/clear") {
 		m_captions.clear();
 	} else {
@@ -294,6 +343,7 @@ QJsonObject Service::status() const {
 			 { "message", m_message },
 			 { "connected", m_environment.isConnected() },
 			 { "deafened", m_environment.isDeafened() },
+			 { "capturing", m_isCapturing.load() },
 			 { "speaking", QJsonArray::fromStringList(speaking) } };
 }
 
@@ -312,15 +362,9 @@ void Service::start() {
 	stop();
 
 	const SessionConfig config = sessionConfig();
-	const ProviderInfo *info   = Protocol::provider(config.provider);
-	if (info->needsKey && config.apiKey.isEmpty()) {
-		setState(State::Error, tr("Enter the API key for %1 first").arg(info->name));
-		return;
-	}
-	const QUrl url(config.baseUrl);
-	if (!url.isValid() || url.host().isEmpty()
-		|| (url.scheme() != QLatin1String("ws") && url.scheme() != QLatin1String("wss"))) {
-		setState(State::Error, tr("The address has to start with ws:// or wss://"));
+	const QString problem      = findProblem(config);
+	if (!problem.isEmpty()) {
+		setState(State::Error, problem);
 		return;
 	}
 
@@ -351,6 +395,19 @@ void Service::start() {
 	m_running = true;
 }
 
+QString Service::findProblem(const SessionConfig &config) const {
+	const ProviderInfo *info = Protocol::provider(config.provider);
+	if (info->needsKey && config.apiKey.isEmpty()) {
+		return tr("Enter the API key for %1 first").arg(info->name);
+	}
+	const QUrl url(config.baseUrl);
+	if (!url.isValid() || url.host().isEmpty()
+		|| (url.scheme() != QLatin1String("ws") && url.scheme() != QLatin1String("wss"))) {
+		return tr("The address has to start with ws:// or wss://");
+	}
+	return {};
+}
+
 void Service::stop() {
 	m_running = false;
 	removeInterpreter(m_interpreter);
@@ -376,6 +433,7 @@ void Service::removeInterpreter(Interpreter *&interpreter) {
 	if (!interpreter) {
 		return;
 	}
+	const bool isOwn = interpreter == m_ownInterpreter;
 	interpreter->disconnect(this);
 	// Might be called by a signal of the interpreter
 	interpreter->deleteLater();
@@ -383,10 +441,83 @@ void Service::removeInterpreter(Interpreter *&interpreter) {
 
 	// Nothing is going to complete these anymore
 	for (Caption &caption : m_captions) {
-		if (!caption.final) {
+		if (!caption.final && (caption.session == OWN_SESSION) == isOwn) {
 			caption.final = true;
 			m_server->broadcast({ { "type", "caption" }, { "caption", toJson(caption) } });
 		}
+	}
+}
+
+void Service::hold() {
+	// Has to come first and to last until the button is released, no matter whether the translation works. The user
+	// relies on not being heard.
+	m_environment.suppressTransmission(true);
+	m_isSuppressed = true;
+
+	const bool isNew = m_holdTicks == 0;
+	m_holdTicks      = HOLD_TICKS;
+	if (isNew) {
+		startCapture();
+	}
+}
+
+void Service::release() {
+	m_holdTicks     = 0;
+	m_suppressUntil = QDateTime::currentMSecsSinceEpoch() + CAPTURE_TAIL_MS;
+	m_captureUntil  = qMin(m_captureUntil, m_suppressUntil);
+}
+
+void Service::startCapture() {
+	const qint64 now = QDateTime::currentMSecsSinceEpoch();
+	// Pressed again before the end of the previous utterance was processed
+	endCapture(now);
+
+	const SessionConfig config = ownSessionConfig();
+	const QString problem      = findProblem(config);
+	if (!problem.isEmpty()) {
+		showWarning(problem);
+		return;
+	}
+
+	if (m_ownInterpreter && m_ownInterpreter->config() != config) {
+		removeInterpreter(m_ownInterpreter);
+	}
+	if (!m_ownInterpreter) {
+		m_ownInterpreter = createInterpreter(config, {});
+		connect(m_ownInterpreter, &Interpreter::rejected, this, [this](const QString &reason) {
+			endCapture(QDateTime::currentMSecsSinceEpoch());
+			removeInterpreter(m_ownInterpreter);
+			showWarning(reason);
+		});
+	}
+
+	m_gotMicrophone = false;
+	m_captureUntil  = now + MAX_CAPTURE_MS;
+	m_environment.captureMicrophone(true);
+	m_isCapturing = true;
+
+	m_ownInterpreter->connectToService();
+}
+
+void Service::endCapture(qint64 now) {
+	if (!m_isCapturing) {
+		return;
+	}
+	m_isCapturing = false;
+	m_environment.captureMicrophone(false);
+
+	tickCapture(now);
+	m_ownInterpreter->endSpeech(OWN_SESSION, now);
+	if (!m_gotMicrophone) {
+		showWarning(tr("The microphone doesn't provide any audio"));
+	}
+}
+
+void Service::tickCapture(qint64 now) {
+	AudioTap::Block block;
+	while (m_microphone.pop(block)) {
+		m_gotMicrophone = true;
+		m_ownInterpreter->addAudio(block, now);
 	}
 }
 
@@ -461,6 +592,27 @@ void Service::tick() {
 			stop();
 			setState(State::Idle, tr("Stopped because no page was open"));
 		}
+	}
+
+	if (m_holdTicks > 0 && --m_holdTicks == 0) {
+		// The page is gone
+		release();
+	}
+	if (m_isCapturing) {
+		tickCapture(now);
+		if (now >= m_captureUntil) {
+			endCapture(now);
+			if (m_holdTicks > 0) {
+				showWarning(tr("Stopped listening after a minute"));
+			}
+		}
+	}
+	if (m_isSuppressed && m_holdTicks == 0 && !m_isCapturing && now >= m_suppressUntil) {
+		m_environment.suppressTransmission(false);
+		m_isSuppressed = false;
+	}
+	if (m_ownInterpreter) {
+		m_ownInterpreter->tick(now);
 	}
 
 	updateState(now);
