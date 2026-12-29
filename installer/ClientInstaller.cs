@@ -257,6 +257,10 @@ class BuildInstaller
 			if (!skipMSIRebuild) {
 				var clInstaller = new ClientInstaller(version, arch, features);
 				clInstaller.Version = new Version(version);
+				if (!isAllLangs) {
+					// MumbleInstall lists every language, which only a multi-language MSI can have
+					clInstaller.Language = "en-US";
+				}
 				msiPath = isAllLangs
 							? clInstaller.BuildMultilanguageMsi()
 							: clInstaller.BuildMsi();
