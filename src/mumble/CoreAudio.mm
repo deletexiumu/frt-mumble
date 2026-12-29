@@ -6,10 +6,16 @@
 #include <AVFoundation/AVFoundation.h>
 #include <IOKit/audio/IOAudioTypes.h>
 #include <CoreAudio/AudioHardware.h>
+#include "Audio.h"
 #include "MainWindow.h"
 #include "Global.h"
 
+#include <QtCore/QCoreApplication>
+
+#include <algorithm>
+#include <cstdint>
 #include <exception>
+#include <mutex>
 #include <sstream>
 #include "CoreAudio.h"
 
@@ -32,6 +38,30 @@ void UndoDucking(AudioDeviceID output_device_id) {
 	    AudioDeviceDuck(output_device_id, 1.0, nullptr, 0.5);
     }
 }
+
+AudioObjectPropertyAddress globalAddress(AudioObjectPropertySelector selector) {
+	return { selector, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
+}
+}
+
+void CoreAudioListeners::add(AudioObjectID object, AudioObjectPropertySelector selector,
+							 AudioObjectPropertyListenerProc proc, void *udata, const char *description) {
+	const AudioObjectPropertyAddress address = globalAddress(selector);
+	if (AudioObjectAddPropertyListener(object, &address, proc, udata) == noErr) {
+		m_listeners.push_back({ object, selector, proc, udata });
+	} else {
+		qWarning("CoreAudio: Unable to listen to %s.", description);
+	}
+}
+
+void CoreAudioListeners::removeAll() {
+	// The callbacks don't touch the object they were registered for, so a notification that is already being
+	// delivered while the listener is removed does no harm.
+	for (const Listener &listener : m_listeners) {
+		const AudioObjectPropertyAddress address = globalAddress(listener.selector);
+		AudioObjectRemovePropertyListener(listener.object, &address, listener.proc, listener.udata);
+	}
+	m_listeners.clear();
 }
 
 
@@ -201,6 +231,37 @@ AudioDeviceID GetDefaultDeviceID(AUDirection type) {
 	}
 
     return devId;
+}
+
+/// Returns the device with the given UID, or the default device if the UID is empty or the device isn't there
+/// (e.g. a headset that was unplugged). Returns kAudioObjectUnknown if there is no device at all.
+///
+/// @param[out] usesDefault Whether the default device is used
+AudioDeviceID GetDeviceIDOrDefault(const QString &devUid, AUDirection type, bool &usesDefault) {
+	const char *direction = (type == AUDirection::INPUT) ? "input" : "output";
+
+	if (!devUid.isEmpty()) {
+		try {
+			const AudioDeviceID devId = GetDeviceID(devUid, type);
+			// The lookup succeeds with kAudioObjectUnknown for UIDs of devices that aren't present
+			if (devId != kAudioObjectUnknown) {
+				usesDefault = false;
+				return devId;
+			}
+		} catch (CoreAudioException &e) {
+			qWarning() << "CoreAudio:" << e.what();
+		}
+		qWarning("CoreAudio: The selected %s device '%s' is not available, using the default device", direction,
+				 qPrintable(devUid));
+	}
+
+	usesDefault = true;
+	try {
+		return GetDefaultDeviceID(type);
+	} catch (CoreAudioException &e) {
+		qWarning() << "CoreAudio:" << e.what();
+	}
+	return kAudioObjectUnknown;
 }
 
 UInt32 GetDeviceTransportType(AudioObjectID devId){
@@ -402,6 +463,56 @@ public:
 
 static CoreAudioInit cainit;
 
+namespace {
+/// UIDs of selected devices that were missing when the audio was started. CoreAudio calls deviceListChanged() on one
+/// of its threads, hence the mutex.
+std::mutex missingDevicesMutex;
+QString missingInput;
+QString missingEchoOutput;
+QString missingOutput;
+
+bool isPresent(const QString &uid, AUDirection type) {
+	if (uid.isEmpty()) {
+		return false;
+	}
+	try {
+		return core_audio_utils::GetDeviceID(uid, type) != kAudioObjectUnknown;
+	} catch (core_audio_utils::CoreAudioException &) {
+		return false;
+	}
+}
+
+/// Restarts the input or the output (as given by udata) once a selected device that was missing is back. Doesn't
+/// restart on every change of the list of devices, because the echo cancellation of macOS creates an aggregate
+/// device whenever it starts, which would cause a restart loop.
+OSStatus deviceListChanged(AudioObjectID, UInt32, const AudioObjectPropertyAddress *, void *udata) {
+	const int what = static_cast< int >(reinterpret_cast< std::intptr_t >(udata));
+
+	QString input, echoOutput, output;
+	{
+		std::lock_guard< std::mutex > lock(missingDevicesMutex);
+		input      = missingInput;
+		echoOutput = missingEchoOutput;
+		output     = missingOutput;
+	}
+
+	if (what == Audio::RestartInput
+		&& (isPresent(input, AUDirection::INPUT) || isPresent(echoOutput, AUDirection::OUTPUT))) {
+		qWarning("CoreAudioInput: The selected device is back. Restarting AudioInput.");
+		Audio::scheduleRestart(Audio::RestartInput);
+	} else if (what == Audio::RestartOutput && isPresent(output, AUDirection::OUTPUT)) {
+		qWarning("CoreAudioOutput: The selected device is back. Restarting AudioOutput.");
+		Audio::scheduleRestart(Audio::RestartOutput);
+	}
+
+	return noErr;
+}
+
+void *restartTarget(int what) {
+	return reinterpret_cast< void * >(static_cast< std::intptr_t >(what));
+}
+} // namespace
+
 void CoreAudioInit::initialize() {
 	cairReg = new CoreAudioInputRegistrar();
 	caorReg = new CoreAudioOutputRegistrar();
@@ -502,8 +613,14 @@ bool CoreAudioInputRegistrar::isMicrophoneAccessDeniedByOS() {
 			qWarning("CoreAudioInput: Mumble hasn't asked the user for microphone access. Asking for it now.");
 			[AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler: ^(BOOL _granted) {
 				if (_granted) {
-					Audio::stopInput();
-					Audio::startInput();
+					// This runs on some dispatch queue, while the audio may only be (re)started on the main thread
+					QMetaObject::invokeMethod(
+						QCoreApplication::instance(),
+						[]() {
+							Audio::stopInput();
+							Audio::startInput();
+						},
+						Qt::QueuedConnection);
 				} else {
 					qWarning("CoreAudioInput: Microphone access denied by user.");
 				}
@@ -728,23 +845,70 @@ void CoreAudioInput::run() {
 
 	memset(&buflist, 0, sizeof(AudioBufferList));
 
-	try {
-		if (!Global::get().s.qsCoreAudioInput.isEmpty()) {
-			qWarning("CoreAudioInput: Set device to '%s'.", qPrintable(Global::get().s.qsCoreAudioInput));
-			inputDevId = core_audio_utils::GetDeviceID(Global::get().s.qsCoreAudioInput, AUDirection::INPUT);
-		} else {
-			qWarning("CoreAudioInput: Set device to 'Default Device'.");
-			inputDevId = core_audio_utils::GetDefaultDeviceID(AUDirection::INPUT);
-		}
+	memset(&fmt, 0, sizeof(fmt));
 
+	if (!Global::get().s.qsCoreAudioInput.isEmpty()) {
+		qWarning("CoreAudioInput: Set device to '%s'.", qPrintable(Global::get().s.qsCoreAudioInput));
+	} else {
+		qWarning("CoreAudioInput: Set device to 'Default Device'.");
+	}
+
+	bool inputUsesDefault = true;
+	inputDevId =
+		core_audio_utils::GetDeviceIDOrDefault(Global::get().s.qsCoreAudioInput, AUDirection::INPUT, inputUsesDefault);
+
+	bool echoUsesDefault = false;
+	if (doEcho) {
+		echoOutputDevId = core_audio_utils::GetDeviceIDOrDefault(Global::get().s.qsCoreAudioOutput,
+																 AUDirection::OUTPUT, echoUsesDefault);
+	}
+
+	// Register the listeners before anything can fail, so that the input is restarted once a usable device shows up
+	if (inputUsesDefault) {
+		m_listeners.add(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultInputDevice, CoreAudioInput::deviceChange,
+						this, "changes of the default input device");
+	}
+	if (echoUsesDefault) {
+		m_listeners.add(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultOutputDevice,
+						CoreAudioInput::deviceChange, this, "changes of the default output device");
+	}
+	const bool inputMissing = inputUsesDefault && !Global::get().s.qsCoreAudioInput.isEmpty();
+	const bool echoMissing  = doEcho && echoUsesDefault && !Global::get().s.qsCoreAudioOutput.isEmpty();
+	{
+		std::lock_guard< std::mutex > lock(missingDevicesMutex);
+		missingInput      = inputMissing ? Global::get().s.qsCoreAudioInput : QString();
+		missingEchoOutput = echoMissing ? Global::get().s.qsCoreAudioOutput : QString();
+	}
+	if (inputMissing || echoMissing) {
+		// Switch back to the selected device once it is plugged in again
+		m_listeners.add(kAudioObjectSystemObject, kAudioHardwarePropertyDevices, deviceListChanged,
+						restartTarget(Audio::RestartInput), "the list of devices");
+	}
+
+	if (inputDevId == kAudioObjectUnknown) {
+		qWarning("CoreAudioInput: There is no input device.");
+		return;
+	}
+
+	// If the device goes away without the default device changing (e.g. a selected USB microphone is unplugged),
+	// nothing else would tell us
+	m_listeners.add(inputDevId, kAudioDevicePropertyDeviceIsAlive, CoreAudioInput::deviceChange, this,
+					"the input device going away");
+
+	try {
 		if (doEcho) {
-			echoOutputDevId = core_audio_utils::GetDeviceID(Global::get().s.qsCoreAudioOutput, AUDirection::OUTPUT);
 			if (!openAUVoip(fmt)) { return; };
 		} else {
 			if (!openAUHAL(fmt)) { return; };
 		}
 	} catch (core_audio_utils::CoreAudioException& e) {
 		qWarning() << "CoreAudioInput: " << e.getMessage();
+		return;
+	}
+
+	if (fmt.mSampleRate <= 0) {
+		qWarning("CoreAudioInput: The input device reported an invalid stream format.");
+		return;
 	}
 
 #ifdef DEBUG
@@ -812,19 +976,20 @@ void CoreAudioInput::run() {
 				 "events.");
 	}
 
-	AudioObjectPropertyAddress inputDeviceAddress = {
-		kAudioHardwarePropertyDefaultInputDevice,
-		kAudioObjectPropertyScopeGlobal,
-		kAudioObjectPropertyElementMain
-	};
-	CHECK_WARN(AudioObjectAddPropertyListener(kAudioObjectSystemObject, &inputDeviceAddress, CoreAudioInput::deviceChange, this),
-			   "CoreAudioInput: Unable to create input device change listener. Unable to listen to device changes.");
+	// The device may deliver more frames per callback than its buffer size suggests (e.g. after another application
+	// changed the buffer size of the device), so leave some room
+	constexpr unsigned int MIN_BUFFER_FRAMES = 4096;
+	m_bufferCapacity = iMicSampleSize * std::max(static_cast< unsigned int >(actualBufferLength), MIN_BUFFER_FRAMES);
 
 	buflist.mNumberBuffers = 1;
 	AudioBuffer *b         = buflist.mBuffers;
 	b->mNumberChannels     = iMicChannels;
-	b->mDataByteSize       = iMicSampleSize * static_cast<unsigned int>(actualBufferLength);
-	b->mData               = calloc(1, b->mDataByteSize);
+	b->mDataByteSize       = m_bufferCapacity;
+	b->mData               = calloc(1, m_bufferCapacity);
+	if (!b->mData) {
+		qWarning("CoreAudioInput: Unable to allocate the input buffer.");
+		return;
+	}
 
 	// Start!
 	CHECK_RETURN(AudioOutputUnitStart(auFinal), "CoreAudioInput: Unable to start AudioUnit.");
@@ -839,11 +1004,15 @@ void CoreAudioInput::run() {
 void CoreAudioInput::stop() {
 	bRunning = false;
 
+	m_listeners.removeAll();
+
 	if (auHAL) {
 		CHECK_WARN(AudioOutputUnitStop(auHAL),
 		           "CoreAudioInput: Unable to stop AudioUnit.");
 		CHECK_WARN(AudioUnitUninitialize(auHAL),
 		           "CoreAudioInput: Unable to uninitialize AudioUnit.");
+		CHECK_WARN(AudioComponentInstanceDispose(auHAL),
+		           "CoreAudioInput: Unable to dispose AudioUnit.");
 		auHAL = nullptr;
 	}
 
@@ -858,8 +1027,10 @@ void CoreAudioInput::stop() {
 	}
 
 	AudioBuffer *b = buflist.mBuffers;
-	if (b && b->mData)
+	if (b && b->mData) {
 		free(b->mData);
+		b->mData = nullptr;
+	}
 
 	qWarning("CoreAudioInput: Shutting down.");
 }
@@ -877,6 +1048,15 @@ OSStatus CoreAudioInput::inputCallback(void *udata, AudioUnitRenderActionFlags *
 
 	CoreAudioInput *i = reinterpret_cast< CoreAudioInput * >(udata);
 	OSStatus err;
+
+	// AudioUnitRender() shrinks mDataByteSize to what it rendered. Without resetting it, a callback with more frames
+	// than the previous one would fail and the microphone would stay silent from then on.
+	const UInt32 bytes = nframes * i->iMicSampleSize;
+	if (bytes > i->m_bufferCapacity) {
+		qWarning("CoreAudioInput: Dropping %u frames that don't fit into the input buffer.", static_cast< unsigned int >(nframes));
+		return kAudioUnitErr_TooManyFramesToProcess;
+	}
+	i->buflist.mBuffers->mDataByteSize = bytes;
 
 	if (i->auVoip) {
 		err = AudioUnitRender(i->auVoip, flags, ts, busnum, nframes, &i->buflist);
@@ -900,12 +1080,11 @@ void CoreAudioInput::propertyChange(void *udata, AudioUnit auHAL, AudioUnitPrope
 	Q_UNUSED(scope);
 	Q_UNUSED(element);
 
-	CoreAudioInput *o = reinterpret_cast< CoreAudioInput * >(udata);
-	if (!o->bRunning) { return; }
+	// Called by CoreAudio on one of its threads. Restarting from here would destroy this object while CoreAudio uses
+	// it, so leave that to the main thread.
 	if (prop == kAudioUnitProperty_StreamFormat) {
 		qWarning("CoreAudioInput: Stream format change detected. Restarting AudioInput.");
-		Audio::stopInput();
-		Audio::startInput();
+		Audio::scheduleRestart(Audio::RestartInput);
 	} else {
 		qWarning("CoreAudioInput: Unexpected property changed event received.");
 	}
@@ -917,12 +1096,12 @@ OSStatus CoreAudioInput::deviceChange(AudioObjectID inObjectID, UInt32 inNumberA
 	Q_UNUSED(inNumberAddresses);
 	Q_UNUSED(inAddresses);
 
-	CoreAudioInput *o = reinterpret_cast< CoreAudioInput * >(udata);
-	if (!o->bRunning) return noErr;
+	Q_UNUSED(udata);
 
+	// Called by CoreAudio on one of its threads, possibly while (or even after) the object is being destroyed. Don't
+	// touch it and leave the restart to the main thread.
 	qWarning("CoreAudioInput: Input device change detected. Restarting AudioInput.");
-	Audio::stopInput();
-	Audio::startInput();
+	Audio::scheduleRestart(Audio::RestartInput);
 
 	return noErr;
 }
@@ -941,19 +1120,40 @@ void CoreAudioOutput::run() {
 	AudioObjectPropertyAddress propertyAddress = { 0, kAudioDevicePropertyScopeOutput,
 	                                               kAudioObjectPropertyElementMain };
 
-	try {
-		if (!Global::get().s.qsCoreAudioOutput.isEmpty()) {
-			qWarning("CoreAudioOutput: Set device to '%s'.", qPrintable(Global::get().s.qsCoreAudioOutput));
-
-			devId = core_audio_utils::GetDeviceID(Global::get().s.qsCoreAudioOutput, AUDirection::OUTPUT);
-		} else {
-			qWarning("CoreAudioOutput: Set device to 'Default Device'.");
-
-			devId = core_audio_utils::GetDefaultDeviceID(AUDirection::OUTPUT);
-		}
-	} catch (core_audio_utils::CoreAudioException& e) {
-		qWarning() << "CoreAudioOutput: " << e.what();
+	if (!Global::get().s.qsCoreAudioOutput.isEmpty()) {
+		qWarning("CoreAudioOutput: Set device to '%s'.", qPrintable(Global::get().s.qsCoreAudioOutput));
+	} else {
+		qWarning("CoreAudioOutput: Set device to 'Default Device'.");
 	}
+
+	bool usesDefault = true;
+	devId = core_audio_utils::GetDeviceIDOrDefault(Global::get().s.qsCoreAudioOutput, AUDirection::OUTPUT, usesDefault);
+
+	// Register the listeners before anything can fail, so that the output is restarted once a usable device shows up
+	if (usesDefault) {
+		m_listeners.add(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultOutputDevice,
+						CoreAudioOutput::deviceChange, this, "changes of the default output device");
+	}
+	const bool outputMissing = usesDefault && !Global::get().s.qsCoreAudioOutput.isEmpty();
+	{
+		std::lock_guard< std::mutex > lock(missingDevicesMutex);
+		missingOutput = outputMissing ? Global::get().s.qsCoreAudioOutput : QString();
+	}
+	if (outputMissing) {
+		// Switch back to the selected device once it is plugged in again
+		m_listeners.add(kAudioObjectSystemObject, kAudioHardwarePropertyDevices, deviceListChanged,
+						restartTarget(Audio::RestartOutput), "the list of devices");
+	}
+
+	if (devId == kAudioObjectUnknown) {
+		qWarning("CoreAudioOutput: There is no output device.");
+		return;
+	}
+
+	// If the device goes away without the default device changing (e.g. a selected USB headset is unplugged),
+	// nothing else would tell us
+	m_listeners.add(devId, kAudioDevicePropertyDeviceIsAlive, CoreAudioOutput::deviceChange, this,
+					"the output device going away");
 
 	AudioComponent comp;
 	AudioComponentDescription desc;
@@ -1029,14 +1229,6 @@ void CoreAudioOutput::run() {
 	CHECK_WARN(AudioUnitAddPropertyListener(auHAL, kAudioUnitProperty_StreamFormat, CoreAudioOutput::propertyChange, this),
 	           "CoreAudioOutput: Unable to create output property change listener. Unable to listen to property changes.");
 
-	AudioObjectPropertyAddress outputDeviceAddress = {
-		kAudioHardwarePropertyDefaultOutputDevice,
-		kAudioObjectPropertyScopeGlobal,
-		kAudioObjectPropertyElementMain
-	};
-	CHECK_WARN(AudioObjectAddPropertyListener(kAudioObjectSystemObject, &outputDeviceAddress, CoreAudioOutput::deviceChange, this),
-			   "CoreAudioOutput: Unable to create output device change listener. Unable to listen to device changes.");
-
 	AURenderCallbackStruct cb;
 	cb.inputProc       = CoreAudioOutput::outputCallback;
 	cb.inputProcRefCon = this;
@@ -1069,11 +1261,15 @@ void CoreAudioOutput::run() {
 void CoreAudioOutput::stop() {
 	bRunning = false;
 
+	m_listeners.removeAll();
+
 	if (auHAL) {
 		CHECK_WARN(AudioOutputUnitStop(auHAL),
 		           "CoreAudioOutput: Unable to stop AudioUnit.");
 		CHECK_WARN(AudioUnitUninitialize(auHAL),
 		           "CoreAudioOutput: Unable to uninitialize AudioUnit.");
+		CHECK_WARN(AudioComponentInstanceDispose(auHAL),
+		           "CoreAudioOutput: Unable to dispose AudioUnit.");
 		auHAL = nullptr;
 	}
 
@@ -1116,14 +1312,11 @@ void CoreAudioOutput::propertyChange(void *udata, AudioUnit auHAL, AudioUnitProp
 	Q_UNUSED(scope);
 	Q_UNUSED(element);
 
-	CoreAudioOutput *o = reinterpret_cast< CoreAudioOutput * >(udata);
-	if (!o->bRunning) return;
-
+	// Called by CoreAudio on one of its threads. Restarting from here would destroy this object while CoreAudio uses
+	// it, so leave that to the main thread.
 	if (prop == kAudioUnitProperty_StreamFormat) {
 		qWarning("CoreAudioOutput: Stream format change detected. Restarting AudioOutput.");
-		o->stop();
-		Audio::stopOutput();
-		Audio::startOutput();
+		Audio::scheduleRestart(Audio::RestartOutput);
 	} else {
 		qWarning("CoreAudioOutput: Unexpected property changed event received.");
 	}
@@ -1135,12 +1328,12 @@ OSStatus CoreAudioOutput::deviceChange(AudioObjectID inObjectID, UInt32 inNumber
 	Q_UNUSED(inNumberAddresses);
 	Q_UNUSED(inAddresses);
 
-	CoreAudioOutput *o = reinterpret_cast< CoreAudioOutput * >(udata);
-	if (!o->bRunning) return noErr;
+	Q_UNUSED(udata);
 
+	// Called by CoreAudio on one of its threads, possibly while (or even after) the object is being destroyed. Don't
+	// touch it and leave the restart to the main thread.
 	qWarning("CoreAudioOutput: Output device change detected. Restarting AudioOutput.");
-	Audio::stopOutput();
-	Audio::startOutput();
+	Audio::scheduleRestart(Audio::RestartOutput);
 
 	return noErr;
 }
