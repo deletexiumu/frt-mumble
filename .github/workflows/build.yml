@@ -202,7 +202,12 @@ jobs:
       working-directory: ${{ github.workspace }}/build
       shell: bash
       # Most of the time goes to tests that wait for real timeouts: run them side by side
-      run: ctest --output-on-failure -C $BUILD_TYPE --parallel 16
+      run: ctest --output-on-failure -C $BUILD_TYPE --parallel 8
+      env:
+          # The tests are Qt applications. On macOS, Qt turns them into foreground apps, which shows each
+          # one in the Dock of the Mac that runs the job, and with several of them at once, timing-sensitive
+          # tests failed. They don't need to be in the foreground.
+          QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM: 1
 
     - if: runner.environment != 'github-hosted'
       name: ccache statistics
