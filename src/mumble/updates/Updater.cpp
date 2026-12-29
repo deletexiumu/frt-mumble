@@ -51,18 +51,12 @@ namespace {
 		}
 		return hash.result().toHex();
 	}
-
-	QString runningVersionString() {
-		::Version::component_t major, minor, patch;
-		::Version::getComponents(major, minor, patch);
-		return versionToString(ReleaseVersion{ major, minor, patch });
-	}
 } // namespace
 
 Updater::Updater(QObject *parent)
 	: QObject(parent), m_nam(new QNetworkAccessManager(this)), m_restartAction(new QAction(this)),
 	  m_downloadHash(QCryptographicHash::Sha256) {
-	m_runningVersion = runningVersionString();
+	m_runningVersion = ::Version::getRelease();
 	// Lets a test build pretend to be older, to try the whole update on a real installation.
 	const QString fakeVersion = envValue("MUMBLE_UPDATE_FAKE_VERSION");
 	if (parseVersion(fakeVersion)) {
