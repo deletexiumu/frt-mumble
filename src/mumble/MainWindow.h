@@ -416,7 +416,6 @@ public slots:
 	void sendChatbarText(QString msg, bool plainText = false);
 	void pttReleased();
 	void whisperReleased(QVariant scdata);
-	void onResetAudio();
 	void showRaiseWindow();
 	void on_qaFilterToggle_triggered();
 	/// Opens a save dialog for the image referenced by qtcSaveImageCursor.

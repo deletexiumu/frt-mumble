@@ -81,6 +81,7 @@ private:
 	/// Used when panning stereo stream w.r.t. each speaker.
 	float *fStereoPanningFactor = nullptr;
 	void invalidateBuffer(const void *);
+	void addFrame(ClientUser *sender, const mumble::Protocol::AudioData &audioData, bool fromServer);
 
 private slots:
 	void removeBuffer(const void *, bool acquireWriteLock = true);
@@ -122,7 +123,12 @@ public:
 	/// and is guaranteed to be called on the application's main thread.
 	~AudioOutput() Q_DECL_OVERRIDE;
 
+	/// For audio of local pseudo-users (LoopUser, RecordUser), which outlive the AudioOutput
 	void addFrameToBuffer(ClientUser *sender, const mumble::Protocol::AudioData &audioData);
+	/// For audio from the server. The sender has to be the user with the session ID audioData.senderSession. The main
+	/// thread can remove (and delete) that user at any time, so the pointer is only stored after it was checked to
+	/// still be registered.
+	void addFrameFromServer(ClientUser *sender, const mumble::Protocol::AudioData &audioData);
 	AudioOutputToken playSample(const QString &filename, float volume, bool loop = false);
 	void run() Q_DECL_OVERRIDE = 0;
 	virtual bool isAlive() const;

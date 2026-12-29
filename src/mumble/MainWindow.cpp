@@ -1006,8 +1006,12 @@ void MainWindow::updateFrequentChannelsMenu() {
 
 		QAction *action = addChannel(channel);
 		action->setEnabled(!channel->isInaccessible());
-		QObject::connect(action, &QAction::triggered, this,
-						 [channelID]() { Global::get().sh->joinChannel(Global::get().uiSession, channelID); });
+		QObject::connect(action, &QAction::triggered, this, [channelID]() {
+			// The menu might have been opened before the connection was lost
+			if (const ServerHandlerPtr sh = Global::get().sh) {
+				sh->joinChannel(Global::get().uiSession, channelID);
+			}
+		});
 	};
 
 	const QList< unsigned int > favoriteIDs = Global::get().db->getFavoriteChannels(digest);
@@ -1055,10 +1059,15 @@ void MainWindow::updateFrequentChannelsMenu() {
 		action->setCheckable(true);
 		action->setChecked(Global::get().channelListenerManager->isListening(self->uiSession, channelID));
 		QObject::connect(action, &QAction::triggered, this, [channelID](bool listen) {
+			// The menu might have been opened before the connection was lost
+			const ServerHandlerPtr sh = Global::get().sh;
+			if (!sh) {
+				return;
+			}
 			if (listen) {
-				Global::get().sh->startListeningToChannel(channelID);
+				sh->startListeningToChannel(channelID);
 			} else {
-				Global::get().sh->stopListeningToChannel(channelID);
+				sh->stopListeningToChannel(channelID);
 			}
 		});
 	}
@@ -3848,13 +3857,6 @@ void MainWindow::whisperReleased(QVariant scdata) {
 
 	removeTarget(&st);
 	updateTarget();
-}
-
-void MainWindow::onResetAudio() {
-	qWarning("MainWindow: Start audio reset");
-	Audio::stop();
-	Audio::start();
-	qWarning("MainWindow: Audio reset complete");
 }
 
 void MainWindow::viewCertificate(bool) {
