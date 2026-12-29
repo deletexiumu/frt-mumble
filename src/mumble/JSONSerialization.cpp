@@ -107,6 +107,13 @@ void to_json(nlohmann::json &j, const Settings &settings) {
 
 #undef PROCESS
 
+	if (settings.noiseCancelMode == Settings::NoiseCancelDeepFilterNet) {
+		// Versions of Mumble without DeepFilterNet3 can't read it as noise cancel mode and fail to start. Store
+		// RNNoise, which they use instead, and select DeepFilterNet3 with a key that they ignore.
+		save(j, "audio", SettingsKeys::NOISE_CANCEL_MODE_KEY, Settings::NoiseCancelRNN);
+		save(j, "audio", SettingsKeys::NOISE_CANCEL_DEEPFILTERNET_KEY, true);
+	}
+
 	if (settings.qlShortcuts != defaultValues.qlShortcuts) {
 		// We only remove server specific shortcuts since they are saved in the DB.
 		// We should consider moving those out of the DB into the JSON settings.
@@ -189,6 +196,12 @@ void from_json(const nlohmann::json &j, Settings &settings) {
 
 #undef PROCESS
 
+	bool useDeepFilterNet = false;
+	load(json, "audio", SettingsKeys::NOISE_CANCEL_DEEPFILTERNET_KEY, useDeepFilterNet, false, true);
+	if (useDeepFilterNet && settings.noiseCancelMode == Settings::NoiseCancelRNN) {
+		settings.noiseCancelMode = Settings::NoiseCancelDeepFilterNet;
+	}
+
 	if (json.contains("shortcuts") && json.at("shortcuts").contains("defined")) {
 		settings.qlShortcuts = json.at("shortcuts").at("defined");
 	}
@@ -220,7 +233,13 @@ void from_json(const nlohmann::json &j, Settings &settings) {
 		settings.mumbleQuitNormally = json.at(SettingsKeys::MUMBLE_QUIT_NORMALLY_KEY);
 	}
 
-#ifndef USE_RNNOISE
+#ifdef USE_RNNOISE
+	if (settings.noiseCancelMode == Settings::NoiseCancelSpeex
+		|| settings.noiseCancelMode == Settings::NoiseCancelBoth) {
+		// Speex's noise suppression can't be selected any more, as RNNoise removes noise better at little CPU cost
+		settings.noiseCancelMode = Settings::NoiseCancelRNN;
+	}
+#else
 	if (settings.noiseCancelMode == Settings::NoiseCancelRNN || settings.noiseCancelMode == Settings::NoiseCancelBoth) {
 		// Use Speex instead as this Mumble build was built without support for RNNoise
 		settings.noiseCancelMode = Settings::NoiseCancelSpeex;

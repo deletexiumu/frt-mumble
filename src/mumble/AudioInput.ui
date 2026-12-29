@@ -724,7 +724,7 @@
         </property>
         <layout class="QVBoxLayout" name="verticalLayout">
          <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_2">
+          <layout class="QVBoxLayout" name="noiseSuppressionLayout">
            <item>
             <widget class="QRadioButton" name="qrbNoiseSupDeactivated">
              <property name="toolTip">
@@ -739,96 +739,22 @@
             </widget>
            </item>
            <item>
-            <widget class="QRadioButton" name="qrbNoiseSupSpeex">
-             <property name="toolTip">
-              <string>Use the noise suppression algorithm provided by Speex.</string>
-             </property>
-             <property name="text">
-              <string notr="true">Speex</string>
-             </property>
-            </widget>
-           </item>
-           <item>
             <widget class="QRadioButton" name="qrbNoiseSupRNNoise">
              <property name="toolTip">
-              <string>Use the noise suppression algorithm provided by RNNoise.</string>
+              <string>Use the noise suppression algorithm provided by RNNoise. It is a small neural network that removes most kinds of noise at little CPU cost.</string>
              </property>
              <property name="text">
-              <string notr="true">RNNoise</string>
+              <string>RNNoise (recommended for low-end computers)</string>
              </property>
             </widget>
            </item>
            <item>
-            <widget class="QRadioButton" name="qrbNoiseSupBoth">
+            <widget class="QRadioButton" name="qrbNoiseSupDeepFilterNet">
              <property name="toolTip">
-              <string>Use a combination of Speex and RNNoise to do noise suppression.</string>
+              <string>Use DeepFilterNet3, a larger neural network for noise suppression. It removes noise best, including keyboard clicks and other sudden noise, but needs more CPU time and adds about 30 ms of latency.</string>
              </property>
              <property name="text">
-              <string>Both</string>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-         <item>
-          <layout class="QHBoxLayout" name="horizontalLayout_3">
-           <item>
-            <widget class="QLabel" name="qlSpeexNoiseSup">
-             <property name="toolTip">
-              <string>This controls the amount by which Speex will suppress noise.</string>
-             </property>
-             <property name="text">
-              <string>Speex suppression strength</string>
-             </property>
-             <property name="buddy">
-              <cstring>qsSpeexNoiseSupStrength</cstring>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="SemanticSlider" name="qsSpeexNoiseSupStrength">
-             <property name="toolTip">
-              <string>This controls the amount by which Speex will suppress noise.</string>
-             </property>
-             <property name="whatsThis">
-              <string>&lt;b&gt;This sets the amount of noise suppression to apply.&lt;/b&gt;&lt;br /&gt;The higher this value, the more aggressively stationary noise will be suppressed.</string>
-             </property>
-             <property name="accessibleName">
-              <string>Noise suppression strength</string>
-             </property>
-             <property name="minimum">
-              <number>15</number>
-             </property>
-             <property name="maximum">
-              <number>60</number>
-             </property>
-             <property name="pageStep">
-              <number>5</number>
-             </property>
-             <property name="orientation">
-              <enum>Qt::Horizontal</enum>
-             </property>
-            </widget>
-           </item>
-           <item>
-            <widget class="QLabel" name="qlSpeexNoiseSupStrength">
-             <property name="sizePolicy">
-              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-               <horstretch>0</horstretch>
-               <verstretch>0</verstretch>
-              </sizepolicy>
-             </property>
-             <property name="minimumSize">
-              <size>
-               <width>30</width>
-               <height>0</height>
-              </size>
-             </property>
-             <property name="toolTip">
-              <string>This controls the amount by which Speex will suppress noise.</string>
-             </property>
-             <property name="text">
-              <string/>
+              <string>DeepFilterNet3 (best quality, for high-end computers)</string>
              </property>
             </widget>
            </item>
@@ -837,28 +763,28 @@
          <item>
           <layout class="QHBoxLayout" name="horizontalLayout_rnnoiseLimit">
            <item>
-            <widget class="QLabel" name="qlRNNoiseAttenuationLimit">
+            <widget class="QLabel" name="qlNoiseAttenuationLimit">
              <property name="toolTip">
-              <string>This limits how much RNNoise may attenuate noise.</string>
+              <string>This limits how much RNNoise and DeepFilterNet3 may attenuate noise.</string>
              </property>
              <property name="text">
-              <string>RNNoise maximum attenuation</string>
+              <string>Maximum attenuation</string>
              </property>
              <property name="buddy">
-              <cstring>qsRNNoiseAttenuationLimit</cstring>
+              <cstring>qsNoiseAttenuationLimit</cstring>
              </property>
             </widget>
            </item>
            <item>
-            <widget class="SemanticSlider" name="qsRNNoiseAttenuationLimit">
+            <widget class="SemanticSlider" name="qsNoiseAttenuationLimit">
              <property name="toolTip">
-              <string>This limits how much RNNoise may attenuate noise.</string>
+              <string>This limits how much RNNoise and DeepFilterNet3 may attenuate noise.</string>
              </property>
              <property name="whatsThis">
-              <string>&lt;b&gt;This sets the maximum attenuation RNNoise applies.&lt;/b&gt;&lt;br /&gt;A part of the unprocessed signal is mixed back in, so that noise is never attenuated by more than this. Lower values keep more of the background, but also make it less likely that quiet speech gets suppressed along with the noise.</string>
+              <string>&lt;b&gt;This sets the maximum attenuation RNNoise and DeepFilterNet3 apply.&lt;/b&gt;&lt;br /&gt;A part of the unprocessed signal is mixed back in, so that noise is never attenuated by more than this. Lower values keep more of the background, but also make it less likely that quiet speech gets suppressed along with the noise.</string>
              </property>
              <property name="accessibleName">
-              <string>RNNoise maximum attenuation</string>
+              <string>Maximum attenuation</string>
              </property>
              <property name="minimum">
               <number>10</number>
@@ -875,7 +801,7 @@
             </widget>
            </item>
            <item>
-            <widget class="QLabel" name="qlRNNoiseAttenuationLimitValue">
+            <widget class="QLabel" name="qlNoiseAttenuationLimitValue">
              <property name="sizePolicy">
               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
                <horstretch>0</horstretch>
@@ -889,7 +815,7 @@
               </size>
              </property>
              <property name="toolTip">
-              <string>This limits how much RNNoise may attenuate noise.</string>
+              <string>This limits how much RNNoise and DeepFilterNet3 may attenuate noise.</string>
              </property>
              <property name="text">
               <string/>
@@ -1251,11 +1177,9 @@
   <tabstop>qsAmp</tabstop>
   <tabstop>qcbEcho</tabstop>
   <tabstop>qrbNoiseSupDeactivated</tabstop>
-  <tabstop>qrbNoiseSupSpeex</tabstop>
   <tabstop>qrbNoiseSupRNNoise</tabstop>
-  <tabstop>qrbNoiseSupBoth</tabstop>
-  <tabstop>qsSpeexNoiseSupStrength</tabstop>
-  <tabstop>qsRNNoiseAttenuationLimit</tabstop>
+  <tabstop>qrbNoiseSupDeepFilterNet</tabstop>
+  <tabstop>qsNoiseAttenuationLimit</tabstop>
   <tabstop>qcbEnableCuePTT</tabstop>
   <tabstop>qcbEnableCueVAD</tabstop>
   <tabstop>qlePushClickPathOn</tabstop>
