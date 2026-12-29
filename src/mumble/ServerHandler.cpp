@@ -310,13 +310,28 @@ void ServerHandler::handleVoicePacket(const Protocol::AudioData &audioData) {
 		return;
 	}
 
-	ClientUser *sender = ClientUser::get(audioData.senderSession);
+	ClientUser *sender = nullptr;
+	{
+		// The main thread may remove and delete the user at any time. Hold the lock while the user is accessed here;
+		// AudioOutput::addFrameFromServer() checks again once it holds its own lock.
+		QReadLocker lock(&ClientUser::c_qrwlUsers);
 
+		sender = ClientUser::c_qmUsers.value(audioData.senderSession);
+		if (!sender) {
+			return;
+		}
+
+		if ((audioData.targetOrContext == Protocol::AudioContext::WHISPER) && Global::get().s.bWhisperFriends
+			&& sender->qsFriendName.isEmpty()) {
+			return;
+		}
+	}
+
+	// Don't call into the AudioOutput while holding the lock of the users: the audio thread takes the locks the other
+	// way round, which could deadlock.
 	AudioOutputPtr ao = Global::get().ao;
-	if (ao && sender
-		&& !((audioData.targetOrContext == Protocol::AudioContext::WHISPER) && Global::get().s.bWhisperFriends
-			 && sender->qsFriendName.isEmpty())) {
-		ao->addFrameToBuffer(sender, audioData);
+	if (ao) {
+		ao->addFrameFromServer(sender, audioData);
 	}
 }
 
