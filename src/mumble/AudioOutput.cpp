@@ -172,6 +172,14 @@ const float *AudioOutput::getSpeakerPos(unsigned int &speakers) {
 }
 
 void AudioOutput::addFrameToBuffer(ClientUser *sender, const Protocol::AudioData &audioData) {
+	addFrame(sender, audioData, false);
+}
+
+void AudioOutput::addFrameFromServer(ClientUser *sender, const Protocol::AudioData &audioData) {
+	addFrame(sender, audioData, true);
+}
+
+void AudioOutput::addFrame(ClientUser *sender, const Protocol::AudioData &audioData, bool fromServer) {
 	if (iChannels == 0) {
 		return;
 	}
@@ -185,6 +193,9 @@ void AudioOutput::addFrameToBuffer(ClientUser *sender, const Protocol::AudioData
 		// user is received. It also contains AudioOutputSample objects with various other non-speech sounds. This map
 		// will be iterated in mix(). After the speech or sample audio is finished, the AudioOutputBuffer object will be
 		// removed from this map and deleted.
+		//
+		// If there is a buffer for the sender, the sender is still alive: users are only deleted after their buffer
+		// was removed, which requires the write lock (see removeUser()).
 		speech = qobject_cast< AudioOutputSpeech * >(qmOutputs.value(sender));
 
 		createNew = !speech || (speech->m_codec != audioData.usedCodec);
@@ -204,6 +215,19 @@ void AudioOutput::addFrameToBuffer(ClientUser *sender, const Protocol::AudioData
 		}
 
 		QWriteLocker lock(&qrwlOutputs);
+
+		if (fromServer && ClientUser::get(audioData.senderSession) != sender) {
+			// The user has been removed since the packet arrived and is about to be deleted (or already is). The
+			// buffer created here would outlive the user and the audio thread would access the deleted user (which
+			// used to crash the client when a user left while talking). Note that only the pointer is compared, the
+			// object it points to might be gone already.
+			//
+			// While we hold the write lock, the main thread can't remove the buffer of the user. If the user is still
+			// registered here, ClientUser::remove() hasn't been called yet (it unregisters the user before it removes
+			// the buffer) and will remove the buffer created below before the user is deleted.
+			return;
+		}
+
 		if (speech) {
 			removeBuffer(speech, false);
 		}
@@ -268,15 +292,15 @@ void AudioOutput::invalidateBuffer(const void *buffer) {
 }
 
 void AudioOutput::removeUser(const ClientUser *user) {
-	AudioOutputBuffer *buffer = nullptr;
-	{
-		QReadLocker lock(&qrwlOutputs);
-		buffer = qmOutputs.value(user);
-	}
+	// Look the buffer up and remove it under the same lock. Otherwise another thread could replace the buffer in
+	// between (see addFrame()) and the new one would keep pointing to the user after it has been deleted.
+	QWriteLocker locker(&qrwlOutputs);
 
-	// We rely on removeBuffer not actually dereferencing the passed pointer.
-	// If it did, releasing the lock before calling the function cries for trouble.
-	removeBuffer(buffer);
+	auto iter = qmOutputs.find(user);
+	while (iter != qmOutputs.end() && iter.key() == user) {
+		delete iter.value();
+		iter = qmOutputs.erase(iter);
+	}
 }
 
 void AudioOutput::invalidateToken(const AudioOutputToken &token) {
