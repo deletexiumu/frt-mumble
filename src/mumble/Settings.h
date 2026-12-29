@@ -455,9 +455,10 @@ struct Settings {
 
 	QString qsImagePath = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
 
-	bool bUpdateCheck      = true;
-	bool bPluginCheck      = true;
-	bool bPluginAutoUpdate = false;
+	bool bUpdateCheck       = true;
+	bool bUpdateAutoInstall = true;
+	bool bPluginCheck       = true;
+	bool bPluginAutoUpdate  = false;
 
 	// PTT Button window
 	bool bShowPTTButtonWindow             = false;

@@ -86,6 +86,16 @@ def adhocsign(path):
 	retval = p.wait()
 	return retval
 
+def identitysign(path, identity):
+	'''Sign the app bundle and all code inside it with the given identity (name or SHA-1 of a certificate).
+
+	The updater only installs an app that satisfies the designated requirement of the running one, so all
+	releases have to be signed with the same certificate.'''
+
+	if Popen(('codesign', '--force', '--deep', '--timestamp=none', '-s', identity, path)).wait() != 0:
+		return 1
+	return Popen(('codesign', '--verify', '--deep', '--strict', path)).wait()
+
 class AppBundle(object):
 	def copy_helper(self, fn):
 		'''
@@ -286,6 +296,12 @@ def package_client():
 		availableBinaries = [bin for bin in binaries if os.path.exists(bin)]
 		codesign(availableBinaries)
 		print()
+	elif options.sign_identity:
+		print(' * Signing the app bundle with `%s\'' % options.sign_identity)
+		if identitysign(os.path.join(options.binary_dir, 'Mumble.app'), options.sign_identity) != 0:
+			print('Signing failed!')
+			exit(1)
+		print()
 	else:
 		print(' * Ad-Hoc signing the app bundle')
 		if adhocsign(os.path.join(options.binary_dir, 'Mumble.app')) != 0:
@@ -311,6 +327,7 @@ if __name__ == '__main__':
 	parser.add_argument('--universal', help='Build an universal snapshot.', action='store_true', default=False)
 	parser.add_argument('--only-appbundle', help='Only prepare the appbundle. Do not package.', action='store_true', default=False)
 	parser.add_argument('--developer-id', help='Identity (Developer ID) to use for code signing. The name is also used for GPG signing. (If not set, no code signing will occur)')
+	parser.add_argument('--sign-identity', help='Certificate (name or SHA-1) to sign the app bundle with, when no Developer ID is given. (If not set, the bundle is signed ad hoc)')
 	parser.add_argument('--keychain', help='The keychain to use when invoking code signing utilities. (Defaults to "login.keychain")', default='login.keychain')
 
 	options = parser.parse_args()

@@ -5449,6 +5449,10 @@ The setting only applies for new messages, the already shown ones will retain th
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Checks whether a new version of Mumble is available, shows what changed and offers to install it.</source>
+        <translation>检查 Mumble 是否有新版本，显示改动并提供安装。</translation>
+    </message>
+    <message>
         <source>Live &amp;Translation...</source>
         <translation>实时翻译(&amp;T)...</translation>
     </message>
@@ -7702,6 +7706,26 @@ the channel&apos;s context menu.</source>
 </context>
 <context>
     <name>NetworkConfig</name>
+    <message>
+        <source>This checks for new releases of Mumble when you start the program and once a day, and notifies you if one is available.</source>
+        <translation>启动时和之后每天检查一次 Mumble 的新版本，有新版本时提示你。</translation>
+    </message>
+    <message>
+        <source>Check for application updates automatically</source>
+        <translation>自动检查程序更新</translation>
+    </message>
+    <message>
+        <source>Download new releases in the background and install them when Mumble quits.</source>
+        <translation>在后台下载新版本，退出 Mumble 时安装。</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Install updates automatically.&lt;/b&gt;&lt;br /&gt;New releases are downloaded in the background and installed when you quit Mumble. You can also install them right away with "Restart to Update" in the Help menu. Without this option, Mumble asks before downloading.</source>
+        <translation>&lt;b&gt;自动安装更新。&lt;/b&gt;&lt;br /&gt;新版本在后台下载，退出 Mumble 时安装。也可以在「帮助」菜单里选「重新启动以更新」马上安装。不选这一项时，Mumble 会先询问再下载。</translation>
+    </message>
+    <message>
+        <source>Download application updates automatically and install them when Mumble quits</source>
+        <translation>自动下载程序更新，并在退出 Mumble 时安装</translation>
+    </message>
     <message>
         <source>Network</source>
         <translation>网络</translation>
@@ -10426,6 +10450,159 @@ Please contact your server administrator for further information.</source>
     <message>
         <source>Push to talk</source>
         <translation>按键发言</translation>
+    </message>
+</context>
+<context>
+    <name>Updates::UpdateDialog</name>
+    <message>
+        <source>Install and Restart</source>
+        <translation>安装并重新启动</translation>
+    </message>
+    <message>
+        <source>Open Download Page</source>
+        <translation>打开下载页面</translation>
+    </message>
+    <message>
+        <source>Skip This Version</source>
+        <translation>跳过这个版本</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>稍后</translation>
+    </message>
+    <message>
+        <source>Mumble Update</source>
+        <translation>Mumble 更新</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation>正在检查更新…</translation>
+    </message>
+    <message>
+        <source>Mumble is up to date</source>
+        <translation>Mumble 已是最新版本</translation>
+    </message>
+    <message>
+        <source>You are running Mumble %1, the newest version.</source>
+        <translation>你正在使用的 Mumble %1 是最新版本。</translation>
+    </message>
+    <message>
+        <source>Could not check for updates</source>
+        <translation>无法检查更新</translation>
+    </message>
+    <message>
+        <source>Please check your internet connection and try again later. (%1)</source>
+        <translation>请检查网络连接，稍后再试。（%1）</translation>
+    </message>
+    <message>
+        <source>Mumble %1 is available</source>
+        <translation>Mumble %1 已发布</translation>
+    </message>
+    <message>
+        <source>You are running Mumble %1.</source>
+        <translation>你正在使用 Mumble %1。</translation>
+    </message>
+    <message>
+        <source>Installing the update restarts Mumble.</source>
+        <translation>安装更新会重新启动 Mumble。</translation>
+    </message>
+    <message>
+        <source>This copy of Mumble cannot update itself (%1). Please download the new version.</source>
+        <translation>这份 Mumble 不能自动更新（%1），请下载新版本。</translation>
+    </message>
+    <message>
+        <source>Downloading Mumble %1…</source>
+        <translation>正在下载 Mumble %1…</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隐藏</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Mumble %1 is ready to install</source>
+        <translation>Mumble %1 已准备好安装</translation>
+    </message>
+    <message>
+        <source>It will be installed when you quit Mumble. Installing it now restarts Mumble.</source>
+        <translation>退出 Mumble 时会安装。现在安装会重新启动 Mumble。</translation>
+    </message>
+    <message>
+        <source>Installing Mumble %1…</source>
+        <translation>正在安装 Mumble %1…</translation>
+    </message>
+    <message>
+        <source>Mumble restarts when the installation is done.</source>
+        <translation>安装完成后 Mumble 会重新启动。</translation>
+    </message>
+    <message>
+        <source>The update could not be installed</source>
+        <translation>更新没能安装</translation>
+    </message>
+    <message>
+        <source>%1. Please download the new version from the release page.</source>
+        <translation>%1。请从发布页面下载新版本。</translation>
+    </message>
+</context>
+<context>
+    <name>Updates::Updater</name>
+    <message>
+        <source>Restart to Update to %1</source>
+        <translation>重新启动以更新到 %1</translation>
+    </message>
+    <message>
+        <source>Mumble %1 has been downloaded and will be installed when you quit Mumble. To install it now, choose "%2" in the Help menu.</source>
+        <translation>Mumble %1 已下载，退出 Mumble 时会安装。想现在安装，请在「帮助」菜单里选「%2」。</translation>
+    </message>
+</context>
+<context>
+    <name>Updates::Installer</name>
+    <message>
+        <source>not running from an app bundle</source>
+        <translation>不是从应用包运行的</translation>
+    </message>
+    <message>
+        <source>running from a translocated copy; move Mumble to Applications</source>
+        <translation>正在从隔离的副本运行，请把 Mumble 移到「应用程序」文件夹</translation>
+    </message>
+    <message>
+        <source>cannot read the code signature</source>
+        <translation>读不到代码签名</translation>
+    </message>
+    <message>
+        <source>this build is not signed with a certificate</source>
+        <translation>这个版本没有用证书签名</translation>
+    </message>
+    <message>
+        <source>this build has no designated requirement</source>
+        <translation>这个版本没有指定要求</translation>
+    </message>
+    <message>
+        <source>no permission to replace %1</source>
+        <translation>没有替换 %1 的权限</translation>
+    </message>
+    <message>
+        <source>the volume of %1 does not support atomic replacement</source>
+        <translation>%1 所在的磁盘不支持原子替换</translation>
+    </message>
+    <message>
+        <source>Mumble was not installed with its installer</source>
+        <translation>Mumble 不是用安装程序安装的</translation>
+    </message>
+    <message>
+        <source>this copy does not run from the installation folder</source>
+        <translation>这份 Mumble 不是从安装文件夹运行的</translation>
     </message>
 </context>
 </TS>
