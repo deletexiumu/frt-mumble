@@ -4,7 +4,7 @@
 
 <p align="center">The alliance's voice chat client for macOS and Windows, based on Mumble.</p>
 
-<p align="center"><a href="README.md">中文</a> · English</p>
+<p align="center"><a href="README.md">中文</a> · English · <a href="README.ja.md">日本語</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
 ![Main window](screenshots/main-en.png)
 
