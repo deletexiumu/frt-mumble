@@ -1,81 +1,82 @@
-![Mumble screenshot](screenshots/Mumble.png)
+<p align="center"><img src="themes/Default/mumble.png" width="160" alt="联盟标志"></p>
 
-# Mumble - Open Source voice-chat software
+<h1 align="center">FRT Mumble</h1>
 
-[![https://www.mumble.info](https://img.shields.io/badge/Website-https%3A%2F%2Fwww.mumble.info-blue?style=for-the-badge)](https://www.mumble.info)
+<p align="center">联盟专用的 Mumble 语音客户端，支持 macOS 和 Windows。</p>
 
-[![#mumble:matrix.org](https://img.shields.io/matrix/mumble:matrix.org?label=%23mumble:matrix.org&style=for-the-badge)](https://matrix.to/#/#mumble:matrix.org)
+<p align="center">中文 · <a href="README.en.md">English</a></p>
 
-[![Codacy](https://img.shields.io/codacy/grade/262a5e20c83a40599050e22e700d8a3e?label=Codacy&style=for-the-badge)](https://app.codacy.com/manual/mumble-voip/mumble)
-[![Azure](https://img.shields.io/azure-devops/build/Mumble-VoIP/c819eb06-7b22-4ef3-bbcd-860094454eb3/1?label=Azure&style=for-the-badge)](https://dev.azure.com/Mumble-VoIP/Mumble)
-[![Cirrus CI](https://img.shields.io/cirrus/github/mumble-voip/mumble?label=Cirrus%20CI&style=for-the-badge)](https://cirrus-ci.com/github/mumble-voip/mumble)
-[![Travis CI](https://img.shields.io/travis/com/mumble-voip/mumble?label=Travis%20CI&style=for-the-badge)](https://travis-ci.com/mumble-voip/mumble)
+![主界面](screenshots/main-zh.png)
 
-Mumble is an Open Source, low-latency and high-quality voice-chat program
-written on top of Qt and Opus.
+FRT Mumble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) fork 而来的定制版，针对联盟日常开团的用法做了改进。它可以直接连接原版 Mumble 服务器，和使用原版客户端的人正常通话。
 
-This repository only contains the client (mumble). The server (mumble-server, formerly known as murmur) is
-maintained in [the upstream repository](https://github.com/mumble-voip/mumble).
-The client works on Windows and macOS.
+## 下载安装
 
-The documentation of the project can be found on [the website](https://www.mumble.info/documentation/).
+到 [Releases](https://github.com/deletexiumu/frt-mumble/releases/latest) 下载最新版。
 
+| 系统 | 文件 | 要求 |
+| --- | --- | --- |
+| macOS | `Mumble-<版本>.dmg` | Apple 芯片，macOS 15 或更新 |
+| Windows | `mumble_client-<版本>-x64.exe` | 64 位 Windows 10 或 11 |
 
-## Contributing
+- **macOS**：打开 dmg，把 Mumble 拖进“应用程序”。安装包没有经过 Apple 公证，第一次打开被拦下时，到“系统设置 > 隐私与安全性”点“仍要打开”。
+- **Windows**：运行安装程序。安装包没有商业签名，SmartScreen 提示时点“更多信息 > 仍要运行”。它和原版 Mumble 分开安装，互不覆盖。
 
-We always welcome contributions to the project. If you have some code that you would like to contribute, please go ahead and create a PR. While doing so,
-please try to make sure that you follow our [commit guidelines](COMMIT_GUIDELINES.md).
+原版 Mumble 里的服务器收藏、证书和设置会直接沿用。装好以后，新版本会在后台下载，退出 Mumble 时自动安装。
 
-If you are new to the Mumble project, you may want to check out the general [introduction to the Mumble source code](docs/dev/TheMumbleSourceCode.md).
+## 和原版 Mumble 的区别
 
-### Translating
+### 频道和消息
 
-Mumble supports various languages. We are always looking for qualified people to contribute translations.
+- **一眼看清自己在哪**：频道列表上方常驻一栏，写着当前所在和正在监听的频道，列表里也有“当前”“监听”标记。
+- **频道不再自己展开**：默认只展开与你有关的频道，手动展开或收起的状态按服务器记住。
+- **常用频道一键进入**：可以收藏频道，菜单里也会列出经常进入和监听的频道。
+- **公告不会被刷走**：服务器公告固定在消息区上方；与你无关的进出记录默认收起，需要时切到“全部动态”查看。
+- 搜索结果能区分同名频道。
 
-We are using Weblate as a translation platform. [Register on Weblate](https://hosted.weblate.org/accounts/register/), and join [our translation project](https://hosted.weblate.org/projects/mumble/).
+### 语音和降噪
 
-### Writing plugins
+- 默认使用 RNNoise 降噪，处理速度约为原来的 4 倍，并限制了最大衰减，避免把人声一起压掉。
+- 新增 DeepFilterNet3 降噪，适合环境噪声大的情况。
+- 修复了有人离开时可能崩溃，以及插拔耳机、切换声音设备后没有声音的问题。
 
-Mumble supports general-purpose plugins that can provide functionality that is not implemented in the main Mumble application. You can find more
-information on how this works and how these have to be created in the [plugin documentation](docs/dev/plugins/README.md).
+### 实时翻译
 
-## Building
+- 边听边翻译别人说的话，译文对应到具体的说话人。
+- 按住按钮说中文，可以得到其他语言的文字和语音。
+- 内置 EVE 术语对照表。支持 Gemini、OpenAI、Grok、通义和自建服务，需要自己的 API Key。详见[使用说明](docs/LiveTranslation.md)（英文）。
 
-For information on how to build Mumble, check out [the dedicated documentation](docs/dev/build-instructions/README.md).
+### 游戏内界面
 
-Make sure to switch to the appropriate branch in this repository to get the correct build documentation. The current ``master`` branch contains
-the unstable code for a future release of Mumble. If you want to build an already released stable version of Mumble, e.g. ``1.5.735``, select the
-corresponding branch, e.g. ``1.5.x``, in the dropdown menu above. Alternatively, use the documentation in the respective release tarball.
+- macOS 重新支持游戏内界面，会显示在窗口模式或无边框窗口模式的游戏上方。
+- Windows 上修复了排除列表不生效的问题。
 
+### 性能
 
-## Reporting issues
+在 Apple M4 Pro 上实测（2026 年 12 月）：
 
-If you want to report a bug or create a feature request, you can open a new issue (after you have checked that there is none already) on
-[GitHub](https://github.com/mumble-voip/mumble/issues/new/choose).
+| 项目 | 改进前 | 改进后 |
+| --- | --- | --- |
+| 连着服务器但不说话时的 CPU（单核占比） | 24% | 1.4% |
+| 内存占用 | 135 MB | 105 MB |
+| 启动到可用 | 610～700 毫秒 | 380～410 毫秒 |
+| RNNoise 处理一帧（10 毫秒语音） | 470 微秒 | 107 微秒 |
 
+### 更新
 
-## Code Signing
+- 自带版本检查和自动更新，更新包经过签名校验。可以在“设置 > 网络”里关闭。
 
-We graciously acknowledge that this program uses free code signing provided by
-[SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=mumble), and a free code signing certificate by the
-[SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=mumble).
+### 去掉的部分
 
-## Windows
+- 只保留 macOS 和 Windows 客户端。服务端和 Linux 版请使用[原版 Mumble](https://github.com/mumble-voip/mumble)。
+- 去掉了 Speex 降噪选项，旧设置会自动改用 RNNoise。
 
-### Running Mumble
+## 从源码编译
 
-After installation, you should have a new Mumble folder in your
-Start Menu, from which you can start Mumble.
+见[编译说明](docs/dev/build-instructions/README.md)。发布流程见[更新与发布](docs/dev/updates.md)。
 
-## MacOS
+## 来源和许可证
 
-### Running Mumble
+FRT Mumble 基于 [Mumble](https://www.mumble.info/) 1.7 开发，感谢 [Mumble 的所有贡献者](https://github.com/mumble-voip/mumble/graphs/contributors)。
 
-To install Mumble, drag the application from the downloaded
-disk image into your `/Applications` folder.
-
-## Sponsors
-
-[![Powered by DartNode](https://dartnode.com/branding/DN-Open-Source-sm.png)](https://dartnode.com "Powered by DartNode - Free VPS for Open Source")
-
-<!-- Verified on DartNode: DNOS-A23FFD68 -->
+本项目沿用原版的 BSD 许可证，版权归 The Mumble Developers 及各贡献者所有，全文见 [LICENSE](LICENSE)。联盟标志不在该许可证范围内。
