@@ -51,7 +51,12 @@ more ran the Windows machine out of memory.
   (`./svc.sh status|stop|start|uninstall`).
 - Releases sign the app with the certificate whose SHA-1 is in the repository variable
   `MAC_SIGNING_IDENTITY` ("Mumble Local Build" in the login keychain). `codesign` must be
-  allowed to use its private key without asking.
+  allowed to use its private key without asking, and the runner has to run in the login session:
+  the LaunchAgent that `./svc.sh install` writes contains `SessionCreate`, which gives the runner its
+  own security session without the login keychain, and `codesign` then fails with
+  `errSecInternalComponent`. Delete that key from
+  `~/Library/LaunchAgents/actions.runner.deletexiumu-frt-mumble.cookie-mac.plist` after every
+  `./svc.sh install`, then `./svc.sh stop && ./svc.sh start`.
 - Uses the Command Line Tools and Homebrew. The workflow installs missing formulae
   (`bash coreutils aria2 gnu-tar xz ccache`) without updating Homebrew.
 
