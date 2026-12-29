@@ -262,8 +262,6 @@ set(MUMBLE_SOURCES
 	"UserModel.h"
 	"UserView.cpp"
 	"UserView.h"
-	"VersionCheck.cpp"
-	"VersionCheck.h"
 	"ViewCert.cpp"
 	"ViewCert.h"
 	"VoiceRecorder.cpp"
@@ -309,6 +307,14 @@ set(MUMBLE_SOURCES
 	"widgets/SearchDialogTree.h"
 	"widgets/SemanticSlider.cpp"
 	"widgets/SemanticSlider.h"
+	"updates/UpdateDialog.cpp"
+	"updates/UpdateDialog.h"
+	"updates/UpdateInstaller.h"
+	"updates/UpdateManifest.cpp"
+	"updates/UpdateManifest.h"
+	"updates/Updater.cpp"
+	"updates/Updater.h"
+
 	"widgets/TrayIcon.cpp"
 	"widgets/TrayIcon.h"
 	"widgets/ResponsiveImageDialog.cpp"
@@ -586,6 +592,7 @@ if(WIN32)
 		"WinGUIDs.cpp"
 		"os_early_win.cpp"
 		"os_win.cpp"
+		"updates/UpdateInstaller_win.cpp"
 
 		"${CMAKE_SOURCE_DIR}/overlay/ods.cpp"
 	)
@@ -639,6 +646,7 @@ if(WIN32)
 			dbghelp.lib
 			dxguid.lib
 			hid.lib
+			msi.lib
 			shlwapi.lib
 			wintrust.lib
 	)
@@ -648,6 +656,7 @@ else()
 	find_library(LIB_APPKIT "AppKit")
 	find_library(LIB_APPLICATIONSERVICES "ApplicationServices")
 	find_library(LIB_CARBON "Carbon")
+	find_library(LIB_SECURITY "Security")
 
 	target_sources(mumble_client_lib
 		PRIVATE
@@ -657,6 +666,7 @@ else()
 			"GlobalShortcut_macx.h"
 			"GlobalShortcut_macx.mm"
 			"os_macx.mm"
+			"updates/UpdateInstaller_macx.mm"
 			"widgets/AccessibilityAccessDialog.cpp"
 			"widgets/AccessibilityAccessDialog.h"
 	)
@@ -671,6 +681,7 @@ else()
 			${LIB_APPKIT}
 			${LIB_APPLICATIONSERVICES}
 			${LIB_CARBON}
+			${LIB_SECURITY}
 	)
 endif()
 
@@ -825,6 +836,17 @@ endif()
 if(NOT update)
 	target_compile_definitions(mumble_client_lib PUBLIC "NO_UPDATE_CHECK")
 endif()
+
+set(update-repository "deletexiumu/frt-mumble" CACHE STRING "GitHub repository whose releases the client updates itself from")
+set(update-cdn-url "" CACHE STRING "Base URL of a CDN mirror of the release files, tried before GitHub (no trailing slash)")
+file(STRINGS "${CMAKE_SOURCE_DIR}/installer/update-public-key.txt" UPDATE_PUBLIC_KEY LIMIT_COUNT 1)
+string(STRIP "${UPDATE_PUBLIC_KEY}" UPDATE_PUBLIC_KEY)
+target_compile_definitions(mumble_client_lib
+	PRIVATE
+		"MUMBLE_UPDATE_REPOSITORY=\"${update-repository}\""
+		"MUMBLE_UPDATE_CDN_URL=\"${update-cdn-url}\""
+		"MUMBLE_UPDATE_PUBLIC_KEY=\"${UPDATE_PUBLIC_KEY}\""
+)
 
 if(translations)
 	# Glob for all translation files in the source dir
@@ -1045,6 +1067,7 @@ if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.16.0")
 			"os_macx.mm"
 			"TextToSpeech_macx.mm"
 			"CoreAudio.mm"
+			"updates/UpdateInstaller_macx.mm"
 			PROPERTIES
 				SKIP_UNITY_BUILD_INCLUSION TRUE
 		)

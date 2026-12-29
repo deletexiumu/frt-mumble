@@ -56,7 +56,6 @@
 #include "UserLocalVolumeSlider.h"
 #include "UserModel.h"
 #include "Utils.h"
-#include "VersionCheck.h"
 #include "ViewCert.h"
 #include "VoiceRecorderDialog.h"
 #include "Global.h"
@@ -91,6 +90,8 @@
 #include "widgets/BanDialog.h"
 #include "widgets/ResponsiveImageDialog.h"
 #include "widgets/SemanticSlider.h"
+
+#include "updates/Updater.h"
 
 #ifdef USE_LIVE_TRANSLATE
 #	include "livetranslate/Service.h"
@@ -4631,7 +4632,9 @@ void MainWindow::openAboutQtDialog() {
 }
 
 void MainWindow::versionCheck() {
-	new VersionCheck(false, this);
+	if (Global::get().updater) {
+		Global::get().updater->checkManually();
+	}
 }
 
 void MainWindow::enablePositionalAudio(bool enable) {

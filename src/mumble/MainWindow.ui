@@ -749,7 +749,7 @@ the channel's context menu.</string>
     <string>Check for new version of Mumble</string>
    </property>
    <property name="whatsThis">
-    <string>Connects to the Mumble webpage to check if a new version is available, and notifies you with an appropriate download URL if this is the case.</string>
+    <string>Checks whether a new version of Mumble is available, shows what changed and offers to install it.</string>
    </property>
   </action>
   <action name="qaChannelSendMessage">
