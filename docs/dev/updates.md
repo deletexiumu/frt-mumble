@@ -18,12 +18,14 @@ The client checks for, downloads and installs its own updates. Releases are buil
 2. Commit the notes to `master`, then tag that commit and push the tag:
 
    ```
-   git tag v1.7.<n> && git push origin v1.7.<n>
+   git tag v1.0.<n> && git push origin v1.0.<n>
    ```
 
-   `1.7` comes from `VERSION "1.7.${BUILD_NUMBER}"` in `CMakeLists.txt`; `<n>` becomes the build number,
+   `1.0` comes from `VERSION "1.0.${BUILD_NUMBER}"` in `CMakeLists.txt`; `<n>` becomes the build number,
    i.e. the patch component of the client's version. It must grow with every release, because Windows
-   installers and the updater compare versions.
+   installers and the updater compare versions. `MUMBLE_COMPATIBLE_VERSION_*` next to it is the Mumble
+   release whose protocol and plugin API the client implements. Servers and plugins are told that version,
+   so it only changes when changes of the original Mumble are merged.
 3. The workflow checks tag and notes, builds both clients on the own machines (`build.yml`, see
    `self-hosted-runners.md`), signs the macOS app, and publishes the GitHub release with
    `Mumble-<version>.dmg`, `mumble_client-<version>-x64.exe` and `.msi`, `SHA256SUMS.txt`,
@@ -66,13 +68,13 @@ keeps it apart from `SHA256SUMS.txt.sig`, which the same key signs. The payload:
   "sequence": 1798500000,
   "generatedAt": "2026-12-29T03:00:00Z",
   "latest": {
-    "macos": {"version": "1.7.1", "tag": "v1.7.1", "arch": "arm64",
-              "pageURL": "https://github.com/deletexiumu/frt-mumble/releases/tag/v1.7.1",
-              "files": [{"name": "Mumble-1.7.1.dmg", "size": 123, "sha256": "…", "urls": ["…"]},
+    "macos": {"version": "1.0.1", "tag": "v1.0.1", "arch": "arm64",
+              "pageURL": "https://github.com/deletexiumu/frt-mumble/releases/tag/v1.0.1",
+              "files": [{"name": "Mumble-1.0.1.dmg", "size": 123, "sha256": "…", "urls": ["…"]},
                         {"name": "SHA256SUMS.txt", …}, {"name": "SHA256SUMS.txt.sig", …}]},
-    "windows": {"…": "the same with mumble_client-1.7.1-x64.exe, arch x64"}
+    "windows": {"…": "the same with mumble_client-1.0.1-x64.exe, arch x64"}
   },
-  "releases": [{"version": "1.7.1", "platforms": ["macos", "windows"], "notes": "<the Markdown notes>"}]
+  "releases": [{"version": "1.0.1", "platforms": ["macos", "windows"], "notes": "<the Markdown notes>"}]
 }
 ```
 
@@ -127,5 +129,5 @@ Source: `src/mumble/updates/`.
 
 `MUMBLE_UPDATE_FEED_URL` replaces the sources with one manifest URL (http allowed, files must come from
 the same origin); its signature is checked with `MUMBLE_UPDATE_TEST_PUBLIC_KEY` (64 hex digits), and the
-sequence is neither checked nor stored. `MUMBLE_UPDATE_FAKE_VERSION=1.7.0` makes a build claim an older
+sequence is neither checked nor stored. `MUMBLE_UPDATE_FAKE_VERSION=0.9.0` makes a build claim an older
 version, to run the whole update on a real installation.

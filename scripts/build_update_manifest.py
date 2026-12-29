@@ -137,7 +137,7 @@ def platform_latest(args: argparse.Namespace, platform: str, version: str) -> di
 
 
 def project_version(cmake: Path) -> str:
-    """major.minor from `VERSION "1.7.${BUILD_NUMBER}"` in CMakeLists.txt."""
+    """major.minor from `VERSION "1.0.${BUILD_NUMBER}"` in CMakeLists.txt."""
     match = re.search(r'VERSION\s+"(\d+)\.(\d+)\.\$\{BUILD_NUMBER\}"', cmake.read_text(encoding="utf-8"))
     if not match:
         fail(f"no VERSION \"<major>.<minor>.${{BUILD_NUMBER}}\" in {cmake}")
@@ -159,8 +159,6 @@ def check(args: argparse.Namespace) -> None:
         if not match or match.group(1) != prefix:
             fail(f"tag {args.tag} is not v{prefix}.<build number>")
         build_number = int(match.group(2))
-        if build_number < 1:
-            fail("the build number of a release starts at 1")
         version = f"{prefix}.{build_number}"
         if not (Path(args.notes_dir) / f"v{version}.md").is_file():
             fail(f"release notes {args.notes_dir}/v{version}.md are missing")
@@ -258,7 +256,7 @@ def main(argv: list) -> None:
     sub = commands.add_parser("check", help="check release notes and the tag")
     sub.add_argument("--notes-dir", default="docs/release-notes")
     sub.add_argument("--cmake", default="CMakeLists.txt")
-    sub.add_argument("--tag", default="", help="the pushed tag, e.g. v1.7.1")
+    sub.add_argument("--tag", default="", help="the pushed tag, e.g. v1.0.0")
     sub.set_defaults(handler=check)
 
     sub = commands.add_parser("plan", help="list older versions some platform's latest points to")
