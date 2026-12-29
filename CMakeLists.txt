@@ -18,11 +18,17 @@ if ("${BUILD_NUMBER}" STREQUAL "")
 endif()
 
 project(mumble
-	VERSION "1.7.${BUILD_NUMBER}"
+	VERSION "1.0.${BUILD_NUMBER}"
 	DESCRIPTION "Open source, low-latency, high quality voice chat."
-	HOMEPAGE_URL "https://www.mumble.info"
+	HOMEPAGE_URL "https://github.com/deletexiumu/frt-mumble"
 	LANGUAGES "C" "CXX"
 )
+
+# The Mumble release whose protocol and plugin API the client implements. Servers and plugins decide by this
+# version what they can use, so it must not be derived from the client's own version.
+set(MUMBLE_COMPATIBLE_VERSION_MAJOR 1)
+set(MUMBLE_COMPATIBLE_VERSION_MINOR 7)
+set(MUMBLE_COMPATIBLE_VERSION_PATCH 0)
 
 set(3RDPARTY_DIR "${CMAKE_SOURCE_DIR}/3rdparty")
 set(PLUGINS_DIR "${CMAKE_SOURCE_DIR}/plugins")

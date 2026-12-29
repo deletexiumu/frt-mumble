@@ -43,6 +43,7 @@ constexpr full_t FIELD_UNUSED  = (FIELD_MASK << Version::OFFSET_UNUSED);
 
 constexpr full_t UNKNOWN = 0;
 
+/// The version of this client, e.g. "1.0.0"
 QString getRelease();
 full_t fromString(const QString &version);
 full_t fromConfig(const QVariant &config);
@@ -70,6 +71,8 @@ constexpr Version::full_t fromComponents(Version::component_t major, Version::co
 			| (static_cast< full_t >(patch) << Version::OFFSET_PATCH));
 }
 
+/// The Mumble version that this client is compatible with, which is what servers and plugins are told.
+/// It is unrelated to the version of the client itself, see getRelease().
 constexpr full_t get() {
 	return fromComponents(MUMBLE_VERSION_MAJOR, MUMBLE_VERSION_MINOR, MUMBLE_VERSION_PATCH);
 }

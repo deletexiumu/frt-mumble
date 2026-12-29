@@ -33,12 +33,12 @@ VS_VERSION_INFO VERSIONINFO
 			BLOCK "040904E4"
 			BEGIN
 				VALUE "CompanyName", "The Mumble Developers"
-				VALUE "FileDescription", "Mumble - Low-latency VoIP client"
+				VALUE "FileDescription", "FRT Mumble"
 				VALUE "FileVersion", "@PROJECT_VERSION@"
 				VALUE "ProductVersion", "@PROJECT_VERSION@"
 				VALUE "LegalCopyright", "Copyright (c) 2005-@MUMBLE_BUILD_YEAR@ The Mumble Developers"
 				VALUE "OriginalFilename", "mumble.exe"
-				VALUE "ProductName", "Mumble"
+				VALUE "ProductName", "FRT Mumble"
 #ifdef SNAPSHOT_BUILD
 				VALUE "SpecialBuild", "Snapshot development release"
 #endif
