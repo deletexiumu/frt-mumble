@@ -24,6 +24,12 @@ project(mumble
 	LANGUAGES "C" "CXX"
 )
 
+# The Mumble release whose protocol and plugin API the client implements. Servers and plugins decide by this
+# version what they can use, so it must not be derived from the client's own version.
+set(MUMBLE_COMPATIBLE_VERSION_MAJOR 1)
+set(MUMBLE_COMPATIBLE_VERSION_MINOR 7)
+set(MUMBLE_COMPATIBLE_VERSION_PATCH 0)
+
 set(3RDPARTY_DIR "${CMAKE_SOURCE_DIR}/3rdparty")
 set(PLUGINS_DIR "${CMAKE_SOURCE_DIR}/plugins")
 
