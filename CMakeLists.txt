@@ -20,7 +20,7 @@ endif()
 project(mumble
 	VERSION "1.0.${BUILD_NUMBER}"
 	DESCRIPTION "Open source, low-latency, high quality voice chat."
-	HOMEPAGE_URL "https://www.mumble.info"
+	HOMEPAGE_URL "https://github.com/deletexiumu/frt-mumble"
 	LANGUAGES "C" "CXX"
 )
 

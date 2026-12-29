@@ -82,10 +82,13 @@ AboutDialog::AboutDialog(QWidget *p) : QDialog(p) {
 
 	QString aboutText = QString();
 	aboutText +=
-		QString("<h3>Mumble (%1 %2)</h3>").arg(Version::getRelease()).arg(QString::fromUtf8(MUMBLE_TARGET_ARCH));
+		QString("<h3>FRT Mumble (%1 %2)</h3>").arg(Version::getRelease()).arg(QString::fromUtf8(MUMBLE_TARGET_ARCH));
+	aboutText += QString("<p>%1</p>").arg(tr("Based on Mumble %1").arg(Version::toString(Version::get())));
 	aboutText += QString("<p>%1</p>").arg(copyrightText);
 	aboutText +=
 		QString("<p><b>") + tr("An Open Source, low-latency, high quality voice-chat utility") + QString("</b></p>");
+	aboutText += QString("<p><tt><a href=\"%1\">%1</a></tt></p>")
+					 .arg(QLatin1String("https://github.com/" MUMBLE_UPDATE_REPOSITORY));
 	aboutText += QString("<p><tt><a href=\"%1\">%1</a></tt></p>").arg(QLatin1String("https://www.mumble.info/"));
 	text->setText(aboutText);
 

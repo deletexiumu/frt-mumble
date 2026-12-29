@@ -264,10 +264,10 @@ def package_client():
 		ver = gitrev()
 	if options.universal:
 		fn = os.path.join(options.binary_dir, 'Mumble-Universal-%s.dmg') % ver
-		title = 'Mumble %s (Universal)' % ver
+		title = 'FRT Mumble %s (Universal)' % ver
 	else:
 		fn = os.path.join(options.binary_dir, 'Mumble-%s.dmg') % ver
-		title = 'Mumble %s' % ver
+		title = 'FRT Mumble %s' % ver
 
 	# Do the finishing touches to our Application bundle before release
 	a = AppBundle(os.path.join(options.binary_dir, 'Mumble.app'), ver)
