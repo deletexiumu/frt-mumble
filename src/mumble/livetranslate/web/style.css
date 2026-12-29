@@ -162,18 +162,25 @@ a { color: rgb(var(--primary-6)); text-decoration: none; }
 .feed-pane { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .feed { flex: 1; overflow-y: auto; padding: 16px 20px 24px; }
 
+/* The captions share the column of the names, which is as wide as the longest one needs */
+#captions {
+	display: grid;
+	grid-template-columns: fit-content(min(240px, 30%)) minmax(0, 46em);
+	gap: 0 20px;
+}
 .caption {
 	display: grid;
-	grid-template-columns: 136px minmax(0, 46em);
-	gap: 0 20px;
+	grid-template-columns: subgrid;
+	grid-column: 1 / -1;
+	align-items: baseline;
 	padding: 4px 0;
 }
 .caption.first { margin-top: 16px; }
 .caption:first-child { margin-top: 0; }
-.caption-speaker { padding-top: 4px; text-align: right; overflow: hidden; }
-.caption-speaker b { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.caption-speaker time { color: var(--color-text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
-.caption:not(.first) .caption-speaker { visibility: hidden; height: 0; padding: 0; }
+.caption-speaker { min-width: 136px; text-align: right; overflow: hidden; }
+.caption-speaker b { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.caption-speaker time { display: block; margin-top: 3px; color: var(--color-text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.caption:not(.first) .caption-speaker { align-self: start; visibility: hidden; height: 0; }
 .caption-target { font-size: 20px; line-height: 1.5; overflow-wrap: anywhere; }
 .caption-source { color: var(--color-text-3); overflow-wrap: anywhere; }
 .caption.same .caption-target { font-size: 14px; color: var(--color-text-2); }
@@ -312,7 +319,7 @@ body.floating { padding: 12px 16px; overflow: hidden; justify-content: flex-end;
 body.floating .caption { display: block; }
 body.floating .editor { display: none; }
 body.floating .caption.editing .caption-target { display: block; }
-body.floating .caption-speaker { height: auto; padding: 0; text-align: left; visibility: visible; font-size: 12px; }
+body.floating .caption-speaker { height: auto; text-align: left; visibility: visible; font-size: 12px; }
 body.floating .caption-speaker b { display: inline; }
 body.floating .caption-speaker time, body.floating .caption-source, body.floating .caption-tools { display: none; }
 body.floating .caption-target { font-size: 18px; }
@@ -321,6 +328,6 @@ body.floating .caption-target { font-size: 18px; }
 	.layout { flex-direction: column; overflow-y: auto; }
 	.feed-pane { flex: 1 0 60vh; }
 	.panel { width: auto; border-top: 1px solid var(--color-border-2); border-left: 0; }
-	.caption { display: block; }
+	#captions, .caption { display: block; }
 	.caption-speaker { display: flex; align-items: baseline; gap: 8px; text-align: left; }
 }
