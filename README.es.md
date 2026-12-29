@@ -69,14 +69,14 @@ El original tiene estos errores. Aquí están corregidos.
 
 ### Rendimiento
 
-Medido en un Apple M4 Pro en diciembre de 2026:
+Medido en diciembre de 2026, ambas versiones con los mismos ajustes y en el mismo servidor de prueba (200 canales, 100 usuarios), en un Mac con Apple M4 Pro y un PC con Ryzen 9 9955HX3D y Windows 11.
 
-| Medida | Antes | Después |
-| --- | --- | --- |
-| CPU con conexión y sin hablar (de un núcleo) | 24% | 1,4% |
-| Memoria | 135 MB | 105 MB |
-| Arranque | 610–700 ms | 380–410 ms |
-| RNNoise, un fotograma (10 ms de audio) | 470 µs | 107 µs |
+| Medida | Mac antes | Mac después | Windows antes | Windows después |
+| --- | --- | --- | --- | --- |
+| CPU con conexión y sin hablar (de un núcleo) | 22% | 1,2% | 4,9% | 0,2% |
+| Memoria | 69 MB | 73 MB | 45 MB | 51 MB |
+| Arranque | 1,6 s | 1,2 s | 1,0 s | 1,0 s |
+| RNNoise, un fotograma (10 ms de audio) | 470 µs | 107 µs | 354 µs | 78 µs |
 
 ### Actualizaciones
 
