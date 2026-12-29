@@ -69,14 +69,14 @@ Ces bugs existent dans l'original. Ils sont corrigés ici.
 
 ### Performances
 
-Mesuré sur un Apple M4 Pro en décembre 2026 :
+Mesuré en décembre 2026, les deux versions avec les mêmes réglages et sur le même serveur de test (200 salons, 100 utilisateurs), sur un Mac avec Apple M4 Pro et un PC avec Ryzen 9 9955HX3D et Windows 11.
 
-| Mesure | Avant | Après |
-| --- | --- | --- |
-| CPU connecté sans parler (d'un cœur) | 24% | 1,4% |
-| Mémoire | 135 Mo | 105 Mo |
-| Démarrage | 610–700 ms | 380–410 ms |
-| RNNoise, une trame (10 ms de son) | 470 µs | 107 µs |
+| Mesure | Mac avant | Mac après | Windows avant | Windows après |
+| --- | --- | --- | --- | --- |
+| CPU connecté sans parler (d'un cœur) | 22% | 1,2% | 4,9% | 0,2% |
+| Mémoire | 69 Mo | 73 Mo | 45 Mo | 51 Mo |
+| Démarrage | 1,6 s | 1,2 s | 1,0 s | 1,0 s |
+| RNNoise, une trame (10 ms de son) | 470 µs | 107 µs | 354 µs | 78 µs |
 
 ### Mises à jour
 
