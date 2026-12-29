@@ -264,7 +264,7 @@ const std::set< std::string > CLIOptions::knownRpcCommands = {
 CLIOptions parseCLI(int argc, char **argv) {
 	CLIOptions options;
 
-	CLI::App app("Mumble Client");
+	CLI::App app("frtble Client");
 	app.set_version_flag("--version", Version::getRelease().toStdString());
 	app.add_flag("--license", options.showLicense, "Show the Mumble license.")->group(CLIOptions::CLI_ABOUT_SECTION);
 	app.add_flag("--authors", options.showAuthors, "Show the Mumble authors.")->group(CLIOptions::CLI_ABOUT_SECTION);
@@ -274,7 +274,7 @@ CLIOptions parseCLI(int argc, char **argv) {
 
 	app.add_option("-c,--config", options.configFile,
 				   "Specify an alternative configuration file. "
-				   "If you use this to run multiple instances of Mumble at once, "
+				   "If you use this to run multiple instances of frtble at once, "
 				   "make sure to use an alternative 'database' value in the config.")
 		->option_text("<config>")
 		->check(CLI::ExistingFile)
@@ -311,20 +311,20 @@ CLIOptions parseCLI(int argc, char **argv) {
 		->group(CLIOptions::CLI_GENERAL_SECTION);
 
 
-	app.add_flag("--hidden", options.startHiddenInTray, "Start Mumble hidden in the system tray.")
+	app.add_flag("--hidden", options.startHiddenInTray, "Start frtble hidden in the system tray.")
 		->group(CLIOptions::CLI_GENERAL_SECTION);
 
 	app.add_option("--locale", options.locale,
-				   "Overwrite the locale in Mumble's settings with a "
+				   "Overwrite the locale in frtble's settings with a "
 				   "locale that corresponds to the given locale string. "
-				   "If the format is invalid, Mumble will error. "
+				   "If the format is invalid, frtble will error. "
 				   "Otherwise the locale will be permanently saved to "
-				   "Mumble's settings.")
+				   "frtble's settings.")
 		->option_text("<locale>")
 		->group(CLIOptions::CLI_LANGUAGE_SECTION);
 	app.add_option("--translation-dir", options.translationDir,
 				   "Specifies an additional translation directory <dir> "
-				   "in which Mumble will search for translation files that "
+				   "in which frtble will search for translation files that "
 				   "overwrite the bundled ones. "
 				   "Directories added this way have higher priority than "
 				   "the default locations used otherwise.")
@@ -332,7 +332,7 @@ CLIOptions parseCLI(int argc, char **argv) {
 		->check(CLI::ExistingDirectory)
 		->group(CLIOptions::CLI_LANGUAGE_SECTION);
 	app.add_flag("--print-translation-dirs", options.printTranslationDirs,
-				 "Print out the paths in which Mumble will search for "
+				 "Print out the paths in which frtble will search for "
 				 "translation files that overwrite the bundled ones. "
 				 "(Useful for translators testing their translations)")
 		->group(CLIOptions::CLI_LANGUAGE_SECTION);
@@ -363,7 +363,7 @@ CLIOptions parseCLI(int argc, char **argv) {
 		->option_text("<url> | <plugin_list>")
 		->group(CLIOptions::CLI_GENERAL_SECTION);
 
-	CLI::App *rpc = app.add_subcommand("rpc", "Remote control a running instance of Mumble");
+	CLI::App *rpc = app.add_subcommand("rpc", "Remote control a running instance of frtble");
 	rpc->add_option("action", options.rpcCommand, "Action to perform")
 		->required()
 		->check(CLI::IsMember(CLIOptions::knownRpcCommands, CLI::ignore_case));

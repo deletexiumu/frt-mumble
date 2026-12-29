@@ -14,9 +14,9 @@
 #
 # Using the tool
 # --------------
-# To sign Mumble-1.4.0.unsigned.dmg, one would do the following:
+# To sign frtble-1.0.1.unsigned.dmg, one would do the following:
 #
-# $ ./sign_macOS.py -i Mumble-1.4.0.unsigned.dmg -o Mumble-1.4.0.dmg
+# $ ./sign_macOS.py -i frtble-1.0.1.unsigned.dmg -o frtble-1.0.1.dmg
 #
 # Configuration
 # -------------
@@ -199,7 +199,7 @@ class Signer:
 		'''
 		Signs the app bundle in the "content" subdirectory of workDir.
 		'''
-		app = os.path.join(workDir, 'content', 'Mumble.app')
+		app = os.path.join(workDir, 'content', 'frtble.app')
 
 		binaries = []
 		binariesDir = os.path.join(app, 'Contents', 'MacOS')
@@ -232,7 +232,7 @@ class Signer:
 		Extracts "MumbleOverlay.pkg" (which is extracted from the app bundle),
 		signs the relevant binaries and then repacks it.
 		'''
-		app = os.path.join(workDir, 'content', 'Mumble.app')
+		app = os.path.join(workDir, 'content', 'frtble.app')
 
 		overlayPKG = os.path.join(app, 'Contents', 'Resources', 'MumbleOverlay.pkg')
 		overlayDir = os.path.join(workDir, 'MumbleOverlay')

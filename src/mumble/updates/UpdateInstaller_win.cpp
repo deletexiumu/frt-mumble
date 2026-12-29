@@ -3,7 +3,7 @@
 // that can be found in the LICENSE file at the root of the
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
-// The installer (the WiX bundle, mumble_client-<version>-x64.exe) upgrades the installed MSI in place and
+// The installer (the WiX bundle, frtble-<version>-x64.exe) upgrades the installed MSI in place and
 // asks for elevation itself. It cannot replace files that are in use, so a PowerShell script waits for this
 // process to exit, runs the installer with /passive and, if asked to and the installer succeeded, starts
 // Mumble again without elevation.

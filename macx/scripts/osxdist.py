@@ -263,14 +263,14 @@ def package_client():
 	else:
 		ver = gitrev()
 	if options.universal:
-		fn = os.path.join(options.binary_dir, 'Mumble-Universal-%s.dmg') % ver
-		title = 'FRT Mumble %s (Universal)' % ver
+		fn = os.path.join(options.binary_dir, 'frtble-Universal-%s.dmg') % ver
+		title = 'frtble %s (Universal)' % ver
 	else:
-		fn = os.path.join(options.binary_dir, 'Mumble-%s.dmg') % ver
-		title = 'FRT Mumble %s' % ver
+		fn = os.path.join(options.binary_dir, 'frtble-%s.dmg') % ver
+		title = 'frtble %s' % ver
 
 	# Do the finishing touches to our Application bundle before release
-	a = AppBundle(os.path.join(options.binary_dir, 'Mumble.app'), ver)
+	a = AppBundle(os.path.join(options.binary_dir, 'frtble.app'), ver)
 	a.copy_helper('mumble-g15-helper')
 	a.copy_codecs()
 	a.copy_plugins()
@@ -286,25 +286,25 @@ def package_client():
 	if options.developer_id:
 		print(' * Signing binaries with Developer ID `%s\'' % options.developer_id)
 		binaries = (
-			os.path.join(options.binary_dir, 'Mumble.app'),
-			os.path.join(options.binary_dir, 'Mumble.app/Contents/Plugins/liblink.dylib'),
-			os.path.join(options.binary_dir, 'Mumble.app/Contents/Plugins/libmanual.dylib'),
-			os.path.join(options.binary_dir, 'Mumble.app/Contents/Codecs/libcelt0.0.7.0.dylib'),
-			os.path.join(options.binary_dir, 'Mumble.app/Contents/Codecs/libopus.dylib'),
-			os.path.join(options.binary_dir, 'Mumble.app/Contents/MacOS/mumble-g15-helper'),
+			os.path.join(options.binary_dir, 'frtble.app'),
+			os.path.join(options.binary_dir, 'frtble.app/Contents/Plugins/liblink.dylib'),
+			os.path.join(options.binary_dir, 'frtble.app/Contents/Plugins/libmanual.dylib'),
+			os.path.join(options.binary_dir, 'frtble.app/Contents/Codecs/libcelt0.0.7.0.dylib'),
+			os.path.join(options.binary_dir, 'frtble.app/Contents/Codecs/libopus.dylib'),
+			os.path.join(options.binary_dir, 'frtble.app/Contents/MacOS/mumble-g15-helper'),
 		)
 		availableBinaries = [bin for bin in binaries if os.path.exists(bin)]
 		codesign(availableBinaries)
 		print()
 	elif options.sign_identity:
 		print(' * Signing the app bundle with `%s\'' % options.sign_identity)
-		if identitysign(os.path.join(options.binary_dir, 'Mumble.app'), options.sign_identity) != 0:
+		if identitysign(os.path.join(options.binary_dir, 'frtble.app'), options.sign_identity) != 0:
 			print('Signing failed!')
 			exit(1)
 		print()
 	else:
 		print(' * Ad-Hoc signing the app bundle')
-		if adhocsign(os.path.join(options.binary_dir, 'Mumble.app')) != 0:
+		if adhocsign(os.path.join(options.binary_dir, 'frtble.app')) != 0:
 			print('Ad-Hoc signing failed!')
 			exit(1)
 		print()
@@ -316,7 +316,7 @@ def package_client():
 	d = DiskImage(fn, title)
 	d.copy(os.path.join(options.source_dir, 'macx/scripts/DS_Store'), '/.DS_Store')
 	d.symlink('/Applications', '/Applications')
-	d.copy(os.path.join(options.binary_dir, 'Mumble.app'))
+	d.copy(os.path.join(options.binary_dir, 'frtble.app'))
 	d.create()
 
 if __name__ == '__main__':

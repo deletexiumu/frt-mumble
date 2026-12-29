@@ -14,6 +14,7 @@
 
 #include "AudioInput.h"
 #include "AudioOutput.h"
+#include "Branding.h"
 #include "Cert.h"
 #include "Connection.h"
 #include "Database.h"
@@ -854,7 +855,7 @@ void ServerHandler::serverConnectionConnected() {
 	changeState(ServerHandlerState::ConnectionEstablished);
 
 	MumbleProto::Version mpv;
-	mpv.set_release(u8(QString::fromLatin1("FRT Mumble %1").arg(Version::getRelease())));
+	mpv.set_release(u8(QString::fromLatin1("%1 %2").arg(Branding::name(), Version::getRelease())));
 	MumbleProto::setVersion(mpv, Version::get());
 
 	if (!Global::get().s.bHideOS) {

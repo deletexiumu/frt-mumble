@@ -5,6 +5,7 @@
 
 #include "Overlay.h"
 
+#include "Branding.h"
 #include "Channel.h"
 #include "ClientUser.h"
 #include "Database.h"
@@ -271,7 +272,7 @@ void Overlay::createPipe() {
 #endif
 
 	if (!qlsServer->listen(pipepath)) {
-		QMessageBox::warning(nullptr, QLatin1String("Mumble"),
+		QMessageBox::warning(nullptr, Branding::name(),
 							 tr("Failed to create communication with overlay at %2: %1. No overlay will be available.")
 								 .arg(qlsServer->errorString().toHtmlEscaped(), pipepath.toHtmlEscaped()),
 							 QMessageBox::Ok, QMessageBox::NoButton);

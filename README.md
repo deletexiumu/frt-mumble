@@ -1,14 +1,14 @@
 <p align="center"><img src="themes/Default/mumble.png" width="160" alt="联盟标志"></p>
 
-<h1 align="center">FRT Mumble</h1>
+<h1 align="center">frtble</h1>
 
-<p align="center">联盟专用的 Mumble 语音客户端，支持 macOS 和 Windows。</p>
+<p align="center">联盟专用的语音客户端，基于 Mumble，支持 macOS 和 Windows。</p>
 
 <p align="center">中文 · <a href="README.en.md">English</a></p>
 
 ![主界面](screenshots/main-zh.png)
 
-FRT Mumble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) fork 而来的定制版，针对联盟日常开团的用法做了改进。它可以直接连接原版 Mumble 服务器，和使用原版客户端的人正常通话。
+frtble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) fork 而来的定制版，针对联盟日常开团的用法做了改进。它可以直接连接原版 Mumble 服务器，和使用原版客户端的人正常通话。
 
 ## 下载安装
 
@@ -16,13 +16,13 @@ FRT Mumble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) f
 
 | 系统 | 文件 | 要求 |
 | --- | --- | --- |
-| macOS | `Mumble-<版本>.dmg` | Apple 芯片，macOS 15 或更新 |
-| Windows | `mumble_client-<版本>-x64.exe` | 64 位 Windows 10 或 11 |
+| macOS | `frtble-<版本>.dmg` | Apple 芯片，macOS 15 或更新 |
+| Windows | `frtble-<版本>-x64.exe` | 64 位 Windows 10 或 11 |
 
-- **macOS**：打开 dmg，把 Mumble 拖进“应用程序”。安装包没有经过 Apple 公证，第一次打开被拦下时，到“系统设置 > 隐私与安全性”点“仍要打开”。
+- **macOS**：打开 dmg，把 frtble 拖进“应用程序”。安装包没有经过 Apple 公证，第一次打开被拦下时，到“系统设置 > 隐私与安全性”点“仍要打开”。
 - **Windows**：运行安装程序。安装包没有商业签名，SmartScreen 提示时点“更多信息 > 仍要运行”。它和原版 Mumble 分开安装，互不覆盖。
 
-原版 Mumble 里的服务器收藏、证书和设置会直接沿用。装好以后，新版本会在后台下载，退出 Mumble 时自动安装。
+原版 Mumble 里的服务器收藏、证书和设置会直接沿用。装好以后，新版本会在后台下载，退出 frtble 时自动安装。
 
 ## 和原版 Mumble 的区别
 
@@ -38,7 +38,6 @@ FRT Mumble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) f
 
 - 默认使用 RNNoise 降噪，处理速度约为原来的 4 倍，并限制了最大衰减，避免把人声一起压掉。
 - 新增 DeepFilterNet3 降噪，适合环境噪声大的情况。
-- 修复了有人离开时可能崩溃，以及插拔耳机、切换声音设备后没有声音的问题。
 
 ### 实时翻译
 
@@ -49,7 +48,24 @@ FRT Mumble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) f
 ### 游戏内界面
 
 - macOS 重新支持游戏内界面，会显示在窗口模式或无边框窗口模式的游戏上方。
-- Windows 上修复了排除列表不生效的问题。
+
+### 额外修复的问题
+
+下面这些问题在原版里存在，这里已经修好。
+
+| 系统 | 问题 |
+| --- | --- |
+| 全部 | 有人离开频道或掉线时，如果正好收到这个人的语音，客户端可能崩溃 |
+| 全部 | 断开连接的瞬间，音频线程仍在使用已删除的用户信息，可能崩溃 |
+| 全部 | 手动收起的频道会因为列表滚动而自己展开 |
+| 全部 | 消息区大小变化后不再跟随最新消息 |
+| Windows | 拔掉耳机再插回去后一直没有声音，要重启才能恢复 |
+| Windows | 游戏内界面的排除列表改了不生效 |
+| macOS | 插拔或切换声音设备后可能崩溃或没有声音；选定的设备不在时不会改用默认设备 |
+| macOS | 授予“辅助功能”权限后，按键发言等快捷键要重启才能用 |
+| macOS | 开着中文输入法启动时，快捷键显示成编码，看不出是哪个键 |
+| macOS | 主窗口在副屏时，连接窗口出现在另一块屏幕上，看起来像卡死 |
+| 高分屏 | 游戏内界面的设置预览显示不完整、位置对不上 |
 
 ### 性能
 
@@ -77,6 +93,6 @@ FRT Mumble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) f
 
 ## 来源和许可证
 
-FRT Mumble 基于 [Mumble](https://www.mumble.info/) 1.7 开发，感谢 [Mumble 的所有贡献者](https://github.com/mumble-voip/mumble/graphs/contributors)。
+frtble 基于 [Mumble](https://www.mumble.info/) 1.7 开发，感谢 [Mumble 的所有贡献者](https://github.com/mumble-voip/mumble/graphs/contributors)。
 
 本项目沿用原版的 BSD 许可证，版权归 The Mumble Developers 及各贡献者所有，全文见 [LICENSE](LICENSE)。联盟标志不在该许可证范围内。

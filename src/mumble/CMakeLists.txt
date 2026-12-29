@@ -107,6 +107,8 @@ set(MUMBLE_SOURCES
 	"BanEditor.cpp"
 	"BanEditor.h"
 	"BanEditor.ui"
+	"Branding.cpp"
+	"Branding.h"
 	"Cert.cpp"
 	"Cert.h"
 	"Cert.ui"
@@ -381,7 +383,7 @@ elseif(APPLE)
 
 	set_target_properties(mumble
 		PROPERTIES
-			OUTPUT_NAME "Mumble"
+			OUTPUT_NAME "frtble"
 			MACOSX_BUNDLE TRUE
 			MACOSX_BUNDLE_INFO_PLIST ${MUMBLE_PLIST}
 	)

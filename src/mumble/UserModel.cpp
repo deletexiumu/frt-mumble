@@ -6,6 +6,7 @@
 #include "UserModel.h"
 
 #include "Accessibility.h"
+#include "Branding.h"
 #include "Channel.h"
 #include "ClientUser.h"
 #include "Database.h"
@@ -1953,7 +1954,7 @@ bool UserModel::dropMimeData(const QMimeData *md, Qt::DropAction, int row, int c
 		int ret;
 		switch (Global::get().s.ceUserDrag) {
 			case Settings::Ask:
-				ret = QMessageBox::question(Global::get().mw, QLatin1String("Mumble"),
+				ret = QMessageBox::question(Global::get().mw, Branding::name(),
 											tr("Are you sure you want to drag this user?"), QMessageBox::Yes,
 											QMessageBox::No);
 
@@ -1978,7 +1979,7 @@ bool UserModel::dropMimeData(const QMimeData *md, Qt::DropAction, int row, int c
 		int ret;
 		switch (Global::get().s.ceChannelDrag) {
 			case Settings::Ask:
-				ret = QMessageBox::question(Global::get().mw, QLatin1String("Mumble"),
+				ret = QMessageBox::question(Global::get().mw, Branding::name(),
 											tr("Are you sure you want to drag this channel?"), QMessageBox::Yes,
 											QMessageBox::No);
 
@@ -2084,7 +2085,7 @@ bool UserModel::dropMimeData(const QMimeData *md, Qt::DropAction, int row, int c
 					} else {
 						// Not enough space, other channels have to be moved
 						if (static_cast< long long >(pi->channelAt(ilast)->iPosition) + 40 > INT_MAX) {
-							QMessageBox::critical(Global::get().mw, QLatin1String("Mumble"),
+							QMessageBox::critical(Global::get().mw, Branding::name(),
 												  tr("Cannot perform this movement automatically, please reset the "
 													 "numeric sorting indicators or adjust it manually."));
 							return false;
@@ -2105,7 +2106,7 @@ bool UserModel::dropMimeData(const QMimeData *md, Qt::DropAction, int row, int c
 		}
 
 		if (inewpos > INT_MAX || inewpos < INT_MIN) {
-			QMessageBox::critical(Global::get().mw, QLatin1String("Mumble"),
+			QMessageBox::critical(Global::get().mw, Branding::name(),
 								  tr("Cannot perform this movement automatically, please reset the numeric sorting "
 									 "indicators or adjust it manually."));
 			return false;
