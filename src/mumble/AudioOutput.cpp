@@ -625,9 +625,18 @@ bool AudioOutput::mix(void *outbuff, unsigned int frameCount) {
 
 			bool applyListenerAttenuation = Global::get().s.alwaysAttenuateListeners;
 			if (!applyListenerAttenuation && Global::get().s.listenerAttenuationFactor != 1) {
-				unsigned int selfSession = Global::get().uiSession;
-				const ClientUser *self   = ClientUser::get(selfSession);
-				if (self) {
+				unsigned int selfSession   = Global::get().uiSession;
+				const Channel *selfChannel = nullptr;
+				bool haveSelf              = false;
+				{
+					// The main thread deletes the own user when the connection ends
+					QReadLocker usersLock(&ClientUser::c_qrwlUsers);
+					if (const ClientUser *self = ClientUser::c_qmUsers.value(selfSession)) {
+						haveSelf    = true;
+						selfChannel = self->cChannel;
+					}
+				}
+				if (haveSelf) {
 					// Check if there is at least one user that is currently talking inside the local user's channel. We
 					// iterate the static list of talking users rather than iterating users in the current channel as
 					// the former is lock-protected and thus none of the accessed user pointers will get deleted while
@@ -636,7 +645,6 @@ bool AudioOutput::mix(void *outbuff, unsigned int frameCount) {
 					// listener. The current logic treats audio from linked channels the same as audio from listeners
 					// because we don't have a quick (and thread-safe) way of checking whether the given user is in a
 					// channel linked to the channel of the current user.
-					const Channel *selfChannel = self->cChannel;
 					QReadLocker locker(&ClientUser::c_qrwlTalking);
 
 					auto it = std::find_if(
