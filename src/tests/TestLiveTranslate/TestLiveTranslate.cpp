@@ -19,6 +19,7 @@
 #include <QtNetwork/QTcpSocket>
 #include <QtTest>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <memory>
@@ -1100,9 +1101,15 @@ private slots:
 				MockService::send(client, "response.done");
 			}
 		});
-		// 1007 leads to an error if the very first session is refused
+		// 1007 leads to an error if the very first session is refused. Only a session that is open counts: the first
+		// one may end, e.g. when the machine is slow, and then the next one has to be accepted.
 		mock.connected = [&mock](MockService::Client &client) {
-			if (mock.clients.size() > 1) {
+			const bool isAnotherOpen =
+				std::any_of(mock.clients.begin(), mock.clients.end(), [&client](const auto &other) {
+					return other.get() != &client && other->upgraded
+						   && other->socket->state() == QAbstractSocket::ConnectedState;
+				});
+			if (isAnotherOpen) {
 				MockService::close(client, 1007, "Too many sessions");
 			}
 		};
