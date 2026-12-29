@@ -138,7 +138,11 @@ MainWindow::MainWindow(QWidget *p)
 	else
 		SvgIcon::addSvgPixmapsToIcon(qiIcon, QLatin1String("skin:mumble.svg"));
 #else
-	{ SvgIcon::addSvgPixmapsToIcon(qiIcon, QLatin1String("skin:mumble.svg")); }
+	// The icon file has pictures that are made for small sizes, the SVG becomes unrecognizable in them
+	qiIcon.addFile(QLatin1String("skin:mumble.ico"));
+	if (qiIcon.availableSizes().isEmpty()) {
+		SvgIcon::addSvgPixmapsToIcon(qiIcon, QLatin1String("skin:mumble.svg"));
+	}
 
 	// Set application icon except on MacOSX, where the window-icon
 	// shown in the title-bar usually serves as a draggable version of the
