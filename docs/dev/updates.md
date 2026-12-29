@@ -28,7 +28,7 @@ The client checks for, downloads and installs its own updates. Releases are buil
    so it only changes when changes of the original Mumble are merged.
 3. The workflow checks tag and notes, builds both clients on the own machines (`build.yml`, see
    `self-hosted-runners.md`), signs the macOS app, and publishes the GitHub release with
-   `Mumble-<version>.dmg`, `mumble_client-<version>-x64.exe` and `.msi`, `SHA256SUMS.txt`,
+   `frtble-<version>.dmg`, `frtble-<version>-x64.exe` and `.msi`, `SHA256SUMS.txt`,
    `SHA256SUMS.txt.sig` and `update-manifest.json`. The release is marked latest.
 
 Running the workflow by hand is a rehearsal: same build, but a draft pre-release
@@ -70,9 +70,9 @@ keeps it apart from `SHA256SUMS.txt.sig`, which the same key signs. The payload:
   "latest": {
     "macos": {"version": "1.0.1", "tag": "v1.0.1", "arch": "arm64",
               "pageURL": "https://github.com/deletexiumu/frt-mumble/releases/tag/v1.0.1",
-              "files": [{"name": "Mumble-1.0.1.dmg", "size": 123, "sha256": "…", "urls": ["…"]},
+              "files": [{"name": "frtble-1.0.1.dmg", "size": 123, "sha256": "…", "urls": ["…"]},
                         {"name": "SHA256SUMS.txt", …}, {"name": "SHA256SUMS.txt.sig", …}]},
-    "windows": {"…": "the same with mumble_client-1.0.1-x64.exe, arch x64"}
+    "windows": {"…": "the same with frtble-1.0.1-x64.exe, arch x64"}
   },
   "releases": [{"version": "1.0.1", "platforms": ["macos", "windows"], "notes": "<the Markdown notes>"}]
 }
@@ -110,7 +110,7 @@ Source: `src/mumble/updates/`.
   installed when Mumble quits, or right away with "Help > Restart to Update to <version>". There is no
   install on idle because a restart drops the voice connection. Without the setting the dialog asks.
 - **macOS.** The running app must be signed with a certificate (not ad hoc), writable and on APFS. The
-  disk image is mounted read-only, `Mumble.app` copied to a staging directory on the same volume, checked
+  disk image is mounted read-only, the app copied to a staging directory on the same volume, checked
   (valid signature that satisfies the running app's designated requirement, same bundle identifier,
   `CFBundleVersion` equal to the offered version), and swapped with the installed app in one
   `renamex_np(RENAME_SWAP)`. If the installed copy then fails the signature check, the old app is swapped
@@ -118,7 +118,7 @@ Source: `src/mumble/updates/`.
   old process to exit and opens the app again.
 - **Windows.** Only installations made with the installer (an MSI with the client's upgrade code, running
   from Program Files) update themselves. A PowerShell script waits for Mumble to exit, runs
-  `mumble_client-<version>-x64.exe /passive /norestart` (it asks for elevation) and, after "Restart to
+  `frtble-<version>-x64.exe /passive /norestart` (it asks for elevation) and, after "Restart to
   Update", starts Mumble again when the installer succeeded. Its log is `install.log` in the update cache.
 - Builds that cannot update themselves show the release page instead.
 - A version whose installation failed is not installed automatically again.

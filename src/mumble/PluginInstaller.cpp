@@ -4,6 +4,7 @@
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
 #include "PluginInstaller.h"
+#include "Branding.h"
 #include "PluginManager.h"
 #include "PluginManifest.h"
 #include "QtUtils.h"
@@ -266,7 +267,7 @@ void PluginInstaller::on_qpbYesClicked() {
 			close();
 		}
 	} catch (const PluginInstallException &e) {
-		QMessageBox::critical(this, QLatin1String("Mumble"), e.getMessage());
+		QMessageBox::critical(this, Branding::name(), e.getMessage());
 		close();
 	}
 }

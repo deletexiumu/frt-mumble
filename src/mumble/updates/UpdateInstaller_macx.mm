@@ -3,10 +3,10 @@
 // that can be found in the LICENSE file at the root of the
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
-// Replacing the running Mumble.app with the one from the downloaded disk image. Nothing touches the
+// Replacing the running app with the one from the downloaded disk image. Nothing touches the
 // installed app before step 7, and every failure after it puts the old app back:
 // 1. Mount the image read-only below the cache directory.
-// 2. Copy Mumble.app from it into a staging directory on the volume of the installed app, then unmount.
+// 2. Copy the app from it into a staging directory on the volume of the installed app, then unmount.
 // 3. The copy must be validly signed and satisfy the designated requirement of the running app, so only
 //    builds signed with the same certificate can replace it.
 // 4. Its bundle identifier must be the running app's and its version the expected one.
@@ -36,8 +36,6 @@
 namespace Updates {
 
 namespace {
-	const QString APP_NAME = QStringLiteral("Mumble.app");
-
 	QString toQString(NSString *string) { return string ? QString::fromNSString(string) : QString(); }
 
 	NSURL *installedURL() { return [[NSBundle mainBundle] bundleURL]; }
@@ -178,10 +176,12 @@ InstallResult install(const QString &installerPath, const QString &version) {
 			return failure(QStringLiteral("cannot mount the disk image"));
 		}
 		mount.point = mountPoint;
-		const QString source = mountPoint + QLatin1Char('/') + APP_NAME;
-		if (!isRealDirectory(source)) {
-			return failure(QStringLiteral("the disk image does not contain Mumble.app"));
+		// Its name may have changed. The installed app keeps the name it has.
+		const QStringList apps = QDir(mountPoint).entryList({ QStringLiteral("*.app") }, QDir::Dirs | QDir::NoSymLinks);
+		if (apps.size() != 1 || !isRealDirectory(mountPoint + QLatin1Char('/') + apps.first())) {
+			return failure(QStringLiteral("the disk image does not contain exactly one app"));
 		}
+		const QString source = mountPoint + QLatin1Char('/') + apps.first();
 
 		// 2. Copy into the staging directory, then unmount.
 		NSError *error = nil;
@@ -196,11 +196,11 @@ InstallResult install(const QString &installerPath, const QString &version) {
 		}
 		const QString staging = toQString(stagingURL.path);
 		chmod(staging.toUtf8().constData(), 0700);
-		const QString staged = staging + QLatin1Char('/') + APP_NAME;
+		const QString staged = staging + QLatin1Char('/') + apps.first();
 		auto discardStaging  = [&staging]() { QDir(staging).removeRecursively(); };
 		if (!run(QStringLiteral("/usr/bin/ditto"), { source, staged })) {
 			discardStaging();
-			return failure(QStringLiteral("cannot copy Mumble.app from the disk image"));
+			return failure(QStringLiteral("cannot copy the app from the disk image"));
 		}
 		mount.detach();
 

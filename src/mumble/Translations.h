@@ -12,6 +12,10 @@ class QApplication;
 class QLocale;
 class QTranslator;
 
+namespace Branding {
+class Translator;
+}
+
 namespace mumble {
 namespace Translations {
 
@@ -22,6 +26,8 @@ namespace Translations {
 		QTranslator *m_bundledTranslator   = nullptr;
 		QTranslator *m_overwriteTranslator = nullptr;
 		QTranslator *m_qtTranslator        = nullptr;
+		/// Uses the others
+		Branding::Translator *m_brandTranslator = nullptr;
 
 		LifetimeGuard() = default;
 		LifetimeGuard(LifetimeGuard &&old);

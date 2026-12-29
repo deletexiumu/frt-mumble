@@ -5,6 +5,7 @@
 
 #include "TrayIcon.h"
 
+#include "Branding.h"
 #include "ClientUser.h"
 #include "Log.h"
 #include "MainWindow.h"
@@ -15,7 +16,7 @@
 TrayIcon::TrayIcon() : QSystemTrayIcon(Global::get().mw), m_statusIcon(Global::get().mw->qiIcon) {
 	setIcon(m_statusIcon);
 
-	setToolTip("Mumble");
+	setToolTip(Branding::name());
 
 	assert(Global::get().mw);
 	assert(Global::get().l);

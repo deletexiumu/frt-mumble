@@ -106,7 +106,7 @@ def latest_versions(releases: list) -> dict:
 
 def installer_name(platform: str, version: str) -> str:
     """The installer the client downloads, as osxdist.py and the WiX bundle name it."""
-    return f"Mumble-{version}.dmg" if platform == "macos" else f"mumble_client-{version}-x64.exe"
+    return f"frtble-{version}.dmg" if platform == "macos" else f"frtble-{version}-x64.exe"
 
 
 def file_entry(files_dir: Path, name: str, urls: list) -> dict:

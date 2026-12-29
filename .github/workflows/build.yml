@@ -190,8 +190,8 @@ jobs:
       shell: bash
       run: |
         [[ -n "${{ vars.MAC_SIGNING_IDENTITY }}" ]] || { echo "::error::Repository variable MAC_SIGNING_IDENTITY is not set"; exit 1; }
-        codesign --verify --deep --strict build/Mumble.app
-        codesign -d -r- build/Mumble.app
+        codesign --verify --deep --strict build/frtble.app
+        codesign -d -r- build/frtble.app
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
@@ -219,10 +219,11 @@ jobs:
         name: 'Mumble_${{ matrix.os }}.${{ matrix.compiler }}.${{ matrix.arch }}'
         compression-level: 9
         path: |
-          build/Mumble.app
-          build/Mumble*.dmg
-          build/**/mumble*.msi
+          build/frtble.app
+          build/frtble*.dmg
+          build/**/frtble*.msi
           build/**/mumble*.exe
+          build/**/frtble*.exe
           build/**/plugins/*.pdb
           build/**/mumble.pdb
           build/**/mumble_ol*.pdb
