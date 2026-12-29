@@ -5,6 +5,7 @@
 
 #include "Database.h"
 
+#include "Branding.h"
 #include "MumbleApplication.h"
 #include "MumbleConstants.h"
 #include "Utils.h"
@@ -102,7 +103,7 @@ Database::Database(const QString &dbname) {
 			db.setDatabaseName(Global::get().s.qsDatabaseLocation);
 			db.open();
 		} else {
-			QMessageBox messageBox(QMessageBox::Critical, QLatin1String("Mumble"),
+			QMessageBox messageBox(QMessageBox::Critical, Branding::name(),
 								   tr("The database file '%1' set in the configuration file does not "
 									  "exist. Do you want to create a new database file at this location?")
 										   .arg(Global::get().s.qsDatabaseLocation)
@@ -135,7 +136,7 @@ Database::Database(const QString &dbname) {
 		if (findOrCreateDatabase()) {
 			Global::get().s.qsDatabaseLocation = db.databaseName();
 		} else {
-			QMessageBox::critical(nullptr, QLatin1String("Mumble"),
+			QMessageBox::critical(nullptr, Branding::name(),
 								  tr("Mumble failed to initialize a database in any of the possible locations."),
 								  QMessageBox::Ok | QMessageBox::Default, QMessageBox::NoButton);
 			qFatal("Database: Failed initialization");
@@ -145,7 +146,7 @@ Database::Database(const QString &dbname) {
 	QFileInfo fi(db.databaseName());
 
 	if (!fi.isWritable()) {
-		QMessageBox::critical(nullptr, QLatin1String("Mumble"),
+		QMessageBox::critical(nullptr, Branding::name(),
 							  tr("The database '%1' is read-only. Mumble cannot store server settings (i.e. SSL "
 								 "certificates) until you fix this problem.")
 								  .arg(fi.filePath().toHtmlEscaped()),

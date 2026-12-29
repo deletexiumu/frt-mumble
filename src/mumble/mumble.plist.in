@@ -2,8 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleName</key>
+	<string>frtble</string>
+	<key>CFBundleDisplayName</key>
+	<string>frtble</string>
 	<key>CFBundleExecutable</key>
-	<string>Mumble</string>
+	<string>frtble</string>
 	<key>CFBundleGetInfoString</key>
 	<string>@PROJECT_DESCRIPTION@</string>
 	<key>CFBundleIconFile</key>
@@ -34,11 +38,11 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mumble uses your microphone to allow you to talk to other people</string>
+	<string>frtble uses your microphone to allow you to talk to other people</string>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>Mumble needs accessibility permission for global shortcuts</string>
+	<string>frtble needs accessibility permission for global shortcuts</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Mumble needs local network access for locally hosted servers</string>
+	<string>frtble needs local network access for locally hosted servers</string>
 
 </dict>
 </plist>

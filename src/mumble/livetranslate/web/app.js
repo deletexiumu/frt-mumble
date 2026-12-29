@@ -72,7 +72,7 @@ async function listen() {
 		}
 	} catch (error) {
 		if (error.message === "401") {
-			showDisconnected("这个页面的授权已失效，请在 Mumble 里重新点「实时翻译」打开");
+			showDisconnected("这个页面的授权已失效，请在 frtble 里重新点「实时翻译」打开");
 			return;
 		}
 	}
@@ -90,7 +90,7 @@ function handleEvent(event) {
 	}
 }
 
-function showDisconnected(message = "和 Mumble 的连接断开了，Mumble 重新运行后会自动恢复") {
+function showDisconnected(message = "和 frtble 的连接断开了，frtble 重新运行后会自动恢复") {
 	status = null;
 	microphone.render();
 	$("status").dataset.state = "error";
@@ -128,9 +128,9 @@ function applyStatus(next) {
 	if (status.message) {
 		showNotice(status.message, status.state === "error");
 	} else if (active && !status.connected) {
-		showNotice("Mumble 还没有连接服务器，连上后会自动开始翻译");
+		showNotice("frtble 还没有连接服务器，连上后会自动开始翻译");
 	} else if (active && status.deafened) {
-		showNotice("你在 Mumble 里关闭了扬声器，服务器不会把语音发给你，所以没有内容可以翻译");
+		showNotice("你在 frtble 里关闭了扬声器，服务器不会把语音发给你，所以没有内容可以翻译");
 	} else {
 		showNotice("");
 	}

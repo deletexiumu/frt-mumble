@@ -5,6 +5,8 @@
 
 #include "Translations.h"
 
+#include "Branding.h"
+
 #include <QApplication>
 #include <QtCore/QDir>
 #include <QtCore/QLibraryInfo>
@@ -16,14 +18,16 @@ namespace Translations {
 
 	LifetimeGuard::LifetimeGuard(LifetimeGuard &&old)
 		: m_bundledTranslator(old.m_bundledTranslator), m_overwriteTranslator(old.m_overwriteTranslator),
-		  m_qtTranslator(old.m_qtTranslator) {
+		  m_qtTranslator(old.m_qtTranslator), m_brandTranslator(old.m_brandTranslator) {
 		// Reset values of old
 		old.m_bundledTranslator   = nullptr;
 		old.m_overwriteTranslator = nullptr;
 		old.m_qtTranslator        = nullptr;
+		old.m_brandTranslator     = nullptr;
 	}
 
 	LifetimeGuard::~LifetimeGuard() {
+		delete m_brandTranslator;
 		delete m_bundledTranslator;
 		delete m_overwriteTranslator;
 		delete m_qtTranslator;
@@ -136,6 +140,17 @@ namespace Translations {
 			delete guard.m_qtTranslator;
 			guard.m_qtTranslator = nullptr;
 		}
+
+		// Installed last, so Qt asks it first
+		QList< const QTranslator * > translators;
+		if (guard.m_overwriteTranslator) {
+			translators << guard.m_overwriteTranslator;
+		}
+		if (guard.m_bundledTranslator) {
+			translators << guard.m_bundledTranslator;
+		}
+		guard.m_brandTranslator = new Branding::Translator(translators);
+		app.installTranslator(guard.m_brandTranslator);
 
 		return guard;
 	}

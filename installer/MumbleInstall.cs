@@ -25,7 +25,7 @@ public class MumbleInstall : Project {
 		this.BannerImage = @"..\bannrbmp.bmp";
 		this.LicenceFile = @"..\..\licenses\Mumble.rtf";
 		this.UI = WUI.WixUI_Minimal;
-		this.ControlPanelInfo.Comments = "Mumble is a free, open source, low latency, high quality voice chat application.";
+		this.ControlPanelInfo.Comments = "frtble is a free, open source, low latency, high quality voice chat application based on Mumble.";
 		this.ControlPanelInfo.Manufacturer = "FRT";
 		this.ControlPanelInfo.ProductIcon = @"..\icons\mumble.ico";
 		this.ControlPanelInfo.UrlInfoAbout = "https://github.com/deletexiumu/frt-mumble";

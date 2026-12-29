@@ -536,7 +536,7 @@ struct Settings {
 
 	// Recording
 	QString qsRecordingPath       = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-	QString qsRecordingFile       = QStringLiteral("Mumble-%date-%time-%host-%user");
+	QString qsRecordingFile       = QStringLiteral("frtble-%date-%time-%host-%user");
 	RecordingMode rmRecordingMode = RecordingMixdown;
 	int iRecordingFormat          = 0;
 

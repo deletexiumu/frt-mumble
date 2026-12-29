@@ -9,6 +9,7 @@
 #	include "Zeroconf.h"
 #endif
 
+#include "Branding.h"
 #include "Channel.h"
 #include "Database.h"
 #include "MumbleConstants.h"
@@ -1892,7 +1893,7 @@ void ConnectDialog::udpReply() {
 
 void ConnectDialog::fetched(QByteArray xmlData, QUrl, QMap< QString, QString > headers) {
 	if (xmlData.isNull()) {
-		QMessageBox::warning(this, QLatin1String("Mumble"), tr("Failed to fetch server list"), QMessageBox::Ok);
+		QMessageBox::warning(this, Branding::name(), tr("Failed to fetch server list"), QMessageBox::Ok);
 		return;
 	}
 

@@ -12,6 +12,7 @@
 #include "AudioStats.h"
 #include "AudioWizard.h"
 #include "BanEditor.h"
+#include "Branding.h"
 #include "Cert.h"
 #include "Channel.h"
 #include "ConnectDialog.h"
@@ -773,7 +774,7 @@ void MainWindow::closeEvent(QCloseEvent *e) {
 	const bool minimizeDueToConnected = sh && sh->isRunning() && quitBehavior == QuitBehavior::MINIMIZE_WHEN_CONNECTED;
 
 	if (!forceQuit && (alwaysAsk || askDueToConnected)) {
-		QMessageBox mb(QMessageBox::Warning, QLatin1String("Mumble"),
+		QMessageBox mb(QMessageBox::Warning, Branding::name(),
 					   tr("Are you sure you want to close Mumble? Perhaps you prefer to minimize it instead?"),
 					   QMessageBox::NoButton, this);
 		QCheckBox *qcbRemember   = new QCheckBox(tr("Remember this setting"));
@@ -1354,7 +1355,7 @@ void MainWindow::on_qteLog_customContextMenuRequested(const QPoint &mpos) {
 void MainWindow::saveImageAs() {
 	QDateTime now = QDateTime::currentDateTime();
 	QString defaultFname =
-		QString::fromLatin1("Mumble-%1.jpg").arg(now.toString(QString::fromLatin1("yyyy-MM-dd-HHmmss")));
+		QString::fromLatin1("%1-%2.jpg").arg(Branding::name(), now.toString(QString::fromLatin1("yyyy-MM-dd-HHmmss")));
 
 	QString fname = QFileDialog::getSaveFileName(this, tr("Save Image File"), getImagePath(defaultFname),
 												 tr("Images (*.png *.jpg *.jpeg)"));
@@ -2458,7 +2459,7 @@ void MainWindow::on_qaUserCommentReset_triggered() {
 	unsigned int session = p->uiSession;
 
 	int ret = QMessageBox::question(
-		this, QLatin1String("Mumble"),
+		this, Branding::name(),
 		tr("Are you sure you want to reset the comment of user %1?").arg(p->qsName.toHtmlEscaped()), QMessageBox::Yes,
 		QMessageBox::No);
 	if (ret == QMessageBox::Yes) {
@@ -2475,7 +2476,7 @@ void MainWindow::on_qaUserTextureReset_triggered() {
 	unsigned int session = p->uiSession;
 
 	int ret = QMessageBox::question(
-		this, QLatin1String("Mumble"),
+		this, Branding::name(),
 		tr("Are you sure you want to reset the avatar of user %1?").arg(p->qsName.toHtmlEscaped()), QMessageBox::Yes,
 		QMessageBox::No);
 	if (ret == QMessageBox::Yes) {
@@ -2839,7 +2840,7 @@ void MainWindow::on_qaChannelRemove_triggered() {
 	unsigned int id = c->iId;
 
 	ret = QMessageBox::question(
-		this, QLatin1String("Mumble"),
+		this, Branding::name(),
 		tr("Are you sure you want to delete %1 and all its sub-channels?").arg(c->qsName.toHtmlEscaped()),
 		QMessageBox::Yes, QMessageBox::No);
 
@@ -4048,7 +4049,7 @@ void MainWindow::serverDisconnected(QAbstractSocket::SocketError err, QString re
 				qsl << QString::fromLatin1("<li>%1</li>").arg(e.errorString().toHtmlEscaped());
 			}
 
-			QMessageBox qmb(QMessageBox::Warning, QLatin1String("Mumble"),
+			QMessageBox qmb(QMessageBox::Warning, Branding::name(),
 							tr("<p>%1</p><ul>%2</ul><p>The specific errors with this certificate are:</p><ol>%3</ol>"
 							   "<p>Do you wish to accept this certificate anyway?<br />(It will also be stored so you "
 							   "won't be asked this again.)</p>")
@@ -4654,7 +4655,7 @@ void MainWindow::on_muteCuePopup_triggered() {
 
 	Global::get().s.muteCueShown = true;
 	QMessageBox mb(
-		QMessageBox::Warning, QLatin1String("Mumble"),
+		QMessageBox::Warning, Branding::name(),
 		tr("That sound was the mute cue. It activates when you speak while muted. Would you like to keep it enabled?"),
 		QMessageBox::NoButton, this);
 	QPushButton *accept = mb.addButton(tr("Yes"), QMessageBox::YesRole);
