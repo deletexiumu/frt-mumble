@@ -185,6 +185,7 @@ jobs:
       shell: bash
       env:
           MUMBLE_BUILD_NUMBER: ${{ needs.fetch_build_number.outputs.build_number }}
+          MUMBLE_RELEASE_BUILD: ${{ inputs.release && 'ON' || 'OFF' }}
           MUMBLE_MAC_SIGN_IDENTITY: ${{ inputs.release && vars.MAC_SIGNING_IDENTITY || '' }}
 
     - if: inputs.release && startsWith(matrix.os, 'macos')
@@ -198,7 +199,8 @@ jobs:
     - name: Test
       working-directory: ${{ github.workspace }}/build
       shell: bash
-      run: ctest --output-on-failure -C $BUILD_TYPE
+      # Most of the time goes to tests that wait for real timeouts: run them side by side
+      run: ctest --output-on-failure -C $BUILD_TYPE --parallel 16
 
     - if: runner.environment != 'github-hosted'
       name: ccache statistics

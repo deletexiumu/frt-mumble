@@ -67,6 +67,9 @@ if [[ "$RUNNER_ENVIRONMENT" == "self-hosted" && -n "$RUNNER_TOOL_CACHE" ]]; then
 	# With a warm compiler cache all test programs reach the link step at the same time, and
 	# a dozen parallel MSVC links of static Qt ran out of memory (LNK1102). Limit the links.
 	ADDITIONAL_CMAKE_OPTIONS="$ADDITIONAL_CMAKE_OPTIONS -DCMAKE_JOB_POOLS=link=6 -DCMAKE_JOB_POOL_LINK=link"
+	# Cargo builds DeepFilterNet3 and its dependencies from scratch in a new build directory, which took 2-4 minutes.
+	# A target directory that stays makes that a check of a few seconds.
+	ADDITIONAL_CMAKE_OPTIONS="$ADDITIONAL_CMAKE_OPTIONS -DDEEPFILTERNET_CARGO_TARGET_DIR=${RUNNER_TOOL_CACHE//\\//}/cargo-target"
 fi
 
 if [[ "$build_type" == "static" ]]; then
