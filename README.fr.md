@@ -1,0 +1,98 @@
+<p align="center"><img src="themes/Default/mumble.png" width="160" alt="Logo de l'alliance"></p>
+
+<h1 align="center">frtble</h1>
+
+<p align="center">Le client vocal de l'alliance pour macOS et Windows, basé sur Mumble.</p>
+
+<p align="center"><a href="README.md">中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ru.md">Русский</a> · <a href="README.es.md">Español</a> · Français · <a href="README.ko.md">한국어</a></p>
+
+![Fenêtre principale](screenshots/main-en.png)
+
+frtble est un fork du [Mumble original](https://github.com/mumble-voip/mumble), amélioré pour les flottes de l'alliance. Il se connecte aux serveurs Mumble ordinaires et permet de parler avec les personnes qui utilisent le client original.
+
+## Installation
+
+Téléchargez la dernière version depuis [Releases](https://github.com/deletexiumu/frt-mumble/releases/latest).
+
+| Système | Fichier | Configuration requise |
+| --- | --- | --- |
+| macOS | `frtble-<version>.dmg` | Puce Apple, macOS 15 ou plus récent |
+| Windows | `frtble-<version>-x64.exe` | Windows 10 ou 11, 64 bits |
+
+- **macOS** : ouvrez l'image disque et faites glisser frtble dans Applications. L'application n'est pas notariée par Apple. Si macOS bloque le premier lancement, choisissez « Ouvrir quand même » dans Réglages Système > Confidentialité et sécurité.
+- **Windows** : lancez l'installateur. Il n'a pas de signature commerciale : si SmartScreen affiche un avertissement, choisissez « Informations complémentaires > Exécuter quand même ». Il s'installe à côté du Mumble original et ne le remplace pas.
+
+Les serveurs favoris, les certificats et les réglages du Mumble original sont repris tels quels. Ensuite, les nouvelles versions se téléchargent en arrière-plan et s'installent quand vous quittez frtble.
+
+## Différences avec le Mumble original
+
+### Salons et messages
+
+- **Vous savez toujours où vous êtes** : une barre au-dessus de la liste indique votre salon actuel et ceux que vous écoutez. Ils sont aussi signalés dans la liste.
+- **Les salons ne se déplient plus tout seuls** : au départ, seuls les salons qui vous concernent sont dépliés. Ce que vous dépliez ou repliez est mémorisé pour chaque serveur.
+- **Les salons fréquents en un clic** : ajoutez des salons aux favoris ou choisissez parmi ceux que vous rejoignez ou écoutez souvent.
+- **Les annonces restent visibles** : l'annonce du serveur est épinglée au-dessus du journal. Les allées et venues qui ne vous concernent pas sont masquées tant que vous n'affichez pas le journal complet.
+- Les résultats de recherche distinguent les salons de même nom.
+
+### Voix et réduction du bruit
+
+- RNNoise est utilisé par défaut. Il est environ 4 fois plus rapide qu'avant et son atténuation est limitée pour ne pas étouffer la voix.
+- DeepFilterNet3 est disponible pour les environnements bruyants.
+
+### Traduction en direct
+
+- Traduit ce que disent les autres pendant qu'ils parlent, avec le nom de la personne.
+- Maintenez un bouton et parlez pour obtenir le texte et la voix dans une autre langue.
+- Un glossaire des termes d'EVE est inclus. Fonctionne avec Gemini, OpenAI, Grok, Qwen et des services auto-hébergés, avec votre propre clé d'API. Voir [Traduction en direct](docs/LiveTranslation.md) (en anglais).
+
+### Overlay en jeu
+
+- Fonctionne de nouveau sous macOS, par-dessus les jeux en mode fenêtré ou fenêtré sans bordure.
+
+### Bugs corrigés
+
+Ces bugs existent dans l'original. Ils sont corrigés ici.
+
+| Système | Bug |
+| --- | --- |
+| Tous | Plantage possible quand une personne part alors que sa voix est en train d'arriver |
+| Tous | Plantage possible à la déconnexion, car les threads audio utilisaient encore un utilisateur supprimé |
+| Tous | Les salons repliés se dépliaient tout seuls au défilement de la liste |
+| Tous | Le journal ne suivait plus les nouveaux messages après un changement de taille |
+| Windows | Plus de son après avoir débranché puis rebranché un casque, jusqu'au redémarrage |
+| Windows | Les modifications des listes d'exclusion de l'overlay restaient sans effet |
+| macOS | Plantages ou perte de son lors du branchement, du retrait ou du changement de périphériques audio, et pas de repli sur le périphérique par défaut quand celui choisi est absent |
+| macOS | L'appuyer-pour-parler et les autres raccourcis exigeaient un redémarrage après l'octroi de l'autorisation d'accessibilité |
+| macOS | Les raccourcis s'affichaient sous forme de codes quand le client démarrait avec une méthode de saisie chinoise |
+| macOS | La fenêtre de connexion s'ouvrait sur un autre écran quand la fenêtre principale était sur un écran secondaire, ce qui ressemblait à un blocage |
+| Écrans haute densité | L'aperçu dans les réglages de l'overlay était tronqué et décalé |
+
+### Performances
+
+Mesuré sur un Apple M4 Pro en décembre 2026 :
+
+| Mesure | Avant | Après |
+| --- | --- | --- |
+| CPU connecté sans parler (d'un cœur) | 24% | 1,4% |
+| Mémoire | 135 Mo | 105 Mo |
+| Démarrage | 610–700 ms | 380–410 ms |
+| RNNoise, une trame (10 ms de son) | 470 µs | 107 µs |
+
+### Mises à jour
+
+- Recherche et installe les mises à jour automatiquement. Elles sont signées. Cela se désactive dans Réglages > Réseau.
+
+### Ce qui a été retiré
+
+- Seuls les clients macOS et Windows sont conservés. Pour le serveur ou Linux, utilisez le [Mumble original](https://github.com/mumble-voip/mumble).
+- La réduction de bruit Speex. Les anciens réglages passent à RNNoise.
+
+## Compilation
+
+Voir les [instructions de compilation](docs/dev/build-instructions/README.md) et [Mises à jour et versions](docs/dev/updates.md) (en anglais).
+
+## Origine et licence
+
+frtble est basé sur [Mumble](https://www.mumble.info/) 1.7. Merci à [toutes les personnes qui ont contribué à Mumble](https://github.com/mumble-voip/mumble/graphs/contributors).
+
+Le projet est publié sous la même licence BSD que l'original. Les droits d'auteur appartiennent à The Mumble Developers et aux contributeurs, le texte complet se trouve dans [LICENSE](LICENSE). Le logo de l'alliance n'est pas couvert par cette licence.
