@@ -6,7 +6,7 @@
 // The platform part of installing an update (docs/dev/updates.md). The installer file handed in here has
 // already been checked against the SHA-256 of the signed manifest.
 //
-// macOS: install() swaps the downloaded Mumble.app in place of the running one (see UpdateInstaller_macx.mm).
+// macOS: install() swaps the downloaded app in place of the running one (see UpdateInstaller_macx.mm).
 //        afterExit() reopens the app once this process has exited.
 // Windows: install() only checks the file again; the installer cannot replace files that are in use, so
 //          afterExit() starts it (and reopens Mumble when it succeeded) once this process has exited.
