@@ -128,6 +128,7 @@ Global::Global(const QString &qsConfigPath) {
 #ifdef USE_LIVE_TRANSLATE
 	liveTranslate = nullptr;
 #endif
+	updater = nullptr;
 
 	bHappyEaster = false;
 

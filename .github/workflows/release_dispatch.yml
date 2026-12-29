@@ -14,6 +14,8 @@ on:
 
 jobs:
   dispatch:
+    # Upstream's release hooks; forks have neither the tokens nor the packages
+    if: github.repository == 'mumble-voip/mumble'
     runs-on: ubuntu-latest
     steps:
       - name: "Dispatch release to mumble-docker repo"

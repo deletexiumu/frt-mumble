@@ -5387,6 +5387,10 @@ The setting only applies for new messages, the already shown ones will retain th
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Checks whether a new version of Mumble is available, shows what changed and offers to install it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Live &amp;Translation...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7635,6 +7639,26 @@ the channel&apos;s context menu.</source>
 </context>
 <context>
     <name>NetworkConfig</name>
+    <message>
+        <source>This checks for new releases of Mumble when you start the program and once a day, and notifies you if one is available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check for application updates automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download new releases in the background and install them when Mumble quits.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Install updates automatically.&lt;/b&gt;&lt;br /&gt;New releases are downloaded in the background and installed when you quit Mumble. You can also install them right away with "Restart to Update" in the Help menu. Without this option, Mumble asks before downloading.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Download application updates automatically and install them when Mumble quits</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Network</source>
         <translation type="unfinished"></translation>
@@ -10346,6 +10370,159 @@ Please contact your server administrator for further information.</source>
     </message>
     <message>
         <source>Push to talk</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>Updates::UpdateDialog</name>
+    <message>
+        <source>Install and Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open Download Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Skip This Version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble Update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Checking for updates…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble is up to date</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You are running Mumble %1, the newest version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not check for updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Please check your internet connection and try again later. (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble %1 is available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You are running Mumble %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Installing the update restarts Mumble.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This copy of Mumble cannot update itself (%1). Please download the new version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Downloading Mumble %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble %1 is ready to install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It will be installed when you quit Mumble. Installing it now restarts Mumble.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Installing Mumble %1…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble restarts when the installation is done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The update could not be installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1. Please download the new version from the release page.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>Updates::Updater</name>
+    <message>
+        <source>Restart to Update to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble %1 has been downloaded and will be installed when you quit Mumble. To install it now, choose "%2" in the Help menu.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>Updates::Installer</name>
+    <message>
+        <source>not running from an app bundle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>running from a translocated copy; move Mumble to Applications</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>cannot read the code signature</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>this build is not signed with a certificate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>this build has no designated requirement</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no permission to replace %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the volume of %1 does not support atomic replacement</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mumble was not installed with its installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>this copy does not run from the installation folder</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

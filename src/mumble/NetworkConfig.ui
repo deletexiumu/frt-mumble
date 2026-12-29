@@ -340,10 +340,23 @@ Prevents the client from sending potentially identifying information about the o
          <string>Check for new releases of Mumble automatically.</string>
         </property>
         <property name="whatsThis">
-         <string>This will check for new releases of Mumble every time you start the program, and notify you if one is available.</string>
+         <string>This checks for new releases of Mumble when you start the program and once a day, and notifies you if one is available.</string>
         </property>
         <property name="text">
-         <string>Check for application updates on startup</string>
+         <string>Check for application updates automatically</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QCheckBox" name="qcbUpdateAutoInstall">
+        <property name="toolTip">
+         <string>Download new releases in the background and install them when Mumble quits.</string>
+        </property>
+        <property name="whatsThis">
+         <string>&lt;b&gt;Install updates automatically.&lt;/b&gt;&lt;br /&gt;New releases are downloaded in the background and installed when you quit Mumble. You can also install them right away with "Restart to Update" in the Help menu. Without this option, Mumble asks before downloading.</string>
+        </property>
+        <property name="text">
+         <string>Download application updates automatically and install them when Mumble quits</string>
         </property>
        </widget>
       </item>

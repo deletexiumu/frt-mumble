@@ -1,0 +1,233 @@
+# Releases (docs/dev/updates.md).
+#
+# - Pushing a tag v<major>.<minor>.<n> (major.minor from CMakeLists.txt, n >= 1 the build number) builds both
+#   clients on the own machines with build.yml, signs the macOS app with the certificate in
+#   vars.MAC_SIGNING_IDENTITY, and publishes one GitHub release with:
+#   Mumble-<version>.dmg, mumble_client-<version>-x64.exe (the installer the updater runs) and .msi,
+#   SHA256SUMS.txt with its ed25519 signature, and the signed update manifest update-manifest.json.
+#   The release notes are docs/release-notes/v<version>.md; their first line names the platforms the
+#   release changes, and only those platforms are offered the update.
+# - Running it by hand is a rehearsal: same build, but a draft pre-release that nobody gets offered.
+#   Delete it on the releases page afterwards.
+# - With the R2 secrets set, the cdn job copies the manifest and the files it points to to Cloudflare R2
+#   (vars.R2_PUBLIC_BASE_URL, the same URL that build.yml builds into the client); GitHub stays the fallback.
+#
+# The signing key (secret UPDATE_SIGNING_KEY, the 32-byte ed25519 seed as hex) is only used in the publish
+# job on GitHub's Linux machines, never on the build machines. Its public key is
+# installer/update-public-key.txt, which is built into the client.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Rehearsal: build number to use (the patch component of the version)'
+        required: true
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      build_number: ${{ steps.check.outputs.build_number }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check version, tag and release notes
+        id: check
+        env:
+          REHEARSAL: ${{ github.event_name == 'workflow_dispatch' }}
+          BUILD_NUMBER_INPUT: ${{ inputs.build_number }}
+        run: |
+          if [[ "$REHEARSAL" == "true" ]]; then
+            [[ "$BUILD_NUMBER_INPUT" =~ ^[0-9]+$ ]] || { echo "::error::The build number must be a number"; exit 1; }
+            python3 scripts/build_update_manifest.py check | sed "s/^build_number=.*/build_number=${BUILD_NUMBER_INPUT}/; s/^version=\(.*\)\.0$/version=\1.${BUILD_NUMBER_INPUT}/" | tee -a "$GITHUB_OUTPUT"
+          else
+            python3 scripts/build_update_manifest.py check --tag "$GITHUB_REF_NAME" | tee -a "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: versions
+    uses: ./.github/workflows/build.yml
+    with:
+      build_number: ${{ needs.versions.outputs.build_number }}
+      release: true
+    secrets: inherit
+
+  publish:
+    needs: [versions, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.versions.outputs.version }}
+      REHEARSAL: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Mumble_*
+          path: artifacts
+
+      - name: Collect the release files
+        run: |
+          mkdir release-files
+          for name in "Mumble-${VERSION}.dmg" "mumble_client-${VERSION}-x64.exe" "mumble_client-${VERSION}-x64.msi"; do
+            found="$(find artifacts -type f -name "$name" | head -n 1)"
+            [[ -n "$found" ]] || { echo "::error::The build did not produce ${name}"; find artifacts -maxdepth 4; exit 1; }
+            cp "$found" release-files/
+          done
+          (cd release-files && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      # A rehearsal may run without release notes for its version: it gets a placeholder that names both
+      # platforms, which is never committed.
+      - name: Release notes
+        run: |
+          NOTES="docs/release-notes/v${VERSION}.md"
+          if [[ ! -f "$NOTES" ]]; then
+            [[ "$REHEARSAL" == "true" ]] || { echo "::error::${NOTES} is missing"; exit 1; }
+            mkdir -p docs/release-notes
+            printf '<!-- platforms: macos windows -->\n# Mumble %s\n\nRehearsal build.\n' "$VERSION" > "$NOTES"
+          fi
+
+      # The key seed reaches Python only through the environment and is written to a temporary PKCS#8
+      # file that is deleted afterwards. Before signing, its public key must equal the committed one.
+      - name: Sign the checksums and the update manifest
+        env:
+          SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          CDN_BASE: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.R2_ACCOUNT_ID != '' && vars.R2_PUBLIC_BASE_URL || '' }}
+        run: |
+          [[ -n "$SIGNING_KEY" ]] || { echo "::error::Secret UPDATE_SIGNING_KEY is not set"; exit 1; }
+          umask 077
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+          python3 -c 'import os,sys; seed=bytes.fromhex(os.environ["SIGNING_KEY"].strip()); assert len(seed)==32; sys.stdout.buffer.write(bytes.fromhex("302e020100300506032b657004220420")+seed)' > "$WORK/key.der"
+          PUBLIC="$(tr -d '[:space:]' < installer/update-public-key.txt)"
+          DERIVED="$(openssl pkey -inform DER -in "$WORK/key.der" -pubout -outform DER | tail -c 32 | xxd -p -c 64)"
+          [[ "$DERIVED" == "$PUBLIC" ]] || { echo "::error::UPDATE_SIGNING_KEY does not belong to installer/update-public-key.txt"; exit 1; }
+          python3 -c 'import sys; sys.stdout.buffer.write(bytes.fromhex("302a300506032b6570032100"+sys.argv[1]))' "$PUBLIC" > "$WORK/pub.der"
+
+          openssl pkeyutl -sign -keyform DER -inkey "$WORK/key.der" -rawin -in release-files/SHA256SUMS.txt -out "$WORK/sums.sig"
+          openssl pkeyutl -verify -pubin -keyform DER -inkey "$WORK/pub.der" -rawin -in release-files/SHA256SUMS.txt -sigfile "$WORK/sums.sig"
+          { base64 -w0 "$WORK/sums.sig"; echo; } > release-files/SHA256SUMS.txt.sig
+
+          # A platform whose newest change is in an older release keeps pointing to that release's files.
+          SCRIPT=scripts/build_update_manifest.py
+          for OLD in $(python3 "$SCRIPT" plan --version "$VERSION" --notes-dir docs/release-notes); do
+            DIR="older/v${OLD}"
+            gh release download "v${OLD}" --repo "$GITHUB_REPOSITORY" --dir "$DIR" \
+              --pattern "Mumble-${OLD}.dmg" --pattern "mumble_client-${OLD}-x64.exe" \
+              --pattern SHA256SUMS.txt --pattern SHA256SUMS.txt.sig
+            base64 -d "$DIR/SHA256SUMS.txt.sig" > "$WORK/old.sig"
+            openssl pkeyutl -verify -pubin -keyform DER -inkey "$WORK/pub.der" -rawin -in "$DIR/SHA256SUMS.txt" -sigfile "$WORK/old.sig"
+            (cd "$DIR" && sha256sum -c --ignore-missing SHA256SUMS.txt)
+          done
+          python3 "$SCRIPT" build --version "$VERSION" --repo "$GITHUB_REPOSITORY" --notes-dir docs/release-notes \
+            --files-dir release-files --older-dir older --cdn-base "$CDN_BASE" --out "$WORK/payload.json"
+          python3 "$SCRIPT" message --payload "$WORK/payload.json" --out "$WORK/message"
+          openssl pkeyutl -sign -keyform DER -inkey "$WORK/key.der" -rawin -in "$WORK/message" -out "$WORK/manifest.sig"
+          openssl pkeyutl -verify -pubin -keyform DER -inkey "$WORK/pub.der" -rawin -in "$WORK/message" -sigfile "$WORK/manifest.sig"
+          base64 -w0 "$WORK/manifest.sig" > "$WORK/manifest.sig.txt"
+          python3 "$SCRIPT" envelope --payload "$WORK/payload.json" --signature "$WORK/manifest.sig.txt" --out release-files/update-manifest.json
+          ls -l release-files
+
+      # Pre-releases (a version with "-") and rehearsals are not marked latest; installed clients find the
+      # manifest through /releases/latest. An existing release is never overwritten.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --title "Mumble ${VERSION}" --notes-file "docs/release-notes/v${VERSION}.md")
+          if [[ "$REHEARSAL" == "true" ]]; then
+            TAG="v${VERSION}-rehearsal.${GITHUB_RUN_NUMBER}"
+            args+=(--draft --prerelease --latest=false --target "$GITHUB_SHA")
+          else
+            TAG="$GITHUB_REF_NAME"
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "::error::Release ${TAG} exists already"
+              exit 1
+            fi
+            args+=(--verify-tag --latest)
+          fi
+          gh release create "$TAG" release-files/* "${args[@]}"
+
+      - name: Check that the release is the latest
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LATEST="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          [[ "$LATEST" == "$GITHUB_REF_NAME" ]] || { echo "::error::/releases/latest is ${LATEST}, not ${GITHUB_REF_NAME}"; exit 1; }
+
+  # Copies the manifest and the files it points to to R2. Version files are written once; the manifest last,
+  # so that it only points to files that are there. Can be re-run on its own.
+  cdn:
+    needs: [versions, publish]
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Upload to R2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.versions.outputs.version }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_PUBLIC_BASE_URL: ${{ vars.R2_PUBLIC_BASE_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          if [[ -z "$R2_ACCOUNT_ID" || -z "$AWS_ACCESS_KEY_ID" || -z "$AWS_SECRET_ACCESS_KEY" || -z "$R2_BUCKET" || -z "$R2_PUBLIC_BASE_URL" ]]; then
+            echo "::notice::R2 is not configured; the manifest only lists GitHub"
+            exit 0
+          fi
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          WORK="$(mktemp -d)"
+          SCRIPT=scripts/build_update_manifest.py
+          gh release download "v${VERSION}" --repo "$GITHUB_REPOSITORY" --dir "$WORK" --pattern update-manifest.json
+          PUBLIC="$(tr -d '[:space:]' < installer/update-public-key.txt)"
+          python3 -c 'import sys; sys.stdout.buffer.write(bytes.fromhex("302a300506032b6570032100"+sys.argv[1]))' "$PUBLIC" > "$WORK/pub.der"
+          python3 "$SCRIPT" open --envelope "$WORK/update-manifest.json" --payload-out "$WORK/payload.json" \
+            --message-out "$WORK/message" --signature-out "$WORK/sig.bin"
+          openssl pkeyutl -verify -pubin -keyform DER -inkey "$WORK/pub.der" -rawin -in "$WORK/message" -sigfile "$WORK/sig.bin"
+          python3 "$SCRIPT" files --payload "$WORK/payload.json" | while read -r TAG NAME SHA; do
+            KEY="${TAG}/${NAME}"
+            if aws s3api head-object --endpoint-url "$ENDPOINT" --bucket "$R2_BUCKET" --key "$KEY" > /dev/null 2>&1; then
+              echo "already on R2: ${KEY}"
+              continue
+            fi
+            mkdir -p "$WORK/$TAG"
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$WORK/$TAG" --pattern "$NAME" --clobber
+            echo "${SHA}  $WORK/${KEY}" | sha256sum -c -
+            aws s3 cp "$WORK/${KEY}" "s3://${R2_BUCKET}/${KEY}" --endpoint-url "$ENDPOINT" \
+              --cache-control "public, max-age=31536000, immutable" --only-show-errors
+            echo "uploaded: ${KEY}"
+          done
+          aws s3 cp "$WORK/update-manifest.json" "s3://${R2_BUCKET}/update-manifest.json" --endpoint-url "$ENDPOINT" \
+            --cache-control "public, max-age=300" --content-type application/json --only-show-errors

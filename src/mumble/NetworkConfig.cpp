@@ -28,6 +28,7 @@ static ConfigRegistrar registrarNetworkConfig(1300, NetworkConfigNew);
 
 NetworkConfig::NetworkConfig(Settings &st) : ConfigWidget(st) {
 	setupUi(this);
+	connect(qcbAutoUpdate, &QCheckBox::toggled, qcbUpdateAutoInstall, &QCheckBox::setEnabled);
 }
 
 QString NetworkConfig::title() const {
@@ -67,9 +68,11 @@ void NetworkConfig::load(const Settings &r) {
 
 	const QSignalBlocker blocker(qcbAutoUpdate);
 	loadCheckBox(qcbAutoUpdate, r.bUpdateCheck);
+	loadCheckBox(qcbUpdateAutoInstall, r.bUpdateAutoInstall);
 	loadCheckBox(qcbPluginUpdateCheck, r.bPluginCheck);
 	loadCheckBox(qcbPluginAutoUpdate, r.bPluginAutoUpdate);
 	loadCheckBox(qcbUsage, r.bUsage);
+	qcbUpdateAutoInstall->setEnabled(r.bUpdateCheck);
 }
 
 void NetworkConfig::save() const {
@@ -87,10 +90,11 @@ void NetworkConfig::save() const {
 	s.qsProxyUsername = qleUsername->text();
 	s.qsProxyPassword = qlePassword->text();
 
-	s.bUpdateCheck      = qcbAutoUpdate->isChecked();
-	s.bPluginCheck      = qcbPluginUpdateCheck->isChecked();
-	s.bPluginAutoUpdate = qcbPluginAutoUpdate->isChecked();
-	s.bUsage            = qcbUsage->isChecked();
+	s.bUpdateCheck       = qcbAutoUpdate->isChecked();
+	s.bUpdateAutoInstall = qcbUpdateAutoInstall->isChecked();
+	s.bPluginCheck       = qcbPluginUpdateCheck->isChecked();
+	s.bPluginAutoUpdate  = qcbPluginAutoUpdate->isChecked();
+	s.bUsage             = qcbUsage->isChecked();
 }
 
 static QNetworkProxy::ProxyType local_to_qt_proxy(Settings::ProxyType pt) {
