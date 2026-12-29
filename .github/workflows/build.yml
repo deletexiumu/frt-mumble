@@ -127,6 +127,31 @@ jobs:
         ccache --version | head -n 1
         ccache -z
 
+      # DeepFilterNet3 is built with cargo. Where Rust is missing, it is installed once into the
+      # runner's account with rustup and used again by later runs.
+    - name: Set up Rust
+      shell: bash
+      run: |
+        cargo_bin="$HOME/.cargo/bin"
+        if ! command -v cargo > /dev/null && [[ ! -e "$cargo_bin/cargo" && ! -e "$cargo_bin/cargo.exe" ]]; then
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            curl --proto '=https' --tlsv1.2 -sSfL -o "$RUNNER_TEMP/rustup-init.exe" \
+              https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe
+            "$RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-toolchain stable --no-modify-path
+          else
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path
+          fi
+        fi
+        if [[ -d "$cargo_bin" ]]; then
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            cygpath -w "$cargo_bin" >> "$GITHUB_PATH"
+          else
+            echo "$cargo_bin" >> "$GITHUB_PATH"
+          fi
+          export PATH="$cargo_bin:$PATH"
+        fi
+        cargo --version
+
     - if: runner.environment == 'github-hosted'
       uses: hendrikmuhs/ccache-action@v1.2.24
       with:
