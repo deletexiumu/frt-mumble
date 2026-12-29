@@ -1,17 +1,7 @@
 # Security Policy
 
-## Supported Versions
+Only the latest release is supported. The client updates itself, see [Updates and releases](docs/dev/updates.md).
 
-We always support our latest stable feature version.
+Please report vulnerabilities in private to the maintainer of this repository, not in a public pull request.
 
-Depending on the state of the project, version and environments we may patch older versions or support multiple feature versions.
-
-## Reporting a Vulnerability
-
-Please report vulnerabilities in private to security@mumble.info.
-
-We will do our best to respond, verify them and resolve them as quickly as possible.
-
-## Security Advisories
-
-Our security advisories are published at <https://www.mumble.info/security/>.
+If a vulnerability also affects the original Mumble, please report it to security@mumble.info as well.

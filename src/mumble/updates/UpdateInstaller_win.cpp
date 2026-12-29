@@ -25,7 +25,7 @@ namespace Updates {
 
 namespace {
 	/// The upgrade code of the client MSI (installer/ClientInstaller.cs).
-	const wchar_t *const CLIENT_UPGRADE_CODE = L"{D269FC55-4F2C-4285-9AA9-4D034AF305C4}";
+	const wchar_t *const CLIENT_UPGRADE_CODE = L"{96585704-941A-49F2-AA7C-E53F9641D7FF}";
 
 	QString programFiles() {
 		PWSTR path = nullptr;

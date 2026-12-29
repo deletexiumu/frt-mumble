@@ -704,6 +704,10 @@ This value allows you to set the maximum number of users allowed in the channel.
 <context>
     <name>AboutDialog</name>
     <message>
+        <source>Based on Mumble %1</source>
+        <translation>基于 Mumble %1</translation>
+    </message>
+    <message>
         <source>About Mumble</source>
         <translation>关于 Mumble</translation>
     </message>

@@ -26,8 +26,9 @@ public struct Features {
 
 public class ClientInstaller : MumbleInstall {
 
-	public const string s_Name = "Mumble (client)";
-	public const string s_UpgradeGuid = "D269FC55-4F2C-4285-9AA9-4D034AF305C4";
+	public const string s_Name = "FRT Mumble";
+	// Not the one of the original Mumble, whose higher version numbers would count as newer versions of this client
+	public const string s_UpgradeGuid = "96585704-941A-49F2-AA7C-E53F9641D7FF";
 
 	public static string GetMSIPath(string version, string arch) {
 		return System.IO.Path.GetFullPath(System.IO.Path.Combine(Environment.CurrentDirectory, "mumble_client-" + new Version(version) + "-" + arch) + ".msi");
@@ -147,15 +148,15 @@ public class ClientInstaller : MumbleInstall {
 		this.Media.First().Cabinet = "Mumble.cab";
 
 		var progsDir = new Dir(@"%ProgramFiles%");
-		var productDir = new Dir("Mumble");
+		var productDir = new Dir("FRT Mumble");
 		var installDir = new Dir("client");
 		var pluginDir = new Dir("plugins");
 		var licenseDir = new Dir("licenses");
 		var menuDir = new Dir(@"%ProgramMenu%");
 		var desktopDir = new Dir(@"%Desktop%");
-		var shortcutDir = new Dir("Mumble");
-		var menuShortcut = new ExeFileShortcut("Mumble", "[INSTALLDIR]mumble.exe", arguments: "");
-		var deskShortcut = new ExeFileShortcut("Mumble", "[INSTALLDIR]mumble.exe", arguments: "");
+		var shortcutDir = new Dir("FRT Mumble");
+		var menuShortcut = new ExeFileShortcut("FRT Mumble", "[INSTALLDIR]mumble.exe", arguments: "");
+		var deskShortcut = new ExeFileShortcut("FRT Mumble", "[INSTALLDIR]mumble.exe", arguments: "");
 
 		deskShortcut.IconFile = @"..\icons\mumble.ico";
 		menuShortcut.IconFile = @"..\icons\mumble.ico";
