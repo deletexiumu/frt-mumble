@@ -3,9 +3,9 @@
 // that can be found in the LICENSE file at the root of the
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
-#include "MainWindow.h"
-
 #include "WASAPINotificationClient.h"
+
+#include "Audio.h"
 #include "Global.h"
 
 #include <QtCore/QMutexLocker>
@@ -226,8 +226,6 @@ WASAPINotificationClient::WASAPINotificationClient() : QObject(), pEnumerator(0)
 		return;
 	}
 
-	Global::get().mw->connect(this, SIGNAL(doResetAudio()), SLOT(onResetAudio()), Qt::QueuedConnection);
-
 	pEnumerator->RegisterEndpointNotificationCallback(this);
 }
 
@@ -242,5 +240,7 @@ void WASAPINotificationClient::restartAudio() {
 	_clearWantDefaultDeviceCount();
 	_clearUsedDeviceList();
 	_clearWantedDeviceList();
-	emit doResetAudio();
+	// Windows sends a burst of notifications when a device comes or goes (one for every role and flow). Waiting a
+	// moment merges them into one restart and gives Windows the time to pick the new default devices.
+	Audio::scheduleRestart(Audio::RestartBoth, 500);
 }
