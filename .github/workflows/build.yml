@@ -17,6 +17,18 @@ on:
       - 'screenshots/**'
       - 'LICENSE'
       - '.github/ISSUE_TEMPLATE/**'
+  # release.yml builds the release packages with this workflow
+  workflow_call:
+    inputs:
+      build_number:
+        description: 'Build number, the patch component of the version'
+        required: true
+        type: string
+      release:
+        description: 'Build release packages: own machines only, macOS app signed with vars.MAC_SIGNING_IDENTITY'
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       SIGN_WINDOWS_INSTALLER:
@@ -45,6 +57,7 @@ env:
     -Dlto=${{ inputs.LTO && 'ON' || 'OFF' }}
     -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
     -DCMAKE_C_COMPILER_LAUNCHER=ccache
+    -Dupdate-cdn-url=${{ vars.R2_PUBLIC_BASE_URL }}
   CCACHE_COMPRESSLEVEL: 10
 
 
@@ -60,8 +73,15 @@ jobs:
             fetch-depth: 1
       - id: fetch
         shell: bash
+        env:
+          GIVEN_BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           build_version="$("${{ github.workspace }}/scripts/mumble-version.py")"
+          if [[ -n "$GIVEN_BUILD_NUMBER" ]]; then
+            echo "Build Number: ${build_version}.${GIVEN_BUILD_NUMBER}"
+            echo "build_number=${GIVEN_BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           build_number="$("${{ github.workspace }}/scripts/mumble-build-number.py" \
             --commit "${{ github.sha }}" --version "${build_version}" \
             --password "${{ secrets.BUILD_NUMBER_TOKEN }}" --default 0)"
@@ -83,8 +103,9 @@ jobs:
     # GitHub's macOS queue. Pull requests from forks always use GitHub's machines: their code
     # must not run on private hardware. Setting the repository variable
     # CI_USE_HOSTED_RUNNERS to 'true' sends everything to GitHub's machines, e.g. while
-    # the own machines are offline.
-    runs-on: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.CI_USE_HOSTED_RUNNERS == 'true') && matrix.os || fromJSON(matrix.self_hosted) }}
+    # the own machines are offline. Releases always build on the own machines: the macOS app is
+    # signed with the certificate in the maintainer's keychain.
+    runs-on: ${{ (!inputs.release && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.CI_USE_HOSTED_RUNNERS == 'true')) && matrix.os || fromJSON(matrix.self_hosted) }}
     name: build (${{ matrix.os }}, ${{ matrix.type }}, ${{ matrix.arch }}, ${{ matrix.compiler }})
     # A normal build takes 6-12 minutes. Don't let a stuck one hold a runner for hours.
     timeout-minutes: 40
@@ -169,6 +190,15 @@ jobs:
       shell: bash
       env:
           MUMBLE_BUILD_NUMBER: ${{ needs.fetch_build_number.outputs.build_number }}
+          MUMBLE_MAC_SIGN_IDENTITY: ${{ inputs.release && vars.MAC_SIGNING_IDENTITY || '' }}
+
+    - if: inputs.release && startsWith(matrix.os, 'macos')
+      name: Check the signature of the release app
+      shell: bash
+      run: |
+        [[ -n "${{ vars.MAC_SIGNING_IDENTITY }}" ]] || { echo "::error::Repository variable MAC_SIGNING_IDENTITY is not set"; exit 1; }
+        codesign --verify --deep --strict build/Mumble.app
+        codesign -d -r- build/Mumble.app
 
     - name: Test
       working-directory: ${{ github.workspace }}/build
