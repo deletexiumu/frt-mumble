@@ -36,16 +36,16 @@ cmake -DOPENSSL_ROOT_DIR=/usr/local/opt/openssl ..
 #### Version
 
 Use tags to build a specific release version of Mumble.
-You can find the `tag`-list [here](https://github.com/mumble-voip/mumble/tags) or by using the command `git tag` inside a cloned repository.
+You can find the `tag`-list [here](https://github.com/deletexiumu/frt-mumble/tags) or by using the command `git tag` inside a cloned repository.
 
 Use:
 ```
-git clone -b [tag] https://github.com/mumble-voip/mumble.git
+git clone -b [tag] https://github.com/deletexiumu/frt-mumble.git
 ```
 
-For example (for version 1.3.3): 
+For example (for version v1.0.0): 
 ```
-git clone -b 1.3.3 https://github.com/mumble-voip/mumble.git
+git clone -b v1.0.0 https://github.com/deletexiumu/frt-mumble.git
 ```
 
 **or inside an already cloned repository:**
@@ -63,7 +63,7 @@ git checkout -b [new-branch-name] [tag]
 
 Use commit hashes to build a specific development state of Mumble.
 
-You can find the list of commits [here (for master branch)](https://github.com/mumble-voip/mumble/commits/master) or by using the command `git log` inside a cloned repository.
+You can find the list of commits [here (for master branch)](https://github.com/deletexiumu/frt-mumble/commits/master) or by using the command `git log` inside a cloned repository.
 
 Go into the cloned repository and use:
 
