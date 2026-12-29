@@ -82,5 +82,9 @@ if [[ "$os" = "macos" ]]; then
 	# Build the .dmg file
 	cd ..
 	RELEASE_VERSION="$(./scripts/mumble-version.py).${MUMBLE_BUILD_NUMBER}"
-	./macx/scripts/osxdist.py --version ${RELEASE_VERSION} --source-dir . --binary-dir "$buildDir"
+	SIGN_OPTIONS=()
+	if [[ -n "$MUMBLE_MAC_SIGN_IDENTITY" ]]; then
+		SIGN_OPTIONS=(--sign-identity "$MUMBLE_MAC_SIGN_IDENTITY")
+	fi
+	./macx/scripts/osxdist.py --version ${RELEASE_VERSION} --source-dir . --binary-dir "$buildDir" "${SIGN_OPTIONS[@]}"
 fi
