@@ -29,17 +29,22 @@ extern "C" {
 }
 #endif
 
+#ifdef USE_DEEPFILTERNET
+#	include "mumble_deepfilter.h"
+#endif
+
 #include <algorithm>
 #include <cassert>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <exception>
 #include <limits>
 #include <span>
 
 using namespace mumble;
 
-#ifdef USE_RNNOISE
+#if defined(USE_RNNOISE) || defined(USE_DEEPFILTERNET)
 /// Clip the given float value to a range that can be safely converted into a short (without causing integer overflow)
 static short clampFloatSample(float v) {
 	return static_cast< short >(std::clamp(v, static_cast< float >(std::numeric_limits< short >::min()),
@@ -258,6 +263,13 @@ AudioInput::AudioInput()
 #ifdef USE_RNNOISE
 	denoiseState = rnnoise_create(nullptr);
 #endif
+#ifdef USE_DEEPFILTERNET
+	// Loading the model takes tens of milliseconds, so do it here instead of on the audio thread if it will be used
+	if (Global::get().s.noiseCancelMode == Settings::NoiseCancelDeepFilterNet) {
+		m_deepFilterAttenuationLimit = deepFilterAttenuationLimit();
+		m_deepFilter                 = mumble_df_create(m_deepFilterAttenuationLimit);
+	}
+#endif
 
 	qWarning("AudioInput: %d bits/s, %d hz, %d sample", iAudioQuality, iSampleRate, iFrameSize);
 	iEchoFreq = iMicFreq = iSampleRate;
@@ -313,6 +325,9 @@ AudioInput::~AudioInput() {
 	if (denoiseState) {
 		rnnoise_destroy(denoiseState);
 	}
+#endif
+#ifdef USE_DEEPFILTERNET
+	mumble_df_free(m_deepFilter);
 #endif
 
 	if (sesEcho)
@@ -822,6 +837,28 @@ bool AudioInput::selectCodec() {
 void AudioInput::selectNoiseCancel() {
 	noiseCancel = Global::get().s.noiseCancelMode;
 
+	if (noiseCancel == Settings::NoiseCancelDeepFilterNet) {
+#ifdef USE_DEEPFILTERNET
+		if (!m_deepFilter) {
+			m_deepFilterAttenuationLimit = deepFilterAttenuationLimit();
+			m_deepFilter                 = mumble_df_create(m_deepFilterAttenuationLimit);
+		}
+		if (!m_deepFilter || mumble_df_frame_size(m_deepFilter) != static_cast< std::size_t >(iFrameSize)) {
+			qWarning("AudioInput: Ignoring request to enable DeepFilterNet3: internal error");
+			noiseCancel = Settings::NoiseCancelRNN;
+		}
+#else
+		qInfo("AudioInput: Ignoring request to enable DeepFilterNet3: Mumble was built without support for it");
+		noiseCancel = Settings::NoiseCancelRNN;
+#endif
+	}
+#ifdef USE_DEEPFILTERNET
+	if (noiseCancel != Settings::NoiseCancelDeepFilterNet && m_deepFilter) {
+		mumble_df_free(m_deepFilter);
+		m_deepFilter = nullptr;
+	}
+#endif
+
 	if (noiseCancel == Settings::NoiseCancelRNN || noiseCancel == Settings::NoiseCancelBoth) {
 #ifdef USE_RNNOISE
 		if (!denoiseState || iFrameSize != 480) {
@@ -850,9 +887,45 @@ void AudioInput::selectNoiseCancel() {
 			preprocessorDenoise = true;
 			qInfo("AudioInput: Using RNNoise 0.2 and Speex as noise canceller");
 			break;
+		case Settings::NoiseCancelDeepFilterNet:
+			qInfo("AudioInput: Using DeepFilterNet3 as noise canceller");
+			break;
 	}
 	m_preprocessor.setDenoise(preprocessorDenoise);
 }
+
+#ifdef USE_DEEPFILTERNET
+float AudioInput::deepFilterAttenuationLimit() {
+	const int limit = Global::get().s.iNoiseAttenuationLimit;
+	// DeepFilterNet treats a limit of 100 dB as no limit at all
+	return limit > 0 ? static_cast< float >(limit) : 100.0f;
+}
+
+void AudioInput::denoiseWithDeepFilter(short *samples) {
+	if (m_processingSkipped) {
+		// Otherwise the end of the audio from before the pause would be sent at the start of the next transmission
+		mumble_df_flush(m_deepFilter);
+	}
+
+	const float attenuationLimit = deepFilterAttenuationLimit();
+	if (attenuationLimit != m_deepFilterAttenuationLimit) {
+		mumble_df_set_atten_lim(m_deepFilter, attenuationLimit);
+		m_deepFilterAttenuationLimit = attenuationLimit;
+	}
+
+	float input[480];
+	float output[480];
+	for (unsigned int i = 0; i < 480; i++) {
+		input[i] = static_cast< float >(samples[i]) / 32768.0f;
+	}
+
+	if (mumble_df_process(m_deepFilter, input, output) == 0) {
+		for (unsigned int i = 0; i < 480; i++) {
+			samples[i] = clampFloatSample(output[i] * 32768.0f);
+		}
+	}
+}
+#endif
 
 int AudioInput::encodeOpusFrame(short *source, int size, EncodingOutputBuffer &buffer) {
 	int len;
@@ -981,13 +1054,18 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 			rnnoise_process_frame(denoiseState, denoiseFrames, denoiseFrames);
 
 			// Mixing the unprocessed signal back in at this level caps the attenuation at the configured limit
-			const int attenuationLimit = Global::get().s.iRNNoiseAttenuationLimit;
+			const int attenuationLimit = Global::get().s.iNoiseAttenuationLimit;
 			const float dryGain =
 				attenuationLimit > 0 ? std::pow(10.0f, -static_cast< float >(attenuationLimit) / 20.0f) : 0.0f;
 
 			for (unsigned int i = 0; i < 480; i++) {
 				psSource[i] = clampFloatSample((1.0f - dryGain) * denoiseFrames[i] + dryGain * dryFrames[i]);
 			}
+		}
+#endif
+#ifdef USE_DEEPFILTERNET
+		if (noiseCancel == Settings::NoiseCancelDeepFilterNet) {
+			denoiseWithDeepFilter(psSource);
 		}
 #endif
 

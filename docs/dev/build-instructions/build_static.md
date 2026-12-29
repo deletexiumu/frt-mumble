@@ -75,6 +75,13 @@ The following is required for Windows:
 * `python` (`winget install --id=Python.Python.3.13 -e`)
 
 
+### Rust
+
+Building DeepFilterNet3, one of the noise suppression options, needs Rust 1.85 or newer. Install it with
+[rustup](https://rustup.rs/). On its first build, cargo downloads DeepFilterNet3 and the crates it uses. Pass
+`-Ddeepfilternet=OFF` to CMake to build without it.
+
+
 ## Building Mumble
 
 After all dependencies are installed, you can follow these steps in order to actually build Mumble itself:

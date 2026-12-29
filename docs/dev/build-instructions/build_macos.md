@@ -30,6 +30,9 @@ brew update && brew install \
   soci
 ```
 
+Building DeepFilterNet3, one of the noise suppression options, also needs Rust 1.85 or newer. Install it with
+[rustup](https://rustup.rs/) or pass `-Ddeepfilternet=OFF` to CMake to build without it.
+
 
 ## Running cmake
 

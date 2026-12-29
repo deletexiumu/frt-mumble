@@ -801,7 +801,12 @@ void Settings::legacyLoad(const QString &path) {
 
 	LOADENUM(noiseCancelMode, "audio/noiseCancelMode");
 
-#ifndef USE_RNNOISE
+#ifdef USE_RNNOISE
+	if (noiseCancelMode == NoiseCancelSpeex || noiseCancelMode == NoiseCancelBoth) {
+		// Speex's noise suppression can't be selected any more, as RNNoise removes noise better at little CPU cost
+		noiseCancelMode = NoiseCancelRNN;
+	}
+#else
 	if (noiseCancelMode == NoiseCancelRNN || noiseCancelMode == NoiseCancelBoth) {
 		// Use Speex instead as this Mumble build was built without support for RNNoise
 		noiseCancelMode = NoiseCancelSpeex;

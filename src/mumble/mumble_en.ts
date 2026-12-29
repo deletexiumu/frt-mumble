@@ -754,6 +754,34 @@ This value allows you to set the maximum number of users allowed in the channel.
 <context>
     <name>AudioInput</name>
     <message>
+        <source>Use the noise suppression algorithm provided by RNNoise. It is a small neural network that removes most kinds of noise at little CPU cost.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RNNoise (recommended for low-end computers)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use DeepFilterNet3, a larger neural network for noise suppression. It removes noise best, including keyboard clicks and other sudden noise, but needs more CPU time and adds about 30 ms of latency.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>DeepFilterNet3 (best quality, for high-end computers)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This limits how much RNNoise and DeepFilterNet3 may attenuate noise.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Maximum attenuation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;This sets the maximum attenuation RNNoise and DeepFilterNet3 apply.&lt;/b&gt;&lt;br /&gt;A part of the unprocessed signal is mixed back in, so that noise is never attenuated by more than this. Lower values keep more of the background, but also make it less likely that quiet speech gets suppressed along with the noise.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Interface</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1276,6 +1304,10 @@ This value allows you to set the maximum number of users allowed in the channel.
 </context>
 <context>
     <name>AudioInputDialog</name>
+    <message>
+        <source>No limit</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>Continuous</source>
         <translation type="unfinished"></translation>

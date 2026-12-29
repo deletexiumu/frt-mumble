@@ -1,0 +1,24 @@
+# Copyright The Mumble Developers. All rights reserved.
+# Use of this source code is governed by a BSD-style license
+# that can be found in the LICENSE file at the root of the
+# Mumble source tree or at <https://www.mumble.info/LICENSE>.
+
+[package]
+name = "mumble_deepfilter"
+version = "0.1.0"
+edition = "2021"
+# Cargo.lock was resolved for this version (CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback)
+rust-version = "1.85"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+path = "src/lib.rs"
+
+[dependencies]
+deep_filter = { git = "https://github.com/Rikorose/DeepFilterNet", tag = "v0.5.6", default-features = false, features = ["tract", "default-model"] }
+ndarray = "0.15"
+
+[profile.release]
+lto = true
+codegen-units = 1

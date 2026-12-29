@@ -199,7 +199,9 @@ struct Settings {
 	enum ServerShow { ShowPopulated, ShowReachable, ShowAll };
 	enum TalkState { Passive, Talking, Whispering, Shouting, MutedTalking };
 	enum IdleAction { Nothing, Deafen, Mute };
-	enum NoiseCancel { NoiseCancelOff, NoiseCancelSpeex, NoiseCancelRNN, NoiseCancelBoth };
+	// Speex can't be selected any more and only stands in for RNNoise where that is unavailable. Both is only read from
+	// settings saved by older versions.
+	enum NoiseCancel { NoiseCancelOff, NoiseCancelSpeex, NoiseCancelRNN, NoiseCancelBoth, NoiseCancelDeepFilterNet };
 	enum MessageLog {
 		LogNone         = 0x00,
 		LogConsole      = 0x01,
@@ -273,8 +275,8 @@ struct Settings {
 	NoiseCancel noiseCancelMode     = NoiseCancelRNN;
 	int iSpeexNoiseCancelStrength   = -30;
 	quint64 uiAudioInputChannelMask = 0xffffffffffffffffULL;
-	/// The maximum attenuation of RNNoise in dB, or 0 for no limit
-	int iRNNoiseAttenuationLimit = 30;
+	/// The maximum attenuation of RNNoise and DeepFilterNet3 in dB, or 0 for no limit
+	int iNoiseAttenuationLimit = 30;
 
 	// Idle auto actions
 	unsigned int iIdleTime           = 5 * 60;

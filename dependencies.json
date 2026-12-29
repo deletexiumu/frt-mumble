@@ -36,6 +36,11 @@
 			"cmake_target": "CLI11::CLI11"
 		},
 		{
+			"name": "DeepFilterNet",
+			"license": "MIT",
+			"source_code": "https://github.com/Rikorose/DeepFilterNet.git"
+		},
+		{
 			"name": "Expat",
 			"license": "MIT",
 			"source_code": "https://github.com/libexpat/libexpat.git"
@@ -233,6 +238,11 @@
 			"name": "SQLite3",
 			"website": "https://sqlite.org",
 			"license": "blessing"
+		},
+		{
+			"name": "tract",
+			"license": "MIT",
+			"source_code": "https://github.com/sonos/tract.git"
 		},
 		{
 			"name": "Tracy",

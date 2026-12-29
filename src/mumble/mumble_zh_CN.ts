@@ -762,6 +762,34 @@ This value allows you to set the maximum number of users allowed in the channel.
 <context>
     <name>AudioInput</name>
     <message>
+        <source>Use the noise suppression algorithm provided by RNNoise. It is a small neural network that removes most kinds of noise at little CPU cost.</source>
+        <translation>使用 RNNoise 提供的降噪算法。它是一个小型神经网络，能以很低的 CPU 开销去除大多数噪声。</translation>
+    </message>
+    <message>
+        <source>RNNoise (recommended for low-end computers)</source>
+        <translation>RNNoise（推荐低配电脑使用）</translation>
+    </message>
+    <message>
+        <source>Use DeepFilterNet3, a larger neural network for noise suppression. It removes noise best, including keyboard clicks and other sudden noise, but needs more CPU time and adds about 30 ms of latency.</source>
+        <translation>使用 DeepFilterNet3，一个更大的降噪神经网络。它去噪效果最好，键盘声等突发噪声也能去掉，但占用更多 CPU，并增加约 30 毫秒延迟。</translation>
+    </message>
+    <message>
+        <source>DeepFilterNet3 (best quality, for high-end computers)</source>
+        <translation>DeepFilterNet3（效果最好，适合高配电脑）</translation>
+    </message>
+    <message>
+        <source>This limits how much RNNoise and DeepFilterNet3 may attenuate noise.</source>
+        <translation>限制 RNNoise 和 DeepFilterNet3 对噪声的最大衰减量。</translation>
+    </message>
+    <message>
+        <source>Maximum attenuation</source>
+        <translation>最大衰减</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;This sets the maximum attenuation RNNoise and DeepFilterNet3 apply.&lt;/b&gt;&lt;br /&gt;A part of the unprocessed signal is mixed back in, so that noise is never attenuated by more than this. Lower values keep more of the background, but also make it less likely that quiet speech gets suppressed along with the noise.</source>
+        <translation>&lt;b&gt;设置 RNNoise 和 DeepFilterNet3 的最大衰减量。&lt;/b&gt;&lt;br /&gt;会把一部分未处理的声音混回去，使噪声的衰减不超过这个值。值越小，保留的背景声越多，轻声说话被一起压掉的可能也越小。</translation>
+    </message>
+    <message>
         <source>Interface</source>
         <translation>接口</translation>
     </message>
@@ -1284,6 +1312,10 @@ This value allows you to set the maximum number of users allowed in the channel.
 </context>
 <context>
     <name>AudioInputDialog</name>
+    <message>
+        <source>No limit</source>
+        <translation>不限</translation>
+    </message>
     <message>
         <source>Continuous</source>
         <translation>连续发言</translation>

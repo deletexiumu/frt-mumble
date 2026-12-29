@@ -78,14 +78,15 @@ AudioInputDialog::AudioInputDialog(Settings &st) : ConfigWidget(st) {
 	on_Tick_timeout();
 	on_qcbIdleAction_currentIndexChanged(Global::get().s.iaeIdleAction);
 
-	// Hide the sliders by default
-	showSpeexNoiseSuppressionSlider(false);
-	updateRNNoiseAttenuationLimitVisibility();
+	updateNoiseAttenuationLimitVisibility();
 
 #ifndef USE_RNNOISE
-	// Hide options related to RNNoise
-	qrbNoiseSupRNNoise->setVisible(false);
-	qrbNoiseSupBoth->setVisible(false);
+	// Without RNNoise, AudioInput falls back to Speex's noise suppression for this option
+	qrbNoiseSupRNNoise->setText(QStringLiteral("Speex"));
+	qrbNoiseSupRNNoise->setToolTip(tr("Use the noise suppression algorithm provided by Speex."));
+#endif
+#ifndef USE_DEEPFILTERNET
+	qrbNoiseSupDeepFilterNet->setVisible(false);
 #endif
 }
 
@@ -143,60 +144,29 @@ void AudioInputDialog::load(const Settings &r) {
 	loadCheckBox(qcbMuteCue, r.bTxMuteCue);
 	loadSlider(qsQuality, r.iQuality);
 	loadCheckBox(qcbAllowLowDelay, r.bAllowLowDelay);
-	if (r.iSpeexNoiseCancelStrength != 0) {
-		loadSlider(qsSpeexNoiseSupStrength, -r.iSpeexNoiseCancelStrength);
+	if (r.iNoiseAttenuationLimit > 0) {
+		loadSlider(qsNoiseAttenuationLimit, std::min(r.iNoiseAttenuationLimit, qsNoiseAttenuationLimit->maximum() - 1));
 	} else {
-		loadSlider(qsSpeexNoiseSupStrength, 14);
-	}
-	if (r.iRNNoiseAttenuationLimit > 0) {
-		loadSlider(qsRNNoiseAttenuationLimit,
-				   std::min(r.iRNNoiseAttenuationLimit, qsRNNoiseAttenuationLimit->maximum() - 1));
-	} else {
-		loadSlider(qsRNNoiseAttenuationLimit, qsRNNoiseAttenuationLimit->maximum());
-	}
-
-	bool allowRNNoise = SAMPLE_RATE == 48000;
-
-	if (!allowRNNoise) {
-		const QString tooltip = QObject::tr("RNNoise is not available due to a sample rate mismatch.");
-		qrbNoiseSupRNNoise->setEnabled(false);
-		qrbNoiseSupRNNoise->setToolTip(tooltip);
-		qrbNoiseSupBoth->setEnabled(false);
-		qrbNoiseSupBoth->setToolTip(tooltip);
+		loadSlider(qsNoiseAttenuationLimit, qsNoiseAttenuationLimit->maximum());
 	}
 
 	switch (r.noiseCancelMode) {
 		case Settings::NoiseCancelOff:
 			loadCheckBox(qrbNoiseSupDeactivated, true);
 			break;
+		case Settings::NoiseCancelDeepFilterNet:
+#ifdef USE_DEEPFILTERNET
+			loadCheckBox(qrbNoiseSupDeepFilterNet, true);
+			break;
+#else
+			// AudioInput falls back to RNNoise
+			[[fallthrough]];
+#endif
 		case Settings::NoiseCancelSpeex:
-			loadCheckBox(qrbNoiseSupSpeex, true);
-			break;
 		case Settings::NoiseCancelRNN:
-#ifdef USE_RNNOISE
-			if (allowRNNoise) {
-				loadCheckBox(qrbNoiseSupRNNoise, true);
-			} else {
-				// We have to switch to speex as a fallback
-				loadCheckBox(qrbNoiseSupSpeex, true);
-			}
-#else
-			// We have to switch to speex as a fallback
-			loadCheckBox(qrbNoiseSupSpeex, true);
-#endif
-			break;
 		case Settings::NoiseCancelBoth:
-#ifdef USE_RNNOISE
-			if (allowRNNoise) {
-				loadCheckBox(qrbNoiseSupBoth, true);
-			} else {
-				// We have to switch to speex as a fallback
-				loadCheckBox(qrbNoiseSupSpeex, true);
-			}
-#else
-			// We have to switch to speex as a fallback
-			loadCheckBox(qrbNoiseSupSpeex, true);
-#endif
+			// Speex and Both are only left in settings saved by older versions of Mumble and are replaced by RNNoise
+			loadCheckBox(qrbNoiseSupRNNoise, true);
 			break;
 	}
 
@@ -236,21 +206,17 @@ void AudioInputDialog::verifyMicrophonePermission() {
 }
 
 void AudioInputDialog::save() const {
-	s.iQuality                  = qsQuality->value();
-	s.bAllowLowDelay            = qcbAllowLowDelay->isChecked();
-	s.iSpeexNoiseCancelStrength = (qsSpeexNoiseSupStrength->value() == 14) ? 0 : -qsSpeexNoiseSupStrength->value();
-	s.iRNNoiseAttenuationLimit  = (qsRNNoiseAttenuationLimit->value() == qsRNNoiseAttenuationLimit->maximum())
-									 ? 0
-									 : qsRNNoiseAttenuationLimit->value();
+	s.iQuality       = qsQuality->value();
+	s.bAllowLowDelay = qcbAllowLowDelay->isChecked();
+	s.iNoiseAttenuationLimit =
+		(qsNoiseAttenuationLimit->value() == qsNoiseAttenuationLimit->maximum()) ? 0 : qsNoiseAttenuationLimit->value();
 
 	if (qrbNoiseSupDeactivated->isChecked()) {
 		s.noiseCancelMode = Settings::NoiseCancelOff;
-	} else if (qrbNoiseSupBoth->isChecked()) {
-		s.noiseCancelMode = Settings::NoiseCancelBoth;
-	} else if (qrbNoiseSupRNNoise->isChecked()) {
-		s.noiseCancelMode = Settings::NoiseCancelRNN;
+	} else if (qrbNoiseSupDeepFilterNet->isChecked()) {
+		s.noiseCancelMode = Settings::NoiseCancelDeepFilterNet;
 	} else {
-		s.noiseCancelMode = Settings::NoiseCancelSpeex;
+		s.noiseCancelMode = Settings::NoiseCancelRNN;
 	}
 
 	s.iMinLoudness     = 18000 - qsAmp->value() + 2000;
@@ -334,27 +300,13 @@ void AudioInputDialog::on_qsQuality_valueChanged(int v) {
 		qsQuality, QString("%1 %2").arg(static_cast< float >(v) / 1000.0f, 0, 'f', 1).arg(tr("kilobits per second")));
 }
 
-void AudioInputDialog::on_qsSpeexNoiseSupStrength_valueChanged(int v) {
-	QPalette pal;
-
-	if (v < 15) {
-		qlSpeexNoiseSupStrength->setText(tr("Off"));
-		pal.setColor(qlSpeexNoiseSupStrength->foregroundRole(), Qt::red);
-		Accessibility::setSliderSemanticValue(qsSpeexNoiseSupStrength, tr("Off"));
+void AudioInputDialog::on_qsNoiseAttenuationLimit_valueChanged(int v) {
+	if (v == qsNoiseAttenuationLimit->maximum()) {
+		qlNoiseAttenuationLimitValue->setText(tr("No limit"));
+		Accessibility::setSliderSemanticValue(qsNoiseAttenuationLimit, tr("No limit"));
 	} else {
-		qlSpeexNoiseSupStrength->setText(tr("-%1 dB").arg(v));
-		Accessibility::setSliderSemanticValue(qsSpeexNoiseSupStrength, QString("-%1 %2").arg(v).arg(tr("decibels")));
-	}
-	qlSpeexNoiseSupStrength->setPalette(pal);
-}
-
-void AudioInputDialog::on_qsRNNoiseAttenuationLimit_valueChanged(int v) {
-	if (v == qsRNNoiseAttenuationLimit->maximum()) {
-		qlRNNoiseAttenuationLimitValue->setText(tr("No limit"));
-		Accessibility::setSliderSemanticValue(qsRNNoiseAttenuationLimit, tr("No limit"));
-	} else {
-		qlRNNoiseAttenuationLimitValue->setText(tr("-%1 dB").arg(v));
-		Accessibility::setSliderSemanticValue(qsRNNoiseAttenuationLimit, QString("-%1 %2").arg(v).arg(tr("decibels")));
+		qlNoiseAttenuationLimitValue->setText(tr("-%1 dB").arg(v));
+		Accessibility::setSliderSemanticValue(qsNoiseAttenuationLimit, QString("-%1 %2").arg(v).arg(tr("decibels")));
 	}
 }
 
@@ -599,17 +551,16 @@ void AudioInputDialog::updateEchoEnableState() {
 	}
 }
 
-void AudioInputDialog::showSpeexNoiseSuppressionSlider(bool show) {
-	qlSpeexNoiseSup->setVisible(show);
-	qsSpeexNoiseSupStrength->setVisible(show);
-	qlSpeexNoiseSupStrength->setVisible(show);
-}
-
-void AudioInputDialog::updateRNNoiseAttenuationLimitVisibility() {
-	const bool show = qrbNoiseSupRNNoise->isChecked() || qrbNoiseSupBoth->isChecked();
-	qlRNNoiseAttenuationLimit->setVisible(show);
-	qsRNNoiseAttenuationLimit->setVisible(show);
-	qlRNNoiseAttenuationLimitValue->setVisible(show);
+void AudioInputDialog::updateNoiseAttenuationLimitVisibility() {
+#ifdef USE_RNNOISE
+	const bool show = qrbNoiseSupRNNoise->isChecked() || qrbNoiseSupDeepFilterNet->isChecked();
+#else
+	// The limit doesn't apply to Speex, which stands in for RNNoise
+	const bool show = qrbNoiseSupDeepFilterNet->isChecked();
+#endif
+	qlNoiseAttenuationLimit->setVisible(show);
+	qsNoiseAttenuationLimit->setVisible(show);
+	qlNoiseAttenuationLimitValue->setVisible(show);
 }
 
 void AudioInputDialog::on_Tick_timeout() {
@@ -641,17 +592,12 @@ void AudioInputDialog::on_qcbIdleAction_currentIndexChanged(int v) {
 	qcbUndoIdleAction->setEnabled(enabled);
 }
 
-void AudioInputDialog::on_qrbNoiseSupSpeex_toggled(bool checked) {
-	showSpeexNoiseSuppressionSlider(checked);
-}
-
 void AudioInputDialog::on_qrbNoiseSupRNNoise_toggled(bool) {
-	updateRNNoiseAttenuationLimitVisibility();
+	updateNoiseAttenuationLimitVisibility();
 }
 
-void AudioInputDialog::on_qrbNoiseSupBoth_toggled(bool checked) {
-	showSpeexNoiseSuppressionSlider(checked);
-	updateRNNoiseAttenuationLimitVisibility();
+void AudioInputDialog::on_qrbNoiseSupDeepFilterNet_toggled(bool) {
+	updateNoiseAttenuationLimitVisibility();
 }
 
 void AudioOutputDialog::enablePulseAudioAttenuationOptionsFor(const QString &outputName) {
