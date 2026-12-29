@@ -69,14 +69,14 @@ The original has these bugs. They are fixed here.
 
 ### Performance
 
-Measured on an Apple M4 Pro in December 2026:
+Measured in December 2026, both versions with the same settings on the same test server (200 channels, 100 users), on a Mac with an Apple M4 Pro and a Windows 11 PC with a Ryzen 9 9955HX3D.
 
-| | Before | After |
-| --- | --- | --- |
-| CPU while connected but not talking (of one core) | 24% | 1.4% |
-| Memory | 135 MB | 105 MB |
-| Startup | 610–700 ms | 380–410 ms |
-| RNNoise, one frame (10 ms of audio) | 470 µs | 107 µs |
+| | Mac before | Mac after | Windows before | Windows after |
+| --- | --- | --- | --- | --- |
+| CPU while connected but not talking (of one core) | 22% | 1.2% | 4.9% | 0.2% |
+| Memory | 69 MB | 73 MB | 45 MB | 51 MB |
+| Startup | 1.6 s | 1.2 s | 1.0 s | 1.0 s |
+| RNNoise, one frame (10 ms of audio) | 470 µs | 107 µs | 354 µs | 78 µs |
 
 ### Updates
 
