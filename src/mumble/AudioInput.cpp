@@ -696,9 +696,10 @@ void AudioInput::addEcho(const void *data, unsigned int nsamp) {
 }
 
 void AudioInput::micGone() {
-	ClientUser *p = ClientUser::get(Global::get().uiSession);
-	if (p) {
-		p->setTalking(Settings::Passive);
+	// Called on the audio thread, while the main thread might delete the own user
+	QReadLocker lock(&ClientUser::c_qrwlUsers);
+	if (ClientUser *self = ClientUser::c_qmUsers.value(Global::get().uiSession)) {
+		self->setTalking(Settings::Passive);
 	}
 }
 
@@ -995,9 +996,14 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 		isPTT = isPTT || doublePush;
 	}
 
-	ClientUser *p    = ClientUser::get(Global::get().uiSession);
-	const bool muted = Global::get().s.bMute
-					   || ((Global::get().s.lmLoopMode != Settings::Local) && p && (p->bMute || p->bSuppress))
+	bool selfMuted = false;
+	{
+		// The main thread deletes the own user when the connection ends, so only access it while holding the lock
+		QReadLocker lock(&ClientUser::c_qrwlUsers);
+		const ClientUser *self = ClientUser::c_qmUsers.value(Global::get().uiSession);
+		selfMuted              = self && (self->bMute || self->bSuppress);
+	}
+	const bool muted = Global::get().s.bMute || ((Global::get().s.lmLoopMode != Settings::Local) && selfMuted)
 					   || Global::get().bPushToMute || Global::get().suppressTransmission || (voiceTargetID < 0);
 	const bool muteCue = Global::get().s.bTxMuteCue && !Global::get().bPushToMute && !Global::get().suppressTransmission
 						 && !Global::get().s.bDeaf;
@@ -1140,13 +1146,16 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 			iFrameCounter = 0;
 	}
 
-	if (p) {
-		if (!bIsSpeech)
-			p->setTalking(Settings::Passive);
-		else if (voiceTargetID == Protocol::ReservedTargetIDs::REGULAR_SPEECH)
-			p->setTalking(Settings::Talking);
-		else
-			p->setTalking(Settings::Shouting);
+	{
+		QReadLocker lock(&ClientUser::c_qrwlUsers);
+		if (ClientUser *self = ClientUser::c_qmUsers.value(Global::get().uiSession)) {
+			if (!bIsSpeech)
+				self->setTalking(Settings::Passive);
+			else if (voiceTargetID == Protocol::ReservedTargetIDs::REGULAR_SPEECH)
+				self->setTalking(Settings::Talking);
+			else
+				self->setTalking(Settings::Shouting);
+		}
 	}
 
 	if (Global::get().uiSession != 0) {

@@ -10,6 +10,8 @@
 #	include "AudioOutput.h"
 #	include <AudioToolbox/AudioToolbox.h>
 
+#	include <vector>
+
 enum AUDirection { OUTPUT = 0, INPUT = 1 };
 
 class CoreAudioSystem : public QObject {
@@ -19,6 +21,24 @@ private:
 public:
 	static const QHash< QString, QString > getDevices(bool input, bool echo);
 	static const QList< audioDevice > getDeviceChoices(bool input);
+};
+
+/// Property listeners that have to be removed again, as CoreAudio would otherwise keep calling them with a pointer to
+/// an object that no longer exists
+class CoreAudioListeners {
+public:
+	void add(AudioObjectID object, AudioObjectPropertySelector selector, AudioObjectPropertyListenerProc proc,
+			 void *udata, const char *description);
+	void removeAll();
+
+private:
+	struct Listener {
+		AudioObjectID object;
+		AudioObjectPropertySelector selector;
+		AudioObjectPropertyListenerProc proc;
+		void *udata;
+	};
+	std::vector< Listener > m_listeners;
 };
 
 class CoreAudioInput : public AudioInput {
@@ -43,6 +63,9 @@ protected:
 	AudioDeviceID inputDevId{};
 	AudioDeviceID echoOutputDevId{};
 	AudioBufferList buflist{};
+	/// Size of the buffer in buflist in bytes
+	UInt32 m_bufferCapacity = 0;
+	CoreAudioListeners m_listeners;
 	static void propertyChange(void *udata, AudioUnit au, AudioUnitPropertyID prop, AudioUnitScope scope,
 							   AudioUnitElement element);
 	static OSStatus deviceChange(AudioObjectID inObjectID, UInt32 inNumberAddresses,
@@ -64,6 +87,7 @@ private:
 protected:
 	/// Hardware Abstraction Layer's AudioOutputUnit, directly interacts with the hardware
 	AudioUnit auHAL{};
+	CoreAudioListeners m_listeners;
 	static void propertyChange(void *udata, AudioUnit au, AudioUnitPropertyID prop, AudioUnitScope scope,
 							   AudioUnitElement element);
 	static OSStatus deviceChange(AudioObjectID inObjectID, UInt32 inNumberAddresses,

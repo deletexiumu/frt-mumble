@@ -75,8 +75,6 @@ private:
 	LONG _cRef;
 	QMutex listsMutex;
 	std::atomic_int32_t wantDefaultCount = 0;
-signals:
-	void doResetAudio();
 };
 
 #endif // WASAPINOTIFICATIONCLIENT_H_

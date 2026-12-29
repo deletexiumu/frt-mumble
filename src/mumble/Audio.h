@@ -69,6 +69,21 @@ void stopOutput();
 
 void start(const QString &input = QString(), const QString &output = QString());
 void stop();
+
+enum RestartFlag : int { RestartInput = 1, RestartOutput = 2, RestartBoth = RestartInput | RestartOutput };
+
+/// Restarts the audio input and/or output on the main thread, shortly after the call. May be called from any thread,
+/// including the callbacks of the audio backends. Requests that arrive before the restart happens are merged, so
+/// that a burst of device notifications leads to a single restart.
+///
+/// The audio backends must not restart themselves from within their own threads or callbacks: that would destroy
+/// the object that is running the code and swap the global audio pointers while other threads read them.
+void scheduleRestart(int what, int delayMs = 300);
+
+/// Asks for a restart after the stream of a backend died while it was supposed to run, e.g. because the device
+/// vanished. Repeated failures are retried with increasing delays, so that a device that keeps failing doesn't cause
+/// a restart loop.
+void recoverFromFailure(int what);
 } // namespace Audio
 
 #endif
