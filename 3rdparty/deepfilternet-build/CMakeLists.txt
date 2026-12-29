@@ -6,7 +6,9 @@
 # Builds the DeepFilterNet3 wrapper crate in this directory with cargo and provides it as the "deepfilternet"
 # target. Expects CARGO_EXECUTABLE and DEEPFILTERNET_RUST_TARGET to be set.
 
-set(DEEPFILTERNET_CARGO_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo")
+# A target directory outside the build directory lets cargo reuse what it built before, e.g. on CI machines that
+# start every build in a new build directory. A clean build of the crate and its dependencies takes minutes.
+set(DEEPFILTERNET_CARGO_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo" CACHE PATH "Cargo's target directory for DeepFilterNet3")
 
 if(WIN32)
 	set(DEEPFILTERNET_LIB_NAME "mumble_deepfilter.lib")
