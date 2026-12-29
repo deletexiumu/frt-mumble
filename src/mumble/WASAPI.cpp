@@ -14,6 +14,7 @@
 #	endif
 #endif
 
+#include "Audio.h"
 #include "MainWindow.h"
 #include "Utils.h"
 #include "Global.h"
@@ -435,7 +436,13 @@ void WASAPIDevice::OpenNamedOrDefaultDevice(const QString &name, EDataFlow dataF
 	if (!pDevice) {
 		hr = pEnumerator->GetDefaultAudioEndpoint(dataFlow, role, &pDevice);
 		if (FAILED(hr)) {
+			// Happens e.g. right after the only headset was unplugged. Without registering the interest in a default
+			// device, no notification would restart the audio once a device is available again and the client
+			// would stay silent until it is restarted.
 			qWarning("WASAPI: Failed to open device: df=%d, e=%d, hr=0x%08lx", dataFlow, role, hr);
+			pDevice     = nullptr;
+			wantDefault = true;
+			WASAPINotificationClient::get().incrementWantDefault();
 			goto cleanup;
 		}
 		wchar_t *defdevname = nullptr;
@@ -509,6 +516,10 @@ void WASAPIInput::run() {
 	if (!hMmThread) {
 		qWarning("WASAPIInput: Failed to set Pro Audio thread priority");
 	}
+
+	// Whether the stream ever got to run. If it did and stops on its own, the device most likely went away.
+	bool streamStarted = false;
+	int retries        = 0;
 
 	// Outer retry loop - For handling AUDCLNT_E_DEVICE_INVALIDATED which requires complete cleanup and then re-creation
 	// of audio endpoint.
@@ -670,6 +681,9 @@ void WASAPIInput::run() {
 
 		initializeMixer();
 
+		streamStarted = true;
+		retries       = 0;
+
 		allocLength = (iMicLength / 2) * micpwfx->nChannels;
 
 		if (exclusive) {
@@ -761,7 +775,8 @@ void WASAPIInput::run() {
 		}
 
 	cleanup:
-		doOuterRetry = (hr == AUDCLNT_E_DEVICE_INVALIDATED);
+		// Don't spin if the device keeps getting invalidated right away
+		doOuterRetry = bRunning && (hr == AUDCLNT_E_DEVICE_INVALIDATED) && (++retries <= 5);
 		if (doOuterRetry) {
 			qWarning("WASAPIInput: Got AUDCLNT_E_DEVICE_INVALIDATED. Reinitializing");
 		}
@@ -813,10 +828,22 @@ void WASAPIInput::run() {
 			delete[] sbuff;
 			sbuff = nullptr;
 		}
+
+		if (doOuterRetry) {
+			Sleep(static_cast< DWORD >(100 * retries));
+		}
 	}
 
 	if (hMmThread)
 		AvRevertMmThreadCharacteristics(hMmThread);
+
+	if (bRunning && streamStarted) {
+		// The stream died while nobody asked it to stop (e.g. the device was unplugged or the audio service was
+		// restarted). If no device notification restarts the audio, the microphone would stay dead until the client
+		// is restarted.
+		micGone();
+		Audio::recoverFromFailure(Audio::RestartInput);
+	}
 }
 
 WASAPIOutput::WASAPIOutput() {
@@ -1027,6 +1054,10 @@ void WASAPIOutput::run() {
 		qWarning("WASAPIOutput: Failed to set Pro Audio thread priority");
 	}
 
+	// Whether the stream ever got to run. If it did and stops on its own, the device most likely went away.
+	bool streamStarted = false;
+	int retries        = 0;
+
 	// Outer retry loop - For handling AUDCLNT_E_DEVICE_INVALIDATED which requires complete cleanup and then re-creation
 	// of audio endpoint.
 	bool doOuterRetry = true;
@@ -1197,6 +1228,9 @@ void WASAPIOutput::run() {
 		iChannels = pwfx->nChannels;
 		initializeMixer(chanmasks);
 
+		streamStarted = true;
+		retries       = 0;
+
 		numFramesAvailable = 0;
 
 		while (bRunning && !FAILED(hr)) {
@@ -1259,7 +1293,8 @@ void WASAPIOutput::run() {
 		}
 
 	cleanup:
-		doOuterRetry = (hr == AUDCLNT_E_DEVICE_INVALIDATED);
+		// Don't spin if the device keeps getting invalidated right away
+		doOuterRetry = bRunning && (hr == AUDCLNT_E_DEVICE_INVALIDATED) && (++retries <= 5);
 		if (doOuterRetry) {
 			qWarning("WASAPIOutput: Got AUDCLNT_E_DEVICE_INVALIDATED. Reinitializing");
 		}
@@ -1289,8 +1324,19 @@ void WASAPIOutput::run() {
 			CloseHandle(hEvent);
 			hEvent = nullptr;
 		}
+
+		if (doOuterRetry) {
+			Sleep(static_cast< DWORD >(100 * retries));
+		}
 	}
 
 	if (hMmThread)
 		AvRevertMmThreadCharacteristics(hMmThread);
+
+	if (bRunning && streamStarted) {
+		// The stream died while nobody asked it to stop (e.g. the device was unplugged or the audio service was
+		// restarted). If no device notification restarts the audio, the client would stay silent until it is
+		// restarted.
+		Audio::recoverFromFailure(Audio::RestartOutput);
+	}
 }
