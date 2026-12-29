@@ -45,7 +45,7 @@
 #include "Translations.h"
 #include "UserLockFile.h"
 #include "Version.h"
-#include "VersionCheck.h"
+#include "updates/Updater.h"
 #ifdef USE_LIVE_TRANSLATE
 #	include "livetranslate/Service.h"
 #endif
@@ -839,19 +839,12 @@ int main(int argc, char **argv) {
 			CertWizard::tr("<b>Certificate Expiry:</b> Your certificate is about to expire. You need to renew it, "
 						   "or you will no longer be able to connect to servers you are registered on."));
 
+	Global::get().updater = new Updates::Updater();
+	Global::get().mw->qmHelp->insertAction(Global::get().mw->qaHelpVersionCheck,
+										   Global::get().updater->restartAction());
 #ifdef QT_NO_DEBUG
-	// Only perform the version-check for non-debug builds
-	if (Global::get().s.bUpdateCheck) {
-		// Use different settings for the version checks depending on whether this is a snapshot build
-		// or a normal release build
-#	ifndef SNAPSHOT_BUILD
-		// release build
-		new VersionCheck(true, Global::get().mw);
-#	else
-		// snapshot build
-		new VersionCheck(false, Global::get().mw, true);
-#	endif
-	}
+	// Automatic update checks only for non-debug builds
+	Global::get().updater->start();
 
 	if (Global::get().s.bPluginCheck) {
 		Global::get().pluginManager->checkForPluginUpdates();
@@ -914,6 +907,8 @@ int main(int argc, char **argv) {
 		}
 	}
 
+	Global::get().updater->installOnQuit();
+
 	prepareLogForShutdown();
 
 	QCoreApplication::processEvents();
@@ -936,6 +931,8 @@ int main(int argc, char **argv) {
 		QThread::yieldCurrentThread();
 	sh.reset();
 
+	delete Global::get().updater;
+	Global::get().updater = nullptr;
 	delete Global::get().nam;
 	delete Global::get().lcd;
 #ifdef USE_LIVE_TRANSLATE

@@ -41,6 +41,10 @@ namespace LiveTranslate {
 class Service;
 }
 
+namespace Updates {
+class Updater;
+}
+
 struct MigratedPath {
 	QString oldPath;
 	QString newPath;
@@ -73,6 +77,7 @@ public:
 #ifdef USE_LIVE_TRANSLATE
 	LiveTranslate::Service *liveTranslate;
 #endif
+	Updates::Updater *updater;
 	Zeroconf *zeroconf;
 	QNetworkAccessManager *nam;
 	DeveloperConsole *c;

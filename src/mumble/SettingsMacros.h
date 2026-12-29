@@ -177,9 +177,10 @@
 	PROCESS(ui, DISABLE_PUBLIC_SERVER_LIST_KEY, bDisablePublicList)
 
 
-#define UPDATE_SETTINGS                                         \
-	PROCESS(update, CHECK_FOR_UPDATES_KEY, bUpdateCheck)        \
-	PROCESS(update, CHECK_FOR_PLUGIN_UPDATES_KEY, bPluginCheck) \
+#define UPDATE_SETTINGS                                           \
+	PROCESS(update, CHECK_FOR_UPDATES_KEY, bUpdateCheck)          \
+	PROCESS(update, AUTO_INSTALL_UPDATES_KEY, bUpdateAutoInstall) \
+	PROCESS(update, CHECK_FOR_PLUGIN_UPDATES_KEY, bPluginCheck)   \
 	PROCESS(update, AUTO_UPDATE_PLUGINS_KEY, bPluginAutoUpdate)
 
 
