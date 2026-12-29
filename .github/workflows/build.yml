@@ -1,8 +1,10 @@
 name: Build
 
 on:
+  # Other branches are built through their pull request. Branch names contain no
+  # '/' (see AGENTS.md), so '*' here would build every PR commit twice.
   push:
-    branches: '*'
+    branches: [master]
     paths-ignore:
       - '**.md'
       - 'docs/**'
