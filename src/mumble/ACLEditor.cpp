@@ -6,6 +6,7 @@
 #include "ACLEditor.h"
 
 #include "ACL.h"
+#include "Branding.h"
 #include "Channel.h"
 #include "ClientUser.h"
 #include "Database.h"
@@ -280,7 +281,7 @@ void ACLEditor::accept() {
 
 	if (qleChannelName->text().isEmpty()) {
 		// Empty channel name
-		QMessageBox::warning(this, QLatin1String("Mumble"), tr("Channel must have a name"), QMessageBox::Ok);
+		QMessageBox::warning(this, Branding::name(), tr("Channel must have a name"), QMessageBox::Ok);
 		qleChannelName->setFocus();
 		return;
 	}

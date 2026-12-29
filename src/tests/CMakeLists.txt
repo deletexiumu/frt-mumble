@@ -25,6 +25,7 @@ if (static)
 endif()
 
 if(client)
+	add_subdirectory("TestBranding")
 	add_subdirectory("TestXMLTools")
 	add_subdirectory("TestSettingsJSONSerialization")
 	add_subdirectory("TestUpdateManifest")

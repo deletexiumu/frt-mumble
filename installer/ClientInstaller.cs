@@ -26,12 +26,12 @@ public struct Features {
 
 public class ClientInstaller : MumbleInstall {
 
-	public const string s_Name = "FRT Mumble";
+	public const string s_Name = "frtble";
 	// Not the one of the original Mumble, whose higher version numbers would count as newer versions of this client
 	public const string s_UpgradeGuid = "96585704-941A-49F2-AA7C-E53F9641D7FF";
 
 	public static string GetMSIPath(string version, string arch) {
-		return System.IO.Path.GetFullPath(System.IO.Path.Combine(Environment.CurrentDirectory, "mumble_client-" + new Version(version) + "-" + arch) + ".msi");
+		return System.IO.Path.GetFullPath(System.IO.Path.Combine(Environment.CurrentDirectory, "frtble-" + new Version(version) + "-" + arch) + ".msi");
 	}
 
 	public ClientInstaller(string version, string arch, Features features) {
@@ -144,19 +144,19 @@ public class ClientInstaller : MumbleInstall {
 		this.Name = ClientInstaller.s_Name;
 		this.UpgradeCode = Guid.Parse(ClientInstaller.s_UpgradeGuid);
 		this.Version = new Version(version);
-		this.OutFileName = "mumble_client-" + this.Version + "-" + arch;
+		this.OutFileName = "frtble-" + this.Version + "-" + arch;
 		this.Media.First().Cabinet = "Mumble.cab";
 
 		var progsDir = new Dir(@"%ProgramFiles%");
-		var productDir = new Dir("FRT Mumble");
+		var productDir = new Dir("frtble");
 		var installDir = new Dir("client");
 		var pluginDir = new Dir("plugins");
 		var licenseDir = new Dir("licenses");
 		var menuDir = new Dir(@"%ProgramMenu%");
 		var desktopDir = new Dir(@"%Desktop%");
-		var shortcutDir = new Dir("FRT Mumble");
-		var menuShortcut = new ExeFileShortcut("FRT Mumble", "[INSTALLDIR]mumble.exe", arguments: "");
-		var deskShortcut = new ExeFileShortcut("FRT Mumble", "[INSTALLDIR]mumble.exe", arguments: "");
+		var shortcutDir = new Dir("frtble");
+		var menuShortcut = new ExeFileShortcut("frtble", "[INSTALLDIR]mumble.exe", arguments: "");
+		var deskShortcut = new ExeFileShortcut("frtble", "[INSTALLDIR]mumble.exe", arguments: "");
 
 		deskShortcut.IconFile = @"..\icons\mumble.ico";
 		menuShortcut.IconFile = @"..\icons\mumble.ico";

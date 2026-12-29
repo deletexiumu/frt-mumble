@@ -3,7 +3,7 @@
 # - Pushing a tag v<major>.<minor>.<n> (major.minor from CMakeLists.txt, n the build number) builds both
 #   clients on the own machines with build.yml, signs the macOS app with the certificate in
 #   vars.MAC_SIGNING_IDENTITY, and publishes one GitHub release with:
-#   Mumble-<version>.dmg, mumble_client-<version>-x64.exe (the installer the updater runs) and .msi,
+#   frtble-<version>.dmg, frtble-<version>-x64.exe (the installer the updater runs) and .msi,
 #   SHA256SUMS.txt with its ed25519 signature, and the signed update manifest update-manifest.json.
 #   The release notes are docs/release-notes/v<version>.md; their first line names the platforms the
 #   release changes, and only those platforms are offered the update.
@@ -90,7 +90,7 @@ jobs:
       - name: Collect the release files
         run: |
           mkdir release-files
-          for name in "Mumble-${VERSION}.dmg" "mumble_client-${VERSION}-x64.exe" "mumble_client-${VERSION}-x64.msi"; do
+          for name in "frtble-${VERSION}.dmg" "frtble-${VERSION}-x64.exe" "frtble-${VERSION}-x64.msi"; do
             found="$(find artifacts -type f -name "$name" | head -n 1)"
             [[ -n "$found" ]] || { echo "::error::The build did not produce ${name}"; find artifacts -maxdepth 4; exit 1; }
             cp "$found" release-files/
@@ -105,7 +105,7 @@ jobs:
           if [[ ! -f "$NOTES" ]]; then
             [[ "$REHEARSAL" == "true" ]] || { echo "::error::${NOTES} is missing"; exit 1; }
             mkdir -p docs/release-notes
-            printf '<!-- platforms: macos windows -->\n# Mumble %s\n\nRehearsal build.\n' "$VERSION" > "$NOTES"
+            printf '<!-- platforms: macos windows -->\n# frtble %s\n\nRehearsal build.\n' "$VERSION" > "$NOTES"
           fi
 
       # The key seed reaches Python only through the environment and is written to a temporary PKCS#8
@@ -135,7 +135,7 @@ jobs:
           for OLD in $(python3 "$SCRIPT" plan --version "$VERSION" --notes-dir docs/release-notes); do
             DIR="older/v${OLD}"
             gh release download "v${OLD}" --repo "$GITHUB_REPOSITORY" --dir "$DIR" \
-              --pattern "Mumble-${OLD}.dmg" --pattern "mumble_client-${OLD}-x64.exe" \
+              --pattern "frtble-${OLD}.dmg" --pattern "frtble-${OLD}-x64.exe" \
               --pattern SHA256SUMS.txt --pattern SHA256SUMS.txt.sig
             base64 -d "$DIR/SHA256SUMS.txt.sig" > "$WORK/old.sig"
             openssl pkeyutl -verify -pubin -keyform DER -inkey "$WORK/pub.der" -rawin -in "$DIR/SHA256SUMS.txt" -sigfile "$WORK/old.sig"
@@ -156,7 +156,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          args=(--repo "$GITHUB_REPOSITORY" --title "FRT Mumble ${VERSION}" --notes-file "docs/release-notes/v${VERSION}.md")
+          args=(--repo "$GITHUB_REPOSITORY" --title "frtble ${VERSION}" --notes-file "docs/release-notes/v${VERSION}.md")
           if [[ "$REHEARSAL" == "true" ]]; then
             TAG="v${VERSION}-rehearsal.${GITHUB_RUN_NUMBER}"
             args+=(--draft --prerelease --latest=false --target "$GITHUB_SHA")

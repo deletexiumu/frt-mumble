@@ -5,6 +5,7 @@
 
 #include "About.h"
 
+#include "Branding.h"
 #include "License.h"
 #include "MainWindow.h"
 
@@ -81,8 +82,8 @@ AboutDialog::AboutDialog(QWidget *p) : QDialog(p) {
 #endif // MUMBLE_BUILD_YEAR
 
 	QString aboutText = QString();
-	aboutText +=
-		QString("<h3>FRT Mumble (%1 %2)</h3>").arg(Version::getRelease()).arg(QString::fromUtf8(MUMBLE_TARGET_ARCH));
+	aboutText += QString("<h3>%1 (%2 %3)</h3>")
+					 .arg(Branding::name(), Version::getRelease(), QString::fromUtf8(MUMBLE_TARGET_ARCH));
 	aboutText += QString("<p>%1</p>").arg(tr("Based on Mumble %1").arg(Version::toString(Version::get())));
 	aboutText += QString("<p>%1</p>").arg(copyrightText);
 	aboutText +=
