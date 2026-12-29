@@ -25,6 +25,9 @@ Set the repository variable `CI_USE_HOSTED_RUNNERS` to `true` (Settings → Secr
 variables → Actions → Variables). Delete it to use the own machines again. Jobs for an
 offline machine otherwise wait in the queue until it is back.
 
+Releases (`release.yml`) ignore the variable and always build on the own machines: the macOS
+app is signed with the certificate in the Mac's login keychain (see `docs/dev/updates.md`).
+
 ## What the machines keep between runs
 
 `actions/checkout` cleans the workspace on every run. To avoid downloading and rebuilding
@@ -46,6 +49,9 @@ more ran the Windows machine out of memory.
 
 - Runner directory: `~/actions-runner/frt-mumble`, started at login by a LaunchAgent
   (`./svc.sh status|stop|start|uninstall`).
+- Releases sign the app with the certificate whose SHA-1 is in the repository variable
+  `MAC_SIGNING_IDENTITY` ("Mumble Local Build" in the login keychain). `codesign` must be
+  allowed to use its private key without asking.
 - Uses the Command Line Tools and Homebrew. The workflow installs missing formulae
   (`bash coreutils aria2 gnu-tar xz ccache`) without updating Homebrew.
 
