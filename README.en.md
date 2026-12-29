@@ -1,14 +1,14 @@
 <p align="center"><img src="themes/Default/mumble.png" width="160" alt="Alliance logo"></p>
 
-<h1 align="center">FRT Mumble</h1>
+<h1 align="center">frtble</h1>
 
-<p align="center">The alliance's Mumble voice chat client for macOS and Windows.</p>
+<p align="center">The alliance's voice chat client for macOS and Windows, based on Mumble.</p>
 
 <p align="center"><a href="README.md">中文</a> · English</p>
 
 ![Main window](screenshots/main-en.png)
 
-FRT Mumble is a customized fork of [the original Mumble](https://github.com/mumble-voip/mumble), improved for the way the alliance runs its fleets. It connects to regular Mumble servers and talks to people who use the original client.
+frtble is a customized fork of [the original Mumble](https://github.com/mumble-voip/mumble), improved for the way the alliance runs its fleets. It connects to regular Mumble servers and talks to people who use the original client.
 
 ## Installation
 
@@ -16,13 +16,13 @@ Download the newest version from [Releases](https://github.com/deletexiumu/frt-m
 
 | System | File | Requirements |
 | --- | --- | --- |
-| macOS | `Mumble-<version>.dmg` | Apple silicon, macOS 15 or newer |
-| Windows | `mumble_client-<version>-x64.exe` | 64-bit Windows 10 or 11 |
+| macOS | `frtble-<version>.dmg` | Apple silicon, macOS 15 or newer |
+| Windows | `frtble-<version>-x64.exe` | 64-bit Windows 10 or 11 |
 
-- **macOS**: Open the disk image and drag Mumble to Applications. The app is not notarized by Apple. If macOS blocks the first start, choose "Open Anyway" in System Settings > Privacy & Security.
+- **macOS**: Open the disk image and drag frtble to Applications. The app is not notarized by Apple. If macOS blocks the first start, choose "Open Anyway" in System Settings > Privacy & Security.
 - **Windows**: Run the installer. It has no commercial signature, so SmartScreen may ask: choose "More info > Run anyway". It is installed next to the original Mumble and does not replace it.
 
-Favorite servers, certificates and settings of the original Mumble are used as they are. From then on, new versions are downloaded in the background and installed when you quit Mumble.
+Favorite servers, certificates and settings of the original Mumble are used as they are. From then on, new versions are downloaded in the background and installed when you quit frtble.
 
 ## Differences from the original Mumble
 
@@ -38,7 +38,6 @@ Favorite servers, certificates and settings of the original Mumble are used as t
 
 - RNNoise is the default. It runs about 4 times as fast as before, and its attenuation is limited so that it doesn't swallow voices.
 - DeepFilterNet3 is available for noisy surroundings.
-- Fixes a possible crash when users leave, and lost sound after plugging in headsets or switching audio devices.
 
 ### Live translation
 
@@ -49,7 +48,24 @@ Favorite servers, certificates and settings of the original Mumble are used as t
 ### In-game overlay
 
 - Works on macOS again, on top of games in windowed or borderless mode.
-- Exclusion lists take effect on Windows.
+
+### Bugs fixed
+
+The original has these bugs. They are fixed here.
+
+| System | Bug |
+| --- | --- |
+| All | Possible crash when a user leaves while their voice is arriving |
+| All | Possible crash on disconnecting, because the audio threads still used the deleted user |
+| All | Collapsed channels expanded on their own when the list scrolled |
+| All | The log stopped following new messages after its size changed |
+| Windows | No sound after unplugging a headset and plugging it in again, until a restart |
+| Windows | Changes to the overlay's exclusion lists had no effect |
+| macOS | Crashes or lost sound after audio devices were plugged in, removed or switched, and no fallback to the default device when the selected one is missing |
+| macOS | Push-to-talk and other shortcuts needed a restart after granting the Accessibility permission |
+| macOS | Shortcuts were shown as key codes when the client started with a Chinese input method |
+| macOS | The connect dialog opened on another screen when the main window was on a secondary one, which looked like a freeze |
+| High-DPI displays | The preview in the overlay's settings was cut off and out of place |
 
 ### Performance
 
@@ -77,6 +93,6 @@ See the [build instructions](docs/dev/build-instructions/README.md) and [Updates
 
 ## Origin and license
 
-FRT Mumble is based on [Mumble](https://www.mumble.info/) 1.7. Thanks to [everyone who contributed to Mumble](https://github.com/mumble-voip/mumble/graphs/contributors).
+frtble is based on [Mumble](https://www.mumble.info/) 1.7. Thanks to [everyone who contributed to Mumble](https://github.com/mumble-voip/mumble/graphs/contributors).
 
 It is released under the original's BSD license, with the copyright held by The Mumble Developers and the contributors, see [LICENSE](LICENSE). The alliance's logo is not covered by that license.
