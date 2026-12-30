@@ -29,6 +29,7 @@ This list contains every improvement of frtble over [the original Mumble](https:
 | DeepFilterNet3 is available for noisy surroundings. The settings explain what each option suits | 1.0.0 |
 | Users whose audio contains an echo (someone else's voice or your own coming back through them) or harsh audio (sudden loud bursts, clipping) are marked. Hovering over their name tells why, and the log says so once. Can be turned off in Settings > Audio Output | 1.2.0 |
 | Right-click a user to mute them for 30 minutes to 24 hours, or for a duration of your choice. The mute ends by itself and lasts across reconnects and restarts | 1.2.0 |
+| Protection from sudden loud sounds: when someone gets much louder than they usually speak (a knock on the microphone, shouting, clipping, feedback), the sound is pressed down at once, without added delay, and nothing gets louder than an adjustable limit (−6 dB by default). Can be turned off in Settings > Audio Output | 1.4.0 |
 
 ### Live translation
 

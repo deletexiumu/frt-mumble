@@ -469,6 +469,7 @@ void AudioOutput::initializeMixer(const unsigned int *chanmasks, bool forceheadp
 void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutputBuffer * > &qlMix,
 									   QList< AudioOutputBuffer * > &qlDel) {
 	const bool detectProblems = Global::get().s.detectVoiceProblems;
+	const bool protectHearing = Global::get().s.hearingProtection;
 	const std::int64_t nowUs  = detectProblems ? VoiceProblemDetector::now() : 0;
 
 	// Get the users that are currently talking (and are thus serving as an audio source)
@@ -482,9 +483,15 @@ void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutp
 			qlDel.append(buffer);
 		} else if (isSample || !user->bLocalMute) {
 			qlMix.append(buffer);
+			const unsigned int channels = buffer->bStereo ? 2 : 1;
 			if (detectProblems && !isSample) {
 				Global::get().voiceProblemDetector.addAudio(user->uiSession, nowUs, buffer->pfBuffer, frameCount,
-															buffer->bStereo ? 2 : 1, iMixerFreq);
+															channels, iMixerFreq);
+			}
+			if (protectHearing && !isSample) {
+				// Each call consumes the first frameCount frames, so every sample passes the guard once. Only the
+				// interaural delay of positional audio reads a few samples beyond, which the output limiter covers.
+				m_spikeGuards[user->uiSession].process(buffer->pfBuffer, frameCount, channels, iMixerFreq);
 			}
 		}
 
@@ -890,6 +897,11 @@ bool AudioOutput::mix(void *outbuff, unsigned int frameCount) {
 		emit audioOutputAboutToPlay(output, frameCount, nchan, SAMPLE_RATE, &pluginModifiedAudio);
 
 		haveAudio |= pluginModifiedAudio;
+
+		if (haveAudio && Global::get().s.hearingProtection) {
+			const float limitDb = static_cast< float >(std::clamp(Global::get().s.hearingProtectionLimit, -30, 0));
+			m_outputLimiter.process(output, frameCount, nchan, iMixerFreq, std::pow(10.0f, limitDb / 20.0f));
+		}
 
 		if (haveAudio) {
 			// Clip the output audio

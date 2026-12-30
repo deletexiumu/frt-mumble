@@ -312,6 +312,11 @@ struct Settings {
 	/// Whether to mark users whose audio contains an echo or is harsh
 	bool detectVoiceProblems = true;
 
+	/// Whether to press down sudden loud sounds of a speaker and keep the output below hearingProtectionLimit
+	bool hearingProtection = true;
+	/// The loudest the output may get, in dBFS
+	int hearingProtectionLimit = -6;
+
 	QString qsJackClientName  = QStringLiteral("mumble");
 	QString qsJackAudioOutput = QStringLiteral("1");
 	bool bJackStartServer     = false;
