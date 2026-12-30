@@ -40,7 +40,7 @@ everything each time, the workflow keeps these in the runner's tool cache
 - the ASIO and G15 SDK archives (`downloads`)
 - cargo's target directory for DeepFilterNet3 (`cargo-target`): a clean build of the crate
   took 2-4 minutes
-- on Windows, the VC redist installer that goes into the installer (`vc_redist`, one copy per
+- on Windows, the VC redist installer that goes into the installer (`vc_redist`, one copy per address and
   compiler version): downloading it on every build stalled for up to 15 minutes. A copy is used
   for a week and then downloaded again; if that download fails, the old copy is used with a warning
 
