@@ -4106,6 +4106,10 @@ void MainWindow::serverDisconnected(QAbstractSocket::SocketError err, QString re
 	pmModel->removeAll();
 	qtvUsers->setRowHidden(0, QModelIndex(), true);
 
+	// The welcome message stays in the log
+	m_announcementPane->setAnnouncement(QString(), false);
+	m_announcementHash.clear();
+
 	// Update QActions and menus
 	on_qmServer_aboutToShow();
 	on_qmSelf_aboutToShow();
