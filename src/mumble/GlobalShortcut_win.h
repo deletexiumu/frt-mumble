@@ -14,6 +14,7 @@
 
 #include <condition_variable>
 #include <memory>
+#include <mutex>
 #include <span>
 #include <string>
 #include <unordered_map>
@@ -112,6 +113,10 @@ protected:
 	};
 
 	void processMsgHid(MsgHid &msg);
+	/// Updates the state of the buttons of the device that sent the message. Requires m_devicesMutex.
+	///
+	/// @returns Whether the device has buttons that are to be handled
+	bool updateButtons(MsgHid &msg, std::vector< bool > &buttons, std::string &deviceName, std::string &devicePrefix);
 	void processMsgKeyboard(MsgKeyboard &msg);
 	void processMsgMouse(const MsgMouse &msg);
 	void processOther();
@@ -121,6 +126,8 @@ protected:
 	moodycamel::ReaderWriterQueue< std::unique_ptr< MsgRaw > > m_msgQueue;
 
 	typedef std::unordered_map< HANDLE, Device > DeviceMap;
+	/// Protects m_devices and m_xinputDevices, which the main thread changes when a device is removed
+	std::mutex m_devicesMutex;
 	DeviceMap m_devices;
 #ifdef USE_XBOXINPUT
 	std::unique_ptr< XboxInput > m_xinput;

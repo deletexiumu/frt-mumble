@@ -523,22 +523,45 @@ void GlobalShortcutWin::injectRawInputMessage(HRAWINPUT handle) {
 }
 
 void GlobalShortcutWin::processMsgHid(MsgHid &msg) {
+	std::vector< bool > buttons;
+	std::string deviceName;
+	std::string devicePrefix;
+	{
+		// deviceRemoved() changes the devices on the main thread
+		std::lock_guard< std::mutex > lock(m_devicesMutex);
+		if (!updateButtons(msg, buttons, deviceName, devicePrefix)) {
+			return;
+		}
+	}
+
+	for (uint32_t i = 0; i < buttons.size(); ++i) {
+		InputHid input;
+		input.button       = i;
+		input.deviceName   = deviceName;
+		input.devicePrefix = devicePrefix;
+
+		handleButton(QVariant::fromValue(input), buttons[i]);
+	}
+}
+
+bool GlobalShortcutWin::updateButtons(MsgHid &msg, std::vector< bool > &buttons, std::string &deviceName,
+									  std::string &devicePrefix) {
 	auto iter = m_devices.find(msg.deviceHandle);
 	if (iter == m_devices.end()) {
 		iter = addDevice(msg.deviceHandle);
 		if (iter == m_devices.cend()) {
-			return;
+			return false;
 		}
 	}
 
 	auto &device = (*iter).second;
 #ifdef USE_XBOXINPUT
 	if (device.xinput && m_xinput) {
-		return;
+		return false;
 	}
 #endif
 	if (device.buttons.empty()) {
-		return;
+		return false;
 	}
 
 	auto data = reinterpret_cast< PHIDP_PREPARSED_DATA >(&device.data[0]);
@@ -548,7 +571,7 @@ void GlobalShortcutWin::processMsgHid(MsgHid &msg) {
 	if (HidP_GetUsages(HidP_Input, HID_USAGE_PAGE_BUTTON, 0, &usages[0], &nUsages, data, &msg.reports[0],
 					   msg.reportSize)
 		!= HIDP_STATUS_SUCCESS) {
-		return;
+		return false;
 	}
 
 	device.buttons.assign(device.buttons.size(), false);
@@ -558,14 +581,10 @@ void GlobalShortcutWin::processMsgHid(MsgHid &msg) {
 		}
 	}
 
-	for (uint32_t i = 0; i < device.buttons.size(); ++i) {
-		InputHid input;
-		input.button       = i;
-		input.deviceName   = device.name;
-		input.devicePrefix = device.prefix;
-
-		handleButton(QVariant::fromValue(input), device.buttons[i]);
-	}
+	buttons      = device.buttons;
+	deviceName   = device.name;
+	devicePrefix = device.prefix;
+	return true;
 }
 
 void GlobalShortcutWin::processMsgKeyboard(MsgKeyboard &msg) {
@@ -741,6 +760,8 @@ GlobalShortcutWin::DeviceMap::iterator GlobalShortcutWin::addDevice(const HANDLE
 }
 
 void GlobalShortcutWin::deviceRemoved(const HANDLE deviceHandle) {
+	std::lock_guard< std::mutex > lock(m_devicesMutex);
+
 	const auto iter = m_devices.find(deviceHandle);
 	if (iter == m_devices.cend()) {
 		return;
@@ -785,7 +806,12 @@ bool GlobalShortcutWin::xinputIsPressed(const uint8_t bit, const XboxInputState 
 #endif
 void GlobalShortcutWin::processOther() {
 #ifdef USE_XBOXINPUT
-	if (m_xinput && m_xinputDevices > 0) {
+	bool haveXinputDevices = false;
+	{
+		std::lock_guard< std::mutex > lock(m_devicesMutex);
+		haveXinputDevices = m_xinputDevices > 0;
+	}
+	if (m_xinput && haveXinputDevices) {
 		for (uint8_t i = 0; i < XBOXINPUT_MAX_DEVICES; ++i) {
 			XboxInputState state;
 			if (m_xinput->GetState(i, &state) != ERROR_SUCCESS) {
