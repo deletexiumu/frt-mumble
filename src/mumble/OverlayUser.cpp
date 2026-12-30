@@ -22,7 +22,7 @@
 
 OverlayUserLayout::OverlayUserLayout(const OverlaySettings &settings, qreal scale, qreal nameWidth)
 	: name(OverlayUser::scaledRect(settings.qrfUserName, scale)),
-	  channel(OverlayUser::scaledRect(settings.qrfChannel, scale)),
+	  channel(settings.bChannel ? OverlayUser::scaledRect(settings.qrfChannel, scale) : QRectF()),
 	  mutedDeafened(OverlayUser::scaledRect(settings.qrfMutedDeafened, scale)),
 	  avatar(OverlayUser::scaledRect(settings.qrfAvatar, scale)), nameSpace(name.width()) {
 	const bool centered   = settings.qaUserName & Qt::AlignHCenter;
@@ -266,8 +266,6 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 		qgpiAvatar->setPixmap(QPixmap::fromImage(img));
 	}
 
-	qgpiAvatar->setVisible(os->bAvatar);
-
 	if (cuUser) {
 		ClientUser *self = ClientUser::get(Global::get().uiSession);
 
@@ -293,9 +291,14 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 		tsColor = cuUser->tsState;
 	} else {
 		qgpiChannel->setVisible(os->bChannel && (tsColor != Settings::Passive) && (tsColor != Settings::Talking));
-		qgpiMuted->setVisible(os->bChannel);
+		qgpiMuted->setVisible(os->bMutedDeafened && tsColor == Settings::MutedTalking);
 		qgpiDeafened->hide();
 	}
+
+	// The icon takes the place of the avatar if it would cover it
+	const bool iconCoversAvatar = (qgpiMuted->isVisibleTo(this) || qgpiDeafened->isVisibleTo(this))
+								  && os->qrfMutedDeafened.contains(os->qrfAvatar);
+	qgpiAvatar->setVisible(os->bAvatar && !iconCoversAvatar);
 
 	if (os->bUserName)
 		for (int i = 0; i < NAME_COUNT; ++i)

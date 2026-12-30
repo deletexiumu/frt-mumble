@@ -5,6 +5,7 @@
 
 #include "Channel.h"
 #include "ClientUser.h"
+#include "JSONSerialization.h"
 #include "OverlayText.h"
 #include "OverlayUser.h"
 #include "OverlayUserGroup.h"
@@ -228,6 +229,25 @@ private slots:
 		QCOMPARE(OverlayUser::withoutAlliance(name), displayed);
 	}
 
+	void oldPresetGetsReplaced() {
+		const OverlaySettings current;
+
+		nlohmann::json json = current;
+		json.erase("hide_alliance");
+		json["username_rectangle"]  = QRectF(0.015625, -0.015625, 0.25, 0.03125);
+		json["mute_deaf_rectangle"] = QRectF(0.234375, -0.015625, 0.03125, 0.03125);
+		json["mute_deaf_alignment"] = static_cast< int >(Qt::AlignRight | Qt::AlignVCenter);
+		QVERIFY(json.get< OverlaySettings >() == current);
+
+		// Areas that have been changed by the user
+		const QRectF name(0.015625, -0.015625, 0.5, 0.03125);
+		json["username_rectangle"]    = name;
+		json["show_channel"]          = true;
+		const OverlaySettings changed = json;
+		QCOMPARE(changed.qrfUserName, name);
+		QVERIFY(changed.qrfMutedDeafened != current.qrfMutedDeafened);
+	}
+
 	void iconDoesNotCoverTheName_data() {
 		QTest::addColumn< int >("alignment");
 		QTest::addColumn< QRectF >("icon");
@@ -245,6 +265,7 @@ private slots:
 		QFETCH(QRectF, icon);
 
 		OverlaySettings settings;
+		settings.qrfUserName      = QRectF(0.015625, -0.015625, 0.25, 0.03125);
 		settings.qaUserName       = static_cast< Qt::Alignment >(alignment) | Qt::AlignVCenter;
 		settings.qrfMutedDeafened = icon;
 

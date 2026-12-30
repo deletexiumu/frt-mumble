@@ -483,9 +483,9 @@ void OverlaySettings::setPreset(const OverlayPresets preset) {
 			fUser[Settings::Whispering]   = (7.0f / 8.0f);
 			fUser[Settings::Shouting]     = (7.0f / 8.0f);
 
-			qrfUserName      = QRectF(0.015625f, -0.015625f, 0.250f, 0.03125f);
+			qrfUserName      = QRectF(0.0078125f, -0.015625f, 0.15625f, 0.03125f);
 			qrfChannel       = QRectF(0.03125f, -0.015625f, 0.1875f, 0.015625f);
-			qrfMutedDeafened = QRectF(0.234375f, -0.015625f, 0.03125f, 0.03125f);
+			qrfMutedDeafened = QRectF(-0.03125f, -0.015625f, 0.03125f, 0.03125f);
 			qrfAvatar        = QRectF(-0.03125f, -0.015625f, 0.03125f, 0.03125f);
 
 			fBoxPenWidth = 0.0f;
@@ -498,10 +498,22 @@ void OverlaySettings::setPreset(const OverlayPresets preset) {
 			bBox           = true;
 
 			qaUserName      = Qt::AlignLeft | Qt::AlignVCenter;
-			qaMutedDeafened = Qt::AlignRight | Qt::AlignVCenter;
+			qaMutedDeafened = Qt::AlignCenter;
 			qaAvatar        = Qt::AlignCenter;
 			qaChannel       = Qt::AlignLeft | Qt::AlignTop;
 			break;
+	}
+}
+
+void OverlaySettings::updateOldPreset() {
+	const QRectF oldUserName(0.015625f, -0.015625f, 0.250f, 0.03125f);
+	const QRectF oldMutedDeafened(0.234375f, -0.015625f, 0.03125f, 0.03125f);
+
+	const OverlaySettings current;
+	if (qrfUserName == oldUserName && qrfMutedDeafened == oldMutedDeafened && qrfAvatar == current.qrfAvatar) {
+		qrfUserName      = current.qrfUserName;
+		qrfMutedDeafened = current.qrfMutedDeafened;
+		qaMutedDeafened  = current.qaMutedDeafened;
 	}
 }
 

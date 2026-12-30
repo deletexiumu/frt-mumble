@@ -265,6 +265,10 @@ void from_json(const nlohmann::json &j, OverlaySettings &settings) {
 	// Settings written before the clock had an appearance of its own: keep showing it like the frame rate
 	load(j, SettingsKeys::OVERLAY_TIME_COLOR_KEY, settings.qcTime, settings.qcFps, true);
 	load(j, SettingsKeys::OVERLAY_TIME_FONT_KEY, settings.qfTime, settings.qfFps, true);
+
+	if (!j.contains(static_cast< const char * >(SettingsKeys::OVERLAY_HIDE_ALLIANCE_KEY))) {
+		settings.updateOldPreset();
+	}
 }
 
 
