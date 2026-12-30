@@ -13,6 +13,7 @@ This list contains every improvement of frtble over [the original Mumble](https:
 | A bar above the channel list always names your current channel and the ones you listen to. Both are also marked in the list | 1.0.0 |
 | Only your current and listened channels are expanded by default, and collapse again once you leave. What you expand or collapse yourself is remembered per server | 1.0.0 |
 | Channels can be marked as favorites, and a menu lists those you often enter or listen to | 1.0.0 |
+| A star button in the toolbar opens your favorite and frequently used channels | 1.1.0 |
 | The server's announcement is pinned above the log, so new messages don't push it away | 1.0.0 |
 | Users connecting, disconnecting and moving elsewhere are hidden unless you switch to the full log | 1.0.0 |
 | Users entering or leaving a channel you listen to are logged. The original doesn't log them at all | 1.0.0 |

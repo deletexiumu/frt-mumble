@@ -83,6 +83,7 @@
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QScrollBar>
 #include <QtWidgets/QTabBar>
+#include <QtWidgets/QToolButton>
 #include <QtWidgets/QToolTip>
 #include <QtWidgets/QVBoxLayout>
 #include <QtWidgets/QWhatsThis>
@@ -585,6 +586,18 @@ void MainWindow::setupGui() {
 	QObject::connect(this, &MainWindow::disconnectedFromServer, this, scheduleChannelStatusUpdate);
 
 	m_channelStatusBar->setFrequentChannelsMenu(m_frequentChannelsMenu);
+
+	// Changing the UI file would reset the layout of existing users
+	QAction *frequentChannels = m_frequentChannelsMenu->menuAction();
+	frequentChannels->setIcon(QIcon(QLatin1String("skin:actions/favorite-channels.svg")));
+	frequentChannels->setText(tr("Favorite and Frequent Channels"));
+	frequentChannels->setEnabled(false);
+	const QList< QAction * > toolbarActions = qtIconToolbar->actions();
+	qtIconToolbar->insertAction(toolbarActions.value(toolbarActions.indexOf(qaMoveBack) + 1), frequentChannels);
+	// The style sheets depend on the popup mode, so it has to be set before the button gets shown
+	qobject_cast< QToolButton * >(qtIconToolbar->widgetForAction(frequentChannels))
+		->setPopupMode(QToolButton::InstantPopup);
+
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::channelClicked, pmModel, &UserModel::showChannel);
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::stopListeningRequested, this,
 					 [](unsigned int channelID) { Global::get().sh->stopListeningToChannel(channelID); });
@@ -1123,6 +1136,7 @@ void MainWindow::updateChannelStatusBar() {
 	}
 
 	m_channelStatusBar->setEntries(entries);
+	m_frequentChannelsMenu->menuAction()->setEnabled(!entries.isEmpty());
 }
 
 void MainWindow::updateTransmitModeComboBox(Settings::AudioTransmit newMode) {

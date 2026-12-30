@@ -7490,6 +7490,10 @@ the channel&apos;s context menu.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Favorite and Frequent Channels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Offer this channel at the top of the menu with the frequently used channels</source>
         <translation type="unfinished"></translation>
     </message>

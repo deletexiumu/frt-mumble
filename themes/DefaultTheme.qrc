@@ -67,6 +67,7 @@
     <file alias="actions/document-new.svg">Default/document-new.svg</file>
     <file alias="actions/document-open.svg">Default/document-open.svg</file>
     <file alias="actions/document-save-as.svg">Default/document-save-as.svg</file>
+    <file alias="actions/favorite-channels.svg">Default/actions/favorite-channels.svg</file>
     <file alias="actions/format-text-bold.svg">Default/actions/format-text-bold.svg</file>
     <file alias="actions/format-text-italic.svg">Default/actions/format-text-italic.svg</file>
     <file alias="actions/format-text-underline.svg">Default/actions/format-text-underline.svg</file>

@@ -7561,6 +7561,10 @@ the channel&apos;s context menu.</source>
         <translation>收藏频道(&amp;F)</translation>
     </message>
     <message>
+        <source>Favorite and Frequent Channels</source>
+        <translation>收藏和常用频道</translation>
+    </message>
+    <message>
         <source>Offer this channel at the top of the menu with the frequently used channels</source>
         <translation>将此频道固定在“常用”菜单的最上方</translation>
     </message>
