@@ -20,6 +20,8 @@ public:
 	void setItemVisible(const bool &visible);
 	/// Displays the given text at the position this item is bound to
 	void showText(const QString &text, const QFont &font, const QColor &color);
+	/// Changes the position this item is bound to, such that its visible area begins at the given point of the scene
+	void moveTo(const QPointF &topLeft);
 
 private:
 	/// Float value between 0 and 1 where 0,0 is top left, and 1,1 is bottom right
@@ -27,6 +29,7 @@ private:
 	const bool m_isPositionEditable;
 	QGraphicsEllipseItem *m_qgeiHandle;
 	void createPositioningHandle();
+	void setPosition(const QPointF &scenePos);
 	bool sceneEventFilter(QGraphicsItem *, QEvent *) Q_DECL_OVERRIDE;
 private slots:
 	void onMove();

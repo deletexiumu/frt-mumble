@@ -17,7 +17,7 @@
 OverlayWindow::OverlayWindow()
 	: QWidget(nullptr, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus
 						   | Qt::NoDropShadowWindowHint),
-	  m_users(&Global::get().s.os), m_clock(&Global::get().s.os.qrfTime) {
+	  m_users(&Global::get().s.os), m_clock(&Global::get().s.os.qrfTime), m_dragHandle(m_users, { &m_clock }) {
 	setAttribute(Qt::WA_TranslucentBackground);
 	setAttribute(Qt::WA_ShowWithoutActivating);
 	setAttribute(Qt::WA_QuitOnClose, false);
@@ -27,6 +27,7 @@ OverlayWindow::OverlayWindow()
 	m_scene.addItem(&m_users);
 	m_scene.addItem(&m_clock);
 
+	connect(&m_dragHandle, &OverlayDragHandle::moved, this, &OverlayWindow::fitToContent);
 	connect(&m_scene, &QGraphicsScene::changed, this, [this]() { update(); });
 
 	// The system doesn't notify us about windows of other applications being moved, resized or restacked
@@ -46,20 +47,21 @@ void OverlayWindow::toggleVisibility() {
 }
 
 void OverlayWindow::refresh() {
-	const std::optional< Target > target = m_hiddenByUser ? std::nullopt : findTarget();
-	if (!target) {
+	m_target = m_hiddenByUser ? std::nullopt : findTarget();
+	if (!m_target) {
+		m_dragHandle.refresh(std::nullopt);
 		hide();
 		return;
 	}
 
-	const QScreen *screen = QGuiApplication::screenAt(target->geometry.center());
+	const QScreen *screen = QGuiApplication::screenAt(m_target->geometry.center());
 	if (!screen) {
 		screen = QGuiApplication::primaryScreen();
 	}
 
 	// The scene uses device pixels in order to get sharp text on scaled displays
-	const qreal pixelRatio = screen ? screen->devicePixelRatio() : 1.0;
-	const QSize sceneSize  = (QSizeF(target->geometry.size()) * pixelRatio).toSize();
+	m_pixelRatio          = screen ? screen->devicePixelRatio() : 1.0;
+	const QSize sceneSize = (QSizeF(m_target->geometry.size()) * m_pixelRatio).toSize();
 	if (sceneSize != m_sceneSize) {
 		m_sceneSize = sceneSize;
 		m_scene.setSceneRect(QRectF(QPointF(0, 0), sceneSize));
@@ -68,12 +70,29 @@ void OverlayWindow::refresh() {
 
 	m_users.updateUsers();
 
-	QRectF contentRect = m_users.sceneBoundingRect();
 	if (Global::get().s.os.bTime) {
 		m_clock.showText(QTime::currentTime().toString(), Global::get().s.os.qfTime, Global::get().s.os.qcTime);
-		contentRect |= m_clock.sceneBoundingRect();
 	} else {
 		m_clock.setVisible(false);
+	}
+
+	fitToContent();
+
+	// While another application is active, its windows might cover the overlay
+	m_dragHandle.refresh(m_target->isApplicationActive ? std::make_optional(m_target->geometry) : std::nullopt);
+	if (m_dragHandle.isVisible()) {
+		placeAbove(m_dragHandle, *m_target);
+	}
+}
+
+void OverlayWindow::fitToContent() {
+	if (!m_target) {
+		return;
+	}
+
+	QRectF contentRect = m_users.sceneBoundingRect();
+	if (m_clock.isVisible()) {
+		contentRect |= m_clock.sceneBoundingRect();
 	}
 
 	contentRect &= m_scene.sceneRect();
@@ -83,16 +102,17 @@ void OverlayWindow::refresh() {
 	}
 
 	const QRect windowRect =
-		QRectF(contentRect.topLeft() / pixelRatio, contentRect.size() / pixelRatio).toAlignedRect();
-	const QRectF visibleSceneRect(QPointF(windowRect.topLeft()) * pixelRatio, QSizeF(windowRect.size()) * pixelRatio);
+		QRectF(contentRect.topLeft() / m_pixelRatio, contentRect.size() / m_pixelRatio).toAlignedRect();
+	const QRectF visibleSceneRect(QPointF(windowRect.topLeft()) * m_pixelRatio,
+								  QSizeF(windowRect.size()) * m_pixelRatio);
 	if (visibleSceneRect != m_visibleSceneRect) {
 		m_visibleSceneRect = visibleSceneRect;
 		update();
 	}
 
-	setGeometry(windowRect.translated(target->geometry.topLeft()));
+	setGeometry(windowRect.translated(m_target->geometry.topLeft()));
 	show();
-	placeAbove(*target);
+	placeAbove(*this, *m_target);
 }
 
 void OverlayWindow::paintEvent(QPaintEvent *) {

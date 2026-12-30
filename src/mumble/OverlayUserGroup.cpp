@@ -219,14 +219,23 @@ void OverlayUserGroup::moveUsers() {
 	if (!qgeiHandle)
 		return;
 
+	setPosition(qgeiHandle->pos());
+
 	const QRectF &sr = scene()->sceneRect();
-	const QPointF &p = qgeiHandle->pos();
-
-	os->fX = static_cast< float >(qBound(0.0, p.x() / sr.width(), 1.0));
-	os->fY = static_cast< float >(qBound(0.0, p.y() / sr.height(), 1.0));
-
 	qgeiHandle->setPos(os->fX * sr.width(), os->fY * sr.height());
+}
+
+void OverlayUserGroup::setPosition(const QPointF &scenePos) {
+	const QRectF &sr = scene()->sceneRect();
+
+	os->fX = static_cast< float >(qBound(0.0, scenePos.x() / sr.width(), 1.0));
+	os->fY = static_cast< float >(qBound(0.0, scenePos.y() / sr.height(), 1.0));
+
 	updateUsers();
+}
+
+void OverlayUserGroup::moveTo(const QPointF &topLeft) {
+	setPosition(topLeft - OverlayGroup::boundingRect().topLeft());
 }
 
 void OverlayUserGroup::updateLayout() {

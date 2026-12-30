@@ -11,6 +11,7 @@
 #include <QtNetwork/QLocalSocket>
 
 #include "../../overlay/overlay.h"
+#include "OverlayDragHandle.h"
 #include "OverlayUserGroup.h"
 #include "SharedMemory.h"
 #include "Timer.h"
@@ -50,6 +51,7 @@ protected:
 	QScopedPointer< OverlayPositionableItem > qgpiTime;
 
 	OverlayUserGroup ougUsers;
+	QScopedPointer< OverlayDragHandle > m_dragHandle;
 
 	bool bWasVisible;
 	bool bDelete;

@@ -98,8 +98,11 @@ std::optional< OverlayWindow::Target > OverlayWindow::findTarget() {
 	return std::nullopt;
 }
 
-void OverlayWindow::placeAbove(const Target &target) {
-	NSWindow *window = [reinterpret_cast< NSView * >(winId()) window];
+void OverlayWindow::placeAbove(QWidget &widget, const Target &target) {
+	NSWindow *window = [reinterpret_cast< NSView * >(widget.winId()) window];
+
+	// Clicking into the window must not take the focus away from the game
+	[window setStyleMask:[window styleMask] | NSWindowStyleMaskNonactivatingPanel];
 
 	// Required for being shown next to an application that is in fullscreen mode
 	[window setCollectionBehavior:NSWindowCollectionBehaviorCanJoinAllSpaces

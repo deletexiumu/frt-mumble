@@ -49,15 +49,20 @@ void OverlayPositionableItem::onMove() {
 		return;
 	}
 
+	setPosition(m_qgeiHandle->pos());
+}
+
+void OverlayPositionableItem::setPosition(const QPointF &scenePos) {
 	const QRectF &sr = scene()->sceneRect();
-	const QPointF &p = m_qgeiHandle->pos();
 
-	m_position->setX(qBound< qreal >(0.0, p.x() / sr.width(), 1.0f));
-	m_position->setY(qBound< qreal >(0.0, p.y() / sr.height(), 1.0f));
-
-	m_qgeiHandle->setPos(m_position->x() * sr.width(), m_position->y() * sr.height());
+	m_position->setX(qBound< qreal >(0.0, scenePos.x() / sr.width(), 1.0f));
+	m_position->setY(qBound< qreal >(0.0, scenePos.y() / sr.height(), 1.0f));
 
 	updateRender();
+}
+
+void OverlayPositionableItem::moveTo(const QPointF &topLeft) {
+	setPosition(topLeft - boundingRect().topLeft());
 }
 
 void OverlayPositionableItem::updateRender() {

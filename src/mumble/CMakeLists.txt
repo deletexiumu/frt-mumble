@@ -874,6 +874,8 @@ if(overlay)
 			"OverlayClient.h"
 			"OverlayConfig.cpp"
 			"OverlayConfig.h"
+			"OverlayDragHandle.cpp"
+			"OverlayDragHandle.h"
 			"OverlayEditor.cpp"
 			"OverlayEditor.h"
 			"OverlayEditor.ui"

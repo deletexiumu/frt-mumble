@@ -29,6 +29,7 @@ protected:
 	void contextMenuEvent(QGraphicsSceneContextMenuEvent *e) Q_DECL_OVERRIDE;
 	void wheelEvent(QGraphicsSceneWheelEvent *e) Q_DECL_OVERRIDE;
 	bool sceneEventFilter(QGraphicsItem *, QEvent *e) Q_DECL_OVERRIDE;
+	void setPosition(const QPointF &scenePos);
 protected slots:
 	void userDestroyed(QObject *);
 	void moveUsers();
@@ -40,6 +41,8 @@ public:
 	~OverlayUserGroup() Q_DECL_OVERRIDE;
 
 	int type() const Q_DECL_OVERRIDE;
+	/// Moves the visible area to the given point of the scene
+	void moveTo(const QPointF &topLeft);
 public slots:
 	void reset();
 	void updateUsers();
