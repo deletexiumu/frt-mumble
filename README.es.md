@@ -26,6 +26,8 @@ Los servidores favoritos, los certificados y los ajustes del Mumble original se 
 
 ## Diferencias con el Mumble original
 
+Estos son los cambios principales. Todas las mejoras y los errores corregidos, con la versión en que llegaron, están en la [lista completa de diferencias](docs/vs-mumble.en.md) (en inglés).
+
 ### Canales y mensajes
 
 - **Sabes siempre dónde estás**: una barra encima de la lista muestra tu canal actual y los que escuchas. También aparecen marcados en la lista.
@@ -54,21 +56,7 @@ Los servidores favoritos, los certificados y los ajustes del Mumble original se 
 
 ### Errores corregidos
 
-El original tiene estos errores. Aquí están corregidos.
-
-| Sistema | Error |
-| --- | --- |
-| Todos | Posible cierre inesperado cuando alguien sale justo mientras llega su voz |
-| Todos | Posible cierre inesperado al desconectarse, porque los hilos de audio seguían usando un usuario ya eliminado |
-| Todos | Los canales plegados se desplegaban solos al desplazarse la lista |
-| Todos | El registro dejaba de seguir los mensajes nuevos al cambiar de tamaño |
-| Windows | Sin sonido tras desconectar y volver a conectar los auriculares, hasta reiniciar |
-| Windows | Los cambios en las listas de exclusión del overlay no tenían efecto |
-| macOS | Cierres inesperados o pérdida de sonido al conectar, quitar o cambiar dispositivos de audio, y sin paso al dispositivo predeterminado cuando falta el elegido |
-| macOS | Pulsar para hablar y otros atajos necesitaban un reinicio tras conceder el permiso de Accesibilidad |
-| macOS | Los atajos se mostraban como códigos de tecla si el cliente se iniciaba con un método de entrada chino |
-| macOS | La ventana de conexión se abría en otra pantalla si la principal estaba en una secundaria, y parecía que el programa se había bloqueado |
-| Pantallas de alta densidad | La vista previa en los ajustes del overlay salía cortada y descolocada |
+Se han corregido 13 errores del original, entre ellos los cierres inesperados cuando alguien se va o al desconectar, la falta de sonido tras enchufar unos auriculares o cambiar de dispositivo de audio, los canales plegados que se desplegaban solos, la pérdida de los canales escuchados al reiniciar y la necesidad de reiniciar para que funcione pulsar para hablar tras conceder el permiso. Consulta la [lista completa](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed) (en inglés).
 
 ### Rendimiento
 
