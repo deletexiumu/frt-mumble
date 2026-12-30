@@ -90,7 +90,7 @@ The full measurements are in the [README](../README.en.md#performance).
 | All | Listened channels were lost after quitting or reconnecting (servers keep them only for registered users) and had to be added again one by one | 1.0.5 |
 | All | Users talking while muted disappeared from the in-game overlay | 1.0.5 |
 | All | The in-game overlay cut off the end of long names, and the mute icon covered what was left of it | 1.2.0 |
-| All | Packets longer than 60 ms were sent if the settings file asked for them, and official Mumble 1.5 clients play them as silence | 1.3.1 |
+| All | Packets longer than 60 ms were sent if the settings file asked for them, and official Mumble 1.5 clients play them as silence | 1.4.0 |
 | Windows | No sound after unplugging a headset and plugging it in again, until a restart | 1.0.0 |
 | Windows | Changes to the overlay's exclusion lists had no effect (they were saved to the settings file but read from the registry) | 1.0.0 |
 | macOS | Crashes or lost sound after audio devices were plugged in, removed or switched, and no fallback to the default device when the selected one is missing | 1.0.0 |
