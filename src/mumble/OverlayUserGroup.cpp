@@ -20,6 +20,7 @@
 #include "Global.h"
 #include "GlobalShortcut.h"
 
+#include <QtCore/QTime>
 #include <QtGui/QImageReader>
 #include <QtWidgets/QGraphicsSceneContextMenuEvent>
 #include <QtWidgets/QGraphicsSceneWheelEvent>
@@ -35,7 +36,7 @@ template< typename T > QRectF OverlayGroup::boundingRect() const {
 }
 
 OverlayUserGroup::OverlayUserGroup(OverlaySettings *osptr)
-	: OverlayGroup(), os(osptr), qgeiHandle(nullptr), bShowExamples(false) {
+	: OverlayGroup(), os(osptr), qgeiHandle(nullptr), m_clock(this), m_frameRateText(this), bShowExamples(false) {
 }
 
 OverlayUserGroup::~OverlayUserGroup() {
@@ -219,14 +220,65 @@ void OverlayUserGroup::moveUsers() {
 	if (!qgeiHandle)
 		return;
 
+	setPosition(qgeiHandle->pos());
+
 	const QRectF &sr = scene()->sceneRect();
-	const QPointF &p = qgeiHandle->pos();
-
-	os->fX = static_cast< float >(qBound(0.0, p.x() / sr.width(), 1.0));
-	os->fY = static_cast< float >(qBound(0.0, p.y() / sr.height(), 1.0));
-
 	qgeiHandle->setPos(os->fX * sr.width(), os->fY * sr.height());
+}
+
+void OverlayUserGroup::setPosition(const QPointF &scenePos) {
+	const QRectF &sr = scene()->sceneRect();
+
+	os->fX = static_cast< float >(qBound(0.0, scenePos.x() / sr.width(), 1.0));
+	os->fY = static_cast< float >(qBound(0.0, scenePos.y() / sr.height(), 1.0));
+
 	updateUsers();
+}
+
+void OverlayUserGroup::moveTo(const QPointF &topLeft) {
+	setPosition(topLeft - OverlayGroup::boundingRect().topLeft());
+}
+
+void OverlayUserGroup::setFrameRate(std::optional< int > frameRate) {
+	m_frameRate = frameRate;
+}
+
+void OverlayUserGroup::setTextScale(qreal scale) {
+	m_textScale = scale;
+}
+
+int OverlayUserGroup::updateHeader() {
+	const bool showFrameRate = os->bFps && m_frameRate;
+	m_clock.setVisible(os->bTime);
+	m_frameRateText.setVisible(showFrameRate);
+
+	QList< QPair< QGraphicsPixmapItem *, BasepointPixmap > > texts;
+	if (os->bTime) {
+		texts.append(
+			{ &m_clock, OverlayTextLine(QTime::currentTime().toString(), os->qfTime).createPixmap(os->qcTime) });
+	}
+	if (showFrameRate) {
+		texts.append(
+			{ &m_frameRateText,
+			  OverlayTextLine(QString::fromLatin1("%1 FPS").arg(*m_frameRate), os->qfFps).createPixmap(os->qcFps) });
+	}
+
+	int ascent  = 0;
+	int descent = 0;
+	for (const auto &[item, pixmap] : texts) {
+		ascent  = qMax(ascent, pixmap.iAscent);
+		descent = qMax(descent, pixmap.iDescent);
+	}
+
+	// Both texts share a baseline, even if their fonts differ
+	qreal x = 0;
+	for (const auto &[item, pixmap] : texts) {
+		item->setPixmap(pixmap.scaled(pixmap.size() * m_textScale, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+		item->setPos(x, (ascent - pixmap.qpBasePoint.y()) * m_textScale);
+		x += (pixmap.width() + ascent) * m_textScale;
+	}
+
+	return qRound((ascent + descent) * m_textScale);
 }
 
 void OverlayUserGroup::updateLayout() {
@@ -244,6 +296,8 @@ void OverlayUserGroup::updateUsers() {
 	for (QGraphicsItem *qgi : childItems()) {
 		items << qgi;
 	}
+	items.removeAll(&m_clock);
+	items.removeAll(&m_frameRateText);
 
 	QList< OverlayUser * > users;
 	if (bShowExamples) {
@@ -345,7 +399,7 @@ void OverlayUserGroup::updateUsers() {
 	int height = static_cast< int >(childrenBounds.height() * uiHeight * os->fZoom + 0.5f) + 2 * pad;
 
 	int xOffset = -static_cast< int >(childrenBounds.left() * uiHeight * os->fZoom + 0.5f) + pad;
-	int yOffset = -static_cast< int >(childrenBounds.top() * uiHeight * os->fZoom + 0.5f) + pad;
+	int yOffset = updateHeader() - static_cast< int >(childrenBounds.top() * uiHeight * os->fZoom + 0.5f) + pad;
 
 	int yPos = 0;
 	int xPos = 0;
@@ -366,7 +420,7 @@ void OverlayUserGroup::updateUsers() {
 		}
 	}
 
-	QRectF br = boundingRect< OverlayUser >();
+	QRectF br = boundingRect< OverlayUser >() | boundingRect< QGraphicsPixmapItem >();
 
 	int basex = qBound< int >(0, static_cast< int >(sr.width() * os->fX + 0.5f),
 							  static_cast< int >(sr.width() - br.width() + 0.5f));

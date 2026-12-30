@@ -13,7 +13,6 @@
 
 class OverlayUserGroup;
 struct OverlayAppInfo;
-class OverlayPositionableItem;
 
 class OverlayConfig : public ConfigWidget, public Ui::OverlayConfig {
 private:
@@ -21,11 +20,9 @@ private:
 	Q_DISABLE_COPY(OverlayConfig)
 
 	void initDisplay();
-	void initDisplayFps();
-	void initDisplayClock();
 	void refreshFpsDemo();
-	void refreshFpsLive();
-	void refreshTimeLive();
+	void refreshFpsPermission();
+	void refreshTimeDemo();
 	void addWhitelistPath(const QString &path);
 
 protected:
@@ -33,11 +30,9 @@ protected:
 	QGraphicsPixmapItem *qgpiScreen;
 	QGraphicsScene qgs;
 	QGraphicsScene qgsFpsPreview;
-	BasepointPixmap bpFpsDemo;
-	BasepointPixmap bpTimeDemo;
+	QGraphicsScene qgsTimePreview;
 	QGraphicsPixmapItem *qgpiFpsDemo;
-	OverlayPositionableItem *qgpiFpsLive;
-	OverlayPositionableItem *qgpiTimeLive;
+	QGraphicsPixmapItem *qgpiTimeDemo;
 	OverlayUserGroup *oug;
 	QGraphicsTextItem *qgtiInstructions;
 
@@ -79,9 +74,12 @@ protected slots:
 
 	void on_qcbEnable_stateChanged(int);
 	void on_qcbShowFps_stateChanged(int);
+	void on_qcbShowFps_clicked(bool);
 	void on_qcbShowTime_stateChanged(int);
 	void on_qpbFpsFont_clicked();
 	void on_qpbFpsColor_clicked();
+	void on_qpbTimeFont_clicked();
+	void on_qpbTimeColor_clicked();
 	void on_qpbLoadPreset_clicked();
 	void on_qpbSavePreset_clicked();
 	void resizeScene(bool force = false);

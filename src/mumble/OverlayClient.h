@@ -11,6 +11,7 @@
 #include <QtNetwork/QLocalSocket>
 
 #include "../../overlay/overlay.h"
+#include "OverlayDragHandle.h"
 #include "OverlayUserGroup.h"
 #include "SharedMemory.h"
 #include "Timer.h"
@@ -19,7 +20,6 @@ class ClientUser;
 class Overlay;
 class QLibrary;
 class QLocalServer;
-class OverlayPositionableItem;
 
 class OverlayClient : public QObject {
 	friend class Overlay;
@@ -46,10 +46,9 @@ protected:
 
 	QScopedPointer< QGraphicsPixmapItem > qgpiCursor;
 	QScopedPointer< QGraphicsPixmapItem > qgpiLogo;
-	QScopedPointer< OverlayPositionableItem > qgpiFPS;
-	QScopedPointer< OverlayPositionableItem > qgpiTime;
 
 	OverlayUserGroup ougUsers;
+	QScopedPointer< OverlayDragHandle > m_dragHandle;
 
 	bool bWasVisible;
 	bool bDelete;
@@ -80,8 +79,6 @@ public slots:
 	void hideGui();
 	void scheduleDelete();
 	void updateMouse();
-	void updateFPS();
-	void updateTime();
 	bool update();
 	void openEditor();
 };

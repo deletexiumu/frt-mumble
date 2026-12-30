@@ -276,6 +276,8 @@
 	PROCESS(overlay, OVERLAY_CHANNEL_FONT_KEY, qfChannel)                \
 	PROCESS(overlay, OVERLAY_FPS_COUNTER_COLOR_KEY, qcFps)               \
 	PROCESS(overlay, OVERLAY_FPS_COUNTER_FONT_KEY, qfFps)                \
+	PROCESS(overlay, OVERLAY_TIME_COLOR_KEY, qcTime)                     \
+	PROCESS(overlay, OVERLAY_TIME_FONT_KEY, qfTime)                      \
 	PROCESS(overlay, OVERLAY_BOX_PAD_KEY, fBoxPad)                       \
 	PROCESS(overlay, OVERLAY_BOX_STROKE_WIDTH_KEY, fBoxPenWidth)         \
 	PROCESS(overlay, OVERLAY_BOX_COLOR_KEY, qcBoxPen)                    \
@@ -297,8 +299,6 @@
 	PROCESS(overlay, OVERLAY_CHANNEL_RECTANGLE_KEY, qrfChannel)          \
 	PROCESS(overlay, OVERLAY_MUTEDEAF_RECTANGLE_KEY, qrfMutedDeafened)   \
 	PROCESS(overlay, OVERLAY_AVATAR_RECTANGLE_KEY, qrfAvatar)            \
-	PROCESS(overlay, OVERLAY_FPS_COUNTER_RECTANGLE_KEY, qrfFps)          \
-	PROCESS(overlay, OVERLAY_TIME_RECTANGLE_KEY, qrfTime)                \
 	PROCESS(overlay, OVERLAY_USERNAME_ALIGNMENT_KEY, qaUserName)         \
 	PROCESS(overlay, OVERLAY_CHANNEL_ALIGNMENT_KEY, qaChannel)           \
 	PROCESS(overlay, OVERLAY_MUTEDEAF_ALIGNMENT_KEY, qaMutedDeafened)    \

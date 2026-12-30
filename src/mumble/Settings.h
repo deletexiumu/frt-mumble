@@ -135,6 +135,9 @@ struct OverlaySettings {
 	QColor qcFps = Qt::white;
 	QFont qfFps  = {};
 
+	QColor qcTime = Qt::white;
+	QFont qfTime  = {};
+
 	qreal fBoxPad      = 0.0f;
 	qreal fBoxPenWidth = 0.0f;
 	QColor qcBoxPen    = QColor(0, 0, 0, 224);
@@ -159,8 +162,6 @@ struct OverlaySettings {
 	QRectF qrfChannel       = {};
 	QRectF qrfMutedDeafened = {};
 	QRectF qrfAvatar        = {};
-	QRectF qrfFps           = QRectF(0.0f, 0.05f, -1, 0.023438f);
-	QRectF qrfTime          = QRectF(0.0f, 0.0f, -1, 0.023438f);
 
 	Qt::Alignment qaUserName      = Qt::AlignLeft;
 	Qt::Alignment qaChannel       = Qt::AlignLeft;

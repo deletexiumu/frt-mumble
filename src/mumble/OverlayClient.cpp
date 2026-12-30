@@ -9,7 +9,6 @@
 #include "MainWindow.h"
 #include "NetworkConfig.h"
 #include "OverlayEditor.h"
-#include "OverlayPositionableItem.h"
 #include "OverlayText.h"
 #include "ServerHandler.h"
 #include "Themes.h"
@@ -26,10 +25,63 @@
 #include <QtWidgets/QGraphicsProxyWidget>
 
 #ifdef Q_OS_WIN
+#	include <QtGui/QScreen>
+
 #	include <psapi.h>
+#	include <shellapi.h>
 #endif
 
 #include <chrono>
+#include <optional>
+
+#ifdef Q_OS_WIN
+static QRect toDeviceIndependentPixels(const QRect &nativeRect) {
+	for (const QScreen *screen : QGuiApplication::screens()) {
+		// Qt scales the size of a screen but not the position
+		const QPoint origin    = screen->geometry().topLeft();
+		const qreal pixelRatio = screen->devicePixelRatio();
+
+		if (QRect(origin, screen->geometry().size() * pixelRatio).contains(nativeRect.center())) {
+			return QRectF(QPointF(nativeRect.topLeft() - origin) / pixelRatio, QSizeF(nativeRect.size()) / pixelRatio)
+				.translated(origin)
+				.toRect();
+		}
+	}
+
+	return nativeRect;
+}
+
+/// @returns The area into which the given process draws, in device-independent pixels on the virtual desktop. Nothing
+/// if 	the user isn't playing the game or if it's not possible to display something on top of it.
+static std::optional< QRect > activeGameWindow(quint64 processID) {
+	const HWND window     = GetForegroundWindow();
+	DWORD windowProcessID = 0;
+	GetWindowThreadProcessId(window, &windowProcessID);
+	if (windowProcessID != processID) {
+		return std::nullopt;
+	}
+
+	// If the cursor is hidden, the mouse is used for controlling the game
+	CURSORINFO cursor;
+	cursor.cbSize = sizeof(cursor);
+	if (!GetCursorInfo(&cursor) || cursor.flags != CURSOR_SHOWING) {
+		return std::nullopt;
+	}
+
+	QUERY_USER_NOTIFICATION_STATE state;
+	if (FAILED(SHQueryUserNotificationState(&state)) || state == QUNS_RUNNING_D3D_FULL_SCREEN) {
+		return std::nullopt;
+	}
+
+	RECT area;
+	POINT origin = { 0, 0 };
+	if (!GetClientRect(window, &area) || !ClientToScreen(window, &origin) || area.right <= 0 || area.bottom <= 0) {
+		return std::nullopt;
+	}
+
+	return toDeviceIndependentPixels(QRect(origin.x, origin.y, area.right, area.bottom));
+}
+#endif
 
 OverlayClient::OverlayClient(QLocalSocket *socket, QObject *p)
 	: QObject(p), framesPerSecond(0), ougUsers(&Global::get().s.os), iMouseX(0), iMouseY(0) {
@@ -61,16 +113,7 @@ OverlayClient::OverlayClient(QLocalSocket *socket, QObject *p)
 	qgs.addItem(&ougUsers);
 	ougUsers.show();
 
-	qgpiFPS.reset(new OverlayPositionableItem(&Global::get().s.os.qrfFps));
-	qgs.addItem(qgpiFPS.data());
-	qgpiFPS->setPos(Global::get().s.os.qrfFps.x(), Global::get().s.os.qrfFps.y());
-	qgpiFPS->show();
-
-	// Time
-	qgpiTime.reset(new OverlayPositionableItem(&Global::get().s.os.qrfTime));
-	qgs.addItem(qgpiTime.data());
-	qgpiTime->setPos(Global::get().s.os.qrfTime.x(), Global::get().s.os.qrfTime.y());
-	qgpiTime->show();
+	m_dragHandle.reset(new OverlayDragHandle(ougUsers));
 
 	iOffsetX = iOffsetY = 0;
 
@@ -95,23 +138,6 @@ bool OverlayClient::eventFilter(QObject *o, QEvent *e) {
 		return true;
 	}
 	return QObject::eventFilter(o, e);
-}
-
-void OverlayClient::updateFPS() {
-	if (Global::get().s.os.bFps) {
-		qgpiFPS->showText(QString::number(static_cast< int >(framesPerSecond + 0.5f)), Global::get().s.os.qfFps,
-						  Global::get().s.os.qcFps);
-	} else {
-		qgpiFPS->setVisible(false);
-	}
-}
-
-void OverlayClient::updateTime() {
-	if (Global::get().s.os.bTime) {
-		qgpiTime->showText(QTime::currentTime().toString(), Global::get().s.os.qfFps, Global::get().s.os.qcFps);
-	} else {
-		qgpiTime->setVisible(false);
-	}
 }
 
 void OverlayClient::updateMouse() {
@@ -476,8 +502,6 @@ void OverlayClient::setupScene(bool show) {
 		}
 	}
 	ougUsers.updateUsers();
-	updateFPS();
-	updateTime();
 }
 
 void OverlayClient::setupRender() {
@@ -506,9 +530,13 @@ bool OverlayClient::update() {
 	if (!iWidth || !iHeight || !smMem)
 		return true;
 
+	ougUsers.setFrameRate(static_cast< int >(framesPerSecond + 0.5f));
 	ougUsers.updateUsers();
-	updateFPS();
-	updateTime();
+
+#ifdef Q_OS_WIN
+	// While the client is shown inside of the game, it has its own way to move the overlay
+	m_dragHandle->refresh(Global::get().ocIntercept ? std::nullopt : activeGameWindow(uiPid));
+#endif
 
 	if (qlsSocket->bytesToWrite() > 1024) {
 		return (t.elapsed() <= std::chrono::seconds(5));

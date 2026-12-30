@@ -8,7 +8,12 @@
 
 #include "Overlay.h"
 
+#include <optional>
+
 class OverlayUser;
+
+/// Everything the overlay displays: the clock and the frame rate, if enabled, with the list of users below them. All of
+/// this is a single component that gets moved as a whole.
 
 class OverlayUserGroup : public QObject, public OverlayGroup {
 private:
@@ -29,6 +34,17 @@ protected:
 	void contextMenuEvent(QGraphicsSceneContextMenuEvent *e) Q_DECL_OVERRIDE;
 	void wheelEvent(QGraphicsSceneWheelEvent *e) Q_DECL_OVERRIDE;
 	bool sceneEventFilter(QGraphicsItem *, QEvent *e) Q_DECL_OVERRIDE;
+	void setPosition(const QPointF &scenePos);
+
+private:
+	QGraphicsPixmapItem m_clock;
+	QGraphicsPixmapItem m_frameRateText;
+	std::optional< int > m_frameRate;
+	qreal m_textScale = 1.0;
+
+	/// Updates the line with the clock and the frame rate
+	/// @returns The height of the line or 0 if there is nothing to display in it
+	int updateHeader();
 protected slots:
 	void userDestroyed(QObject *);
 	void moveUsers();
@@ -40,6 +56,12 @@ public:
 	~OverlayUserGroup() Q_DECL_OVERRIDE;
 
 	int type() const Q_DECL_OVERRIDE;
+	/// Moves the visible area to the given point of the scene
+	void moveTo(const QPointF &topLeft);
+	/// Sets the frame rate that gets displayed after the next update if this is enabled in the settings
+	void setFrameRate(std::optional< int > frameRate);
+	/// Sets by which factor the texts deviate from the size of their font, for the use in a scaled preview
+	void setTextScale(qreal scale);
 public slots:
 	void reset();
 	void updateUsers();

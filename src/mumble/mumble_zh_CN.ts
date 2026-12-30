@@ -8069,6 +8069,10 @@ Prevents the client from sending potentially identifying information about the o
         <translation>查看更多选项，请在用户列表上点击鼠标右键。</translation>
     </message>
     <message>
+        <source>While playing, rest the cursor on the overlay and drag the button that appears.</source>
+        <translation>在游戏里，把鼠标停在界面上，拖动出现的按钮即可移动。</translation>
+    </message>
+    <message>
         <source>Launcher Filter</source>
         <translation>启动器筛选</translation>
     </message>
@@ -8171,7 +8175,7 @@ To upgrade these files to their latest versions, click the button below.</source
     </message>
     <message>
         <source>Show FPS counter</source>
-        <translation>显示 FPS 计数</translation>
+        <translation>显示帧率</translation>
     </message>
     <message>
         <source>Load an overlay preset from file</source>
@@ -8210,8 +8214,16 @@ To upgrade these files to their latest versions, click the button below.</source
         <translation>字体</translation>
     </message>
     <message>
-        <source>FPS and Clock Display</source>
-        <translation>FPS 与时钟显示</translation>
+        <source>FPS</source>
+        <translation>帧率</translation>
+    </message>
+    <message>
+        <source>Clock</source>
+        <translation>时钟</translation>
+    </message>
+    <message>
+        <source>macOS only lets Mumble measure the frame rate if you allow it to record the screen. &lt;a href=&quot;x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture&quot;&gt;Open System Settings&lt;/a&gt;</source>
+        <translation>macOS 要求先允许 Mumble 录制屏幕，才能测出帧率。&lt;a href=&quot;x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture&quot;&gt;打开系统设置&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Display a clock in the overlay showing the current local time (system time).</source>

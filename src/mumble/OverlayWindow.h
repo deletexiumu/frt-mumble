@@ -6,7 +6,8 @@
 #ifndef MUMBLE_MUMBLE_OVERLAYWINDOW_H_
 #define MUMBLE_MUMBLE_OVERLAYWINDOW_H_
 
-#include "OverlayPositionableItem.h"
+#include "OverlayDragHandle.h"
+#include "OverlayFrameRate.h"
 #include "OverlayUserGroup.h"
 
 #include <QtCore/QRect>
@@ -35,13 +36,17 @@ private:
 		bool isApplicationActive;
 	};
 
-	// The scene has to outlive the items below
+	// The scene has to outlive the item below
 	QGraphicsScene m_scene;
 	OverlayUserGroup m_users;
-	OverlayPositionableItem m_clock;
+	OverlayFrameRate m_frameRate;
+	OverlayDragHandle m_dragHandle;
 	QTimer m_refreshTimer;
+	std::optional< Target > m_target;
 	/// The size of the target window in device pixels
 	QSize m_sceneSize;
+	/// The number of device pixels per device-independent pixel on the target's screen
+	qreal m_pixelRatio = 1.0;
 	/// The part of the scene that is covered by this window
 	QRectF m_visibleSceneRect;
 	bool m_hiddenByUser = false;
@@ -49,7 +54,11 @@ private:
 	// These functions are implemented by the system-specific backend
 	/// @returns The topmost window for which the overlay is not excluded by the settings
 	static std::optional< Target > findTarget();
-	void placeAbove(const Target &target);
+	/// Puts the given window directly above the target
+	static void placeAbove(QWidget &widget, const Target &target);
+
+	/// Adjusts the position, size and visibility of this window to the displayed content
+	void fitToContent();
 
 protected:
 	void paintEvent(QPaintEvent *event) override;
