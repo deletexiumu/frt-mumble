@@ -919,7 +919,9 @@ void Log::log(MsgType mt, const QString &console, const QString &terse, bool own
 
 			if (!ao || !ao->playSample(sSound, Global::get().s.notificationVolume)) {
 				qWarning() << "Sound file" << sSound << "is not a valid audio file, fallback to TTS.";
-				flags ^= Settings::LogSoundfile | Settings::LogTTS; // Fallback to TTS
+				// Fall back to TTS, which might be enabled already
+				flags &= ~static_cast< quint32 >(Settings::LogSoundfile);
+				flags |= Settings::LogTTS;
 			}
 		}
 	} else if (!Global::get().s.bTTSMessageReadBack) {
