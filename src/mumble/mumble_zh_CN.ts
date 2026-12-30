@@ -7660,6 +7660,22 @@ the channel&apos;s context menu.</source>
         <source>Unmute &amp;Now (Muted until %1)</source>
         <translation>立即解除(&amp;N)（原定到 %1）</translation>
     </message>
+    <message>
+        <source>Unmute %1 (Muted until %2)</source>
+        <translation>解除屏蔽 %1（到 %2 自动解除）</translation>
+    </message>
+    <message>
+        <source>%1 comes back</source>
+        <translation>%1传了回来</translation>
+    </message>
+    <message>
+        <source>loud bursts or clipping</source>
+        <translation>有突然的巨响或破音</translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <translation>在 %1</translation>
+    </message>
 </context>
 <context>
     <name>Manual</name>
@@ -9741,6 +9757,17 @@ See &lt;a href=&quot;https://github.com/mumble-voip/mumble&quot;&gt;the project 
     </message>
 </context>
 <context>
+    <name>TemporaryMutesRow</name>
+    <message>
+        <source>Unmute them before the time is over</source>
+        <translation>提前解除屏蔽</translation>
+    </message>
+    <message>
+        <source>Unmute...</source>
+        <translation>解除...</translation>
+    </message>
+</context>
+<context>
     <name>TextMessage</name>
     <message>
         <source>Enter text</source>
@@ -10408,6 +10435,13 @@ An access token is a text string, which can be used as a password for very simpl
     </message>
 </context>
 <context>
+    <name>VoiceProblemBar</name>
+    <message>
+        <source>Users with audio problems</source>
+        <translation>声音有问题的用户</translation>
+    </message>
+</context>
+<context>
     <name>VoiceProblemMonitor</name>
     <message>
         <source>your voice</source>
@@ -10428,6 +10462,25 @@ An access token is a text string, which can be used as a password for very simpl
     <message>
         <source>The audio of %1 has loud bursts or clipping. You can mute them for a while from their context menu.</source>
         <translation>%1 的声音有爆音（突然的巨响或破音）。可以右键临时屏蔽。</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceProblemRow</name>
+    <message>
+        <source>Click to show them in the channel tree.</source>
+        <translation>点击在频道列表里定位。</translation>
+    </message>
+    <message>
+        <source>Mute...</source>
+        <translation>屏蔽...</translation>
+    </message>
+    <message>
+        <source>Mute them for a while</source>
+        <translation>临时屏蔽对方</translation>
+    </message>
+    <message>
+        <source>Mute %1 for a while</source>
+        <translation>临时屏蔽 %1</translation>
     </message>
 </context>
 <context>

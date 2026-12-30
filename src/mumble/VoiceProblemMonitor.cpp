@@ -81,7 +81,7 @@ QString VoiceProblemMonitor::echoSource(const ClientUser &user) {
 		return tr("your voice");
 	}
 	if (const ClientUser *other = ClientUser::get(user.voiceProblems.echoOf)) {
-		return tr("the voice of %1").arg(other->qsName.toHtmlEscaped());
+		return tr("the voice of %1").arg(other->qsName);
 	}
 	return tr("someone else's voice");
 }
@@ -91,7 +91,7 @@ void VoiceProblemMonitor::announce(ClientUser &user, bool echo, bool harsh) {
 	if (echo) {
 		Global::get().l->log(Log::Information, tr("%1 has an echo: %2 comes back in their audio. You can mute them for "
 												  "a while from their context menu.")
-												   .arg(name, echoSource(user)));
+												   .arg(name, echoSource(user).toHtmlEscaped()));
 	}
 	if (harsh) {
 		Global::get().l->log(Log::Information, tr("The audio of %1 has loud bursts or clipping. You can mute them for "

@@ -290,6 +290,8 @@ set(MUMBLE_SOURCES
 	"widgets/AccessibleQGroupBox.h"
 	"widgets/AnnouncementPane.cpp"
 	"widgets/AnnouncementPane.h"
+	"widgets/BadgeRowList.cpp"
+	"widgets/BadgeRowList.h"
 	"widgets/BanDialog.cpp"
 	"widgets/BanDialog.h"
 	"widgets/BanDialog.ui"
@@ -327,6 +329,8 @@ set(MUMBLE_SOURCES
 
 	"widgets/TrayIcon.cpp"
 	"widgets/TrayIcon.h"
+	"widgets/VoiceProblemBar.cpp"
+	"widgets/VoiceProblemBar.h"
 	"widgets/ResponsiveImageDialog.cpp"
 	"widgets/ResponsiveImageDialog.h"
 

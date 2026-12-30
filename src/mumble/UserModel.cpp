@@ -634,7 +634,7 @@ QString UserModel::describeBadges(const ClientUser &user) {
 	if (user.voiceProblems.echo) {
 		lines << tr("<b>Echo:</b> %1 comes back in their audio about %2 ms later. They probably use speakers or a "
 					"microphone without echo cancellation.")
-					 .arg(VoiceProblemMonitor::echoSource(user))
+					 .arg(VoiceProblemMonitor::echoSource(user).toHtmlEscaped())
 					 .arg(user.voiceProblems.echoDelayMs);
 	}
 	if (user.voiceProblems.harsh) {
@@ -1168,6 +1168,16 @@ void UserModel::showChannel(unsigned int id) {
 
 	expandAll(c);
 	Global::get().mw->qtvUsers->scrollTo(index(c), QAbstractItemView::PositionAtCenter);
+}
+
+void UserModel::showUser(unsigned int session) {
+	ClientUser *user = ClientUser::get(session);
+	if (!user) {
+		return;
+	}
+
+	setSelectedUser(session);
+	Global::get().mw->qtvUsers->scrollTo(index(user), QAbstractItemView::PositionAtCenter);
 }
 
 void UserModel::scrollToSelf() {

@@ -21,7 +21,7 @@ private:
 public:
 	explicit VoiceProblemMonitor(QObject *parent = nullptr);
 
-	/// @returns Whose voice the echo in the user's audio is, as HTML
+	/// @returns Whose voice the echo in the user's audio is
 	static QString echoSource(const ClientUser &user);
 
 private:
