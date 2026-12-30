@@ -60,7 +60,7 @@ Voici les principaux changements. Toutes les améliorations et les bugs corrigé
 
 ### Bugs corrigés
 
-15 bugs de l'original sont corrigés, dont les plantages quand quelqu'un s'en va ou lors de la déconnexion, l'absence de son après avoir rebranché un casque ou changé de périphérique audio, les salons repliés qui se dépliaient tout seuls, la perte des salons écoutés au redémarrage et le redémarrage nécessaire pour que le push-to-talk fonctionne après l'octroi de l'autorisation. Voir la [liste complète](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed) (en anglais).
+34 bugs de l'original sont corrigés, dont les plantages quand quelqu'un s'en va ou lors de la déconnexion, l'absence de son après avoir rebranché un casque ou changé de périphérique audio, les salons repliés qui se dépliaient tout seuls, la perte des salons écoutés au redémarrage et le redémarrage nécessaire pour que le push-to-talk fonctionne après l'octroi de l'autorisation. Voir la [liste complète](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed) (en anglais).
 
 ### Performances
 

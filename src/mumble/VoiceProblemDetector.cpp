@@ -158,9 +158,11 @@ void VoiceProblemDetector::addAudio(SourceId id, std::int64_t timeUs, const floa
 	}
 }
 
-void VoiceProblemDetector::removeSource(SourceId id) {
+void VoiceProblemDetector::retainSources(const std::function< bool(SourceId id) > &keep) {
 	std::lock_guard< std::mutex > lock(m_mutex);
-	m_inputs.erase(id);
+	for (auto it = m_inputs.begin(); it != m_inputs.end();) {
+		it = (it->first == OWN_AUDIO || keep(it->first)) ? std::next(it) : m_inputs.erase(it);
+	}
 }
 
 void VoiceProblemDetector::reset() {

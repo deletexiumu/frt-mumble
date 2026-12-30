@@ -24,6 +24,9 @@ public:
 	///
 	void setAnnouncement(const QString &html, bool expanded);
 
+	/// Displays the announcement again with the style sheet of the current theme
+	void updateStyleSheet();
+
 	LogTextBrowser *textBrowser() const;
 
 	bool eventFilter(QObject *watched, QEvent *event) override;
@@ -37,6 +40,7 @@ private:
 
 	QToolButton *m_header;
 	LogTextBrowser *m_text;
+	QString m_html;
 
 	void setExpanded(bool expanded);
 	void updateHeight();

@@ -60,7 +60,7 @@ Estos son los cambios principales. Todas las mejoras y los errores corregidos, c
 
 ### Errores corregidos
 
-Se han corregido 15 errores del original, entre ellos los cierres inesperados cuando alguien se va o al desconectar, la falta de sonido tras enchufar unos auriculares o cambiar de dispositivo de audio, los canales plegados que se desplegaban solos, la pérdida de los canales escuchados al reiniciar y la necesidad de reiniciar para que funcione pulsar para hablar tras conceder el permiso. Consulta la [lista completa](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed) (en inglés).
+Se han corregido 34 errores del original, entre ellos los cierres inesperados cuando alguien se va o al desconectar, la falta de sonido tras enchufar unos auriculares o cambiar de dispositivo de audio, los canales plegados que se desplegaban solos, la pérdida de los canales escuchados al reiniciar y la necesidad de reiniciar para que funcione pulsar para hablar tras conceder el permiso. Consulta la [lista completa](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed) (en inglés).
 
 ### Rendimiento
 

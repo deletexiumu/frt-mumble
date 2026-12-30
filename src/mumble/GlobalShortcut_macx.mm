@@ -217,15 +217,12 @@ void GlobalShortcutMac::needRemap() {
 }
 
 bool GlobalShortcutMac::handleModButton(const CGEventFlags newmask) {
-	bool down;
 	bool suppress = false;
 
+	// Several modifiers can change at once, e.g. after events were missed while the tap was disabled
 #define MOD_CHANGED(mask, btn) do { \
 	    if ((newmask & mask) != (modmask & mask)) { \
-	        down = newmask & mask; \
-	        suppress = handleButton(MOD_OFFSET+btn, down); \
-	        modmask = newmask; \
-	        return suppress; \
+	        suppress = handleButton(MOD_OFFSET+btn, (newmask & mask) != 0) || suppress; \
 	    }} while (0)
 
 	MOD_CHANGED(kCGEventFlagMaskAlphaShift, 0);
@@ -237,7 +234,8 @@ bool GlobalShortcutMac::handleModButton(const CGEventFlags newmask) {
 	MOD_CHANGED(kCGEventFlagMaskSecondaryFn, 6);
 	MOD_CHANGED(kCGEventFlagMaskNumericPad, 7);
 
-	return false;
+	modmask = newmask;
+	return suppress;
 }
 
 QString GlobalShortcutMac::translateMouseButton(const unsigned int keycode) const {

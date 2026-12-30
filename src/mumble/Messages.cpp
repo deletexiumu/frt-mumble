@@ -972,8 +972,16 @@ void MainWindow::msgUserRemove(const MumbleProto::UserRemove &msg) {
 								  Q_ARG(unsigned int, pDst->uiSession));
 	}
 
-	if (pDst != pSelf)
+	if (pDst != pSelf) {
+		// The server gives the session to someone else later
+		for (unsigned int channelID :
+			 Global::get().channelListenerManager->getListenedChannelsForUser(pDst->uiSession)) {
+			Global::get().channelListenerManager->removeListener(pDst->uiSession, channelID);
+		}
+		Global::get().channelListenerManager->removeVolumeAdjustmentsOfUser(pDst->uiSession);
+
 		pmModel->removeUser(pDst);
+	}
 }
 
 /// This message is being received when the server informs the local client about channel properties (either during

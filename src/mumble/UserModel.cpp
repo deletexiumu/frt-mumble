@@ -925,7 +925,7 @@ void UserModel::recursiveClone(const ModelItem *old, ModelItem *item, QModelInde
 	if (old->qlChildren.isEmpty())
 		return;
 
-	beginInsertRows(index(item), 0, static_cast< int >(old->qlChildren.count()));
+	beginInsertRows(index(item), 0, static_cast< int >(old->qlChildren.count()) - 1);
 
 	for (int i = 0; i < old->qlChildren.count(); ++i) {
 		ModelItem *o  = old->qlChildren.at(i);
@@ -1604,8 +1604,9 @@ void UserModel::removeChannelListener(const ClientUser *p, const Channel *c) {
 			qCritical("UserModel::removeChannelListener: Can't find item for provided channel");
 		}
 	} else {
-		// remove all items
-		for (ModelItem *currentItem : items) {
+		// Iterate over a copy, because deleting an item removes it from the list
+		const QList< ModelItem * > allItems = items;
+		for (ModelItem *currentItem : allItems) {
 			removeChannelListener(currentItem);
 		}
 	}

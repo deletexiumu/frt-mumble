@@ -19,6 +19,9 @@
 #include "Utils.h"
 #include "Global.h"
 
+#include <algorithm>
+#include <iterator>
+
 // Now that Win7 is published, which includes public versions of these
 // interfaces, we simply inherit from those but use the "old" IIDs.
 
@@ -167,7 +170,7 @@ bool getAndCheckMixFormat(const char *sourceName, const char *deviceName, IAudio
 	} else {
 		if ((*waveFormatEx)->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) {
 			*sampleFormat = SAMPLEFORMAT::SampleFloat;
-		} else if ((*waveFormatEx)->wFormatTag != WAVE_FORMAT_PCM) {
+		} else if ((*waveFormatEx)->wFormatTag == WAVE_FORMAT_PCM) {
 			*sampleFormat = SAMPLEFORMAT::SampleShort;
 		} else {
 			qWarning() << sourceName << ":" << deviceName
@@ -305,23 +308,29 @@ const QHash< QString, QString > WASAPISystem::getDevices(EDataFlow dataflow) {
 				IMMDevice *pDevice     = nullptr;
 				IPropertyStore *pStore = nullptr;
 
-				pCollection->Item(idx, &pDevice);
-				pDevice->OpenPropertyStore(STGM_READ, &pStore);
+				// Devices that disappear while they are listed, or that are only half installed, lack some of this
+				if (FAILED(pCollection->Item(idx, &pDevice)) || !pDevice) {
+					continue;
+				}
 
 				LPWSTR strid = nullptr;
-				pDevice->GetId(&strid);
+				if (SUCCEEDED(pDevice->OpenPropertyStore(STGM_READ, &pStore)) && pStore
+					&& SUCCEEDED(pDevice->GetId(&strid)) && strid) {
+					PROPVARIANT varName;
+					PropVariantInit(&varName);
 
-				PROPVARIANT varName;
-				PropVariantInit(&varName);
+					if (SUCCEEDED(pStore->GetValue(PKEY_Device_FriendlyName, &varName)) && varName.vt == VT_LPWSTR
+						&& varName.pwszVal) {
+						devices.insert(QString::fromWCharArray(strid), QString::fromWCharArray(varName.pwszVal));
+					}
 
-				pStore->GetValue(PKEY_Device_FriendlyName, &varName);
+					PropVariantClear(&varName);
+				}
 
-				devices.insert(QString::fromWCharArray(strid), QString::fromWCharArray(varName.pwszVal));
-
-				PropVariantClear(&varName);
 				CoTaskMemFree(strid);
-
-				pStore->Release();
+				if (pStore) {
+					pStore->Release();
+				}
 				pDevice->Release();
 			}
 			pCollection->Release();
@@ -528,6 +537,10 @@ void WASAPIInput::run() {
 		hr        = 0;
 		doecho    = Global::get().s.doEcho();
 		exclusive = false;
+		// What the previous attempt left behind must not make this one use an echo device it doesn't have
+		iEchoChannels    = 0;
+		micPacketLength  = 0;
+		echoPacketLength = 0;
 
 		hEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 
@@ -711,6 +724,11 @@ void WASAPIInput::run() {
 					WaitForSingleObject(hEvent, 100);
 			}
 		} else {
+			// The buffer is large enough for either format
+			const auto sampleSize = [](SampleFormat format) -> std::size_t {
+				return format == SampleFloat ? sizeof(float) : sizeof(short);
+			};
+
 			tbuff = new float[allocLength];
 			while (bRunning && !FAILED(hr)) {
 				hr = pMicCaptureClient->GetNextPacketSize(&micPacketLength);
@@ -736,7 +754,7 @@ void WASAPIInput::run() {
 							allocLength = nFrames;
 							tbuff       = new float[allocLength];
 						}
-						memcpy(tbuff, pData, nFrames * sizeof(float));
+						memcpy(tbuff, pData, nFrames * sampleSize(eEchoFormat));
 						hr = pEchoCaptureClient->ReleaseBuffer(numFramesAvailable);
 						if (FAILED(hr)) {
 							qWarning("WASAPIInput: ReleaseBuffer failed: hr=0x%08lx", hr);
@@ -757,7 +775,7 @@ void WASAPIInput::run() {
 							allocLength = nFrames;
 							tbuff       = new float[allocLength];
 						}
-						memcpy(tbuff, pData, nFrames * sizeof(float));
+						memcpy(tbuff, pData, nFrames * sampleSize(eMicFormat));
 						hr = pMicCaptureClient->ReleaseBuffer(numFramesAvailable);
 						if (FAILED(hr)) {
 							qWarning("WASAPIInput: ReleaseBuffer failed: hr=0x%08lx", hr);
@@ -1207,6 +1225,8 @@ void WASAPIOutput::run() {
 			goto cleanup;
 		}
 
+		// Channels that the mask doesn't cover stay silent
+		std::fill(std::begin(chanmasks), std::end(chanmasks), 0u);
 		if (pwfxe) {
 			for (int i = 0; i < 32; i++) {
 				if (pwfxe->dwChannelMask & (1 << i)) {

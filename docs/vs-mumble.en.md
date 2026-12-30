@@ -91,12 +91,31 @@ The full measurements are in the [README](../README.en.md#performance).
 | All | Users talking while muted disappeared from the in-game overlay | 1.0.5 |
 | All | The in-game overlay cut off the end of long names, and the mute icon covered what was left of it | 1.2.0 |
 | All | Packets longer than 60 ms were sent if the settings file asked for them, and official Mumble 1.5 clients play them as silence | 1.4.0 |
+| All | The first voice packet after starting to talk was silence, and the first 10 to 60 ms of speech were lost (after every start, change of the audio settings or restart of the audio device) | 1.4.0 |
+| All | Clicking a link in the log to a channel that no longer exists crashed the client, also when someone sent such a link in a message | 1.4.0 |
+| All | When a user who listened to three or more channels left, the client could crash or keep their listener entries in the channel tree | 1.4.0 |
+| All | A new user who got the session of someone who left wasn't shown as a listener of the channels the other one listened to | 1.4.0 |
+| All | Received voice could stutter, cut out or lag more and more, because the audio and network threads used the same jitter buffer at the same time | 1.4.0 |
+| All | After unmuting a locally muted user who sends long packets made of several frames, their voice lagged behind for a while | 1.4.0 |
+| All | Output devices with more than two channels sent voices to arbitrary speakers | 1.4.0 |
+| All | Moving or renaming a channel with sub-channels told the channel tree that one row more was inserted than actually was | 1.4.0 |
+| All | Malformed messages or impossible window sizes from a game could corrupt the memory of the in-game overlay | 1.4.0 |
+| All | If a notification sound couldn't be played and text-to-speech was enabled for the event as well, there was no notification at all | 1.4.0 |
+| All | Text-to-speech read out web addresses within a message character by character instead of saying "link to …" | 1.4.0 |
 | Windows | No sound after unplugging a headset and plugging it in again, until a restart | 1.0.0 |
 | Windows | Changes to the overlay's exclusion lists had no effect (they were saved to the settings file but read from the registry) | 1.0.0 |
+| Windows | Reopening the microphone after a headset was unplugged crashed the client if the output device for the echo cancellation couldn't be opened | 1.4.0 |
+| Windows | Audio devices with plain 16-bit PCM didn't work at all, devices with other formats were treated as PCM, and 16-bit recording devices were read past the end of their buffer | 1.4.0 |
+| Windows | Opening the audio settings crashed the client if an audio device had no name, e.g. a partly installed virtual sound card | 1.4.0 |
+| Windows | Some game controllers, pedals and similar input devices crashed the client (devices without buttons, with buttons described as single usages or in several ranges) | 1.4.0 |
+| Windows | Unplugging a game controller or similar device while it sent input could crash the client | 1.4.0 |
+| Windows | Push-to-talk sometimes kept transmitting after the key was released, until the next key press or mouse movement, and quitting could hang | 1.4.0 |
 | macOS | Crashes or lost sound after audio devices were plugged in, removed or switched, and no fallback to the default device when the selected one is missing | 1.0.0 |
 | macOS | Push-to-talk and other shortcuts needed a restart after granting the Accessibility permission | 1.0.0 |
 | macOS | Shortcuts were shown as key codes when the client started with a Chinese input method | 1.0.0 |
 | macOS | The connect dialog opened on another screen when the main window was on a secondary one, which looked like a freeze | 1.0.0 |
+| macOS | Errors of audio devices were logged as garbage, which could also crash the client | 1.4.0 |
+| macOS | A modifier used for push-to-talk (e.g. Option) could stay pressed when several modifiers were released at once or after macOS briefly disabled the event tap | 1.4.0 |
 | High-DPI displays | The preview in the overlay's settings was cut off and out of place | 1.0.0 |
 
 ## Removed

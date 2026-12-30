@@ -45,8 +45,8 @@ struct Source {
 };
 
 /// Feeds the sources frame by frame, leaving out the frames in which a source doesn't transmit
-std::vector< VoiceProblemDetector::Problems > run(const std::vector< Source > &sources, double seconds) {
-	VoiceProblemDetector detector;
+std::vector< VoiceProblemDetector::Problems > run(VoiceProblemDetector &detector, const std::vector< Source > &sources,
+												  double seconds) {
 	std::vector< VoiceProblemDetector::Problems > problems;
 
 	const std::int64_t start = 1000000000LL;
@@ -71,6 +71,25 @@ std::vector< VoiceProblemDetector::Problems > run(const std::vector< Source > &s
 	return problems;
 }
 
+std::vector< VoiceProblemDetector::Problems > run(const std::vector< Source > &sources, double seconds) {
+	VoiceProblemDetector detector;
+	return run(detector, sources, seconds);
+}
+
+/// Speech with the sound of bumping into the microphone every few seconds
+Signal speechWithBursts(unsigned int seed, double seconds) {
+	Signal signal = speech(seed, seconds);
+	std::mt19937 random(seed + 1);
+	std::uniform_real_distribution< float > noise(-1.0f, 1.0f);
+	for (std::size_t start = 2 * RATE; start + RATE < signal.size(); start += 4 * RATE) {
+		for (std::size_t i = 0; i < FRAME * 2; ++i) {
+			const float decay = std::exp(-static_cast< float >(i) / (RATE * 0.004f));
+			signal[start + i] += 0.95f * decay * noise(random);
+		}
+	}
+	return signal;
+}
+
 const VoiceProblemDetector::Problems *find(const std::vector< VoiceProblemDetector::Problems > &problems,
 										   VoiceProblemDetector::SourceId id) {
 	for (const VoiceProblemDetector::Problems &entry : problems) {
@@ -92,6 +111,7 @@ private slots:
 	void loudBursts();
 	void noBurstsInSpeech();
 	void reset();
+	void retainSources();
 };
 
 void TestVoiceProblemDetector::echoOfOwnVoice() {
@@ -158,18 +178,8 @@ void TestVoiceProblemDetector::noEchoFromQuickAnswers() {
 
 void TestVoiceProblemDetector::loudBursts() {
 	constexpr double seconds = 60;
-	Signal signal            = speech(11, seconds);
-	std::mt19937 random(12);
-	std::uniform_real_distribution< float > noise(-1.0f, 1.0f);
-	for (std::size_t start = 2 * RATE; start + RATE < signal.size(); start += 4 * RATE) {
-		// Bumping into the microphone
-		for (std::size_t i = 0; i < FRAME * 2; ++i) {
-			const float decay = std::exp(-static_cast< float >(i) / (RATE * 0.004f));
-			signal[start + i] += 0.95f * decay * noise(random);
-		}
-	}
 
-	const auto problems                         = run({ { 5, signal } }, seconds);
+	const auto problems                         = run({ { 5, speechWithBursts(11, seconds) } }, seconds);
 	const VoiceProblemDetector::Problems *found = find(problems, 5);
 	QVERIFY(found);
 	QVERIFY(found->harsh);
@@ -187,6 +197,20 @@ void TestVoiceProblemDetector::reset() {
 	detector.addAudio(1, 0, signal.data(), static_cast< unsigned int >(signal.size()), 1, RATE);
 	detector.reset();
 	QVERIFY(detector.analyze(VoiceProblemDetector::FRAME_US * 100).empty());
+}
+
+void TestVoiceProblemDetector::retainSources() {
+	constexpr double seconds = 60;
+	VoiceProblemDetector detector;
+	QVERIFY(find(run(detector, { { 5, speechWithBursts(11, seconds) } }, seconds), 5));
+
+	const std::int64_t now = 1000000000LL + static_cast< std::int64_t >(seconds * 100) * VoiceProblemDetector::FRAME_US;
+	detector.retainSources([](VoiceProblemDetector::SourceId id) { return id == 5; });
+	QVERIFY(find(detector.analyze(now), 5));
+
+	// Someone who left is forgotten, even while what was found about them would still be reported
+	detector.retainSources([](VoiceProblemDetector::SourceId id) { return id != 5; });
+	QVERIFY(detector.analyze(now).empty());
 }
 
 QTEST_APPLESS_MAIN(TestVoiceProblemDetector)

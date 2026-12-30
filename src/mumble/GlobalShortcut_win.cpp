@@ -16,7 +16,9 @@
 
 #include "win.h"
 
+#include <algorithm>
 #include <iomanip>
+#include <limits>
 #include <mutex>
 #include <sstream>
 
@@ -317,8 +319,16 @@ GlobalShortcutWin::GlobalShortcutWin()
 
 GlobalShortcutWin::~GlobalShortcutWin() {
 	requestInterruption();
-	m_condVar.notify_all();
+	wakeUp();
 	wait();
+}
+
+void GlobalShortcutWin::wakeUp() {
+	{
+		// Once the thread holds the mutex, it either sees what changed or is waiting already
+		std::lock_guard< std::mutex > lock(m_wakeUpMutex);
+	}
+	m_condVar.notify_all();
 }
 
 void GlobalShortcutWin::run() {
@@ -385,11 +395,12 @@ void GlobalShortcutWin::run() {
 		qWarning("GlobalShortcutWindows: RegisterRawInputDevices() failed with error %u!", GetLastError());
 	}
 
-	std::mutex mutex;
-	std::unique_lock< decltype(mutex) > lock(mutex);
+	std::unique_lock< std::mutex > lock(m_wakeUpMutex);
 
 	do {
-		m_condVar.wait(lock);
+		// Without checking first, a wake-up that happened while the previous messages were processed would be lost
+		m_condVar.wait(lock, [this]() { return m_msgQueue.peek() || isInterruptionRequested(); });
+		lock.unlock();
 
 		if (bNeedRemap) {
 			remap();
@@ -413,6 +424,8 @@ void GlobalShortcutWin::run() {
 
 			m_msgQueue.pop();
 		}
+
+		lock.lock();
 	} while (!isInterruptionRequested());
 }
 
@@ -517,24 +530,51 @@ void GlobalShortcutWin::injectRawInputMessage(HRAWINPUT handle) {
 			return;
 	}
 
-	m_condVar.notify_all();
+	wakeUp();
 }
 
 void GlobalShortcutWin::processMsgHid(MsgHid &msg) {
+	std::vector< bool > buttons;
+	std::string deviceName;
+	std::string devicePrefix;
+	{
+		// deviceRemoved() changes the devices on the main thread
+		std::lock_guard< std::mutex > lock(m_devicesMutex);
+		if (!updateButtons(msg, buttons, deviceName, devicePrefix)) {
+			return;
+		}
+	}
+
+	for (uint32_t i = 0; i < buttons.size(); ++i) {
+		InputHid input;
+		input.button       = i;
+		input.deviceName   = deviceName;
+		input.devicePrefix = devicePrefix;
+
+		handleButton(QVariant::fromValue(input), buttons[i]);
+	}
+}
+
+bool GlobalShortcutWin::updateButtons(MsgHid &msg, std::vector< bool > &buttons, std::string &deviceName,
+									  std::string &devicePrefix) {
 	auto iter = m_devices.find(msg.deviceHandle);
 	if (iter == m_devices.end()) {
 		iter = addDevice(msg.deviceHandle);
 		if (iter == m_devices.cend()) {
-			return;
+			return false;
 		}
 	}
 
 	auto &device = (*iter).second;
 #ifdef USE_XBOXINPUT
 	if (device.xinput && m_xinput) {
-		return;
+		return false;
 	}
 #endif
+	if (device.buttons.empty()) {
+		return false;
+	}
+
 	auto data = reinterpret_cast< PHIDP_PREPARSED_DATA >(&device.data[0]);
 
 	ULONG nUsages = static_cast< ULONG >(device.buttons.size());
@@ -542,22 +582,20 @@ void GlobalShortcutWin::processMsgHid(MsgHid &msg) {
 	if (HidP_GetUsages(HidP_Input, HID_USAGE_PAGE_BUTTON, 0, &usages[0], &nUsages, data, &msg.reports[0],
 					   msg.reportSize)
 		!= HIDP_STATUS_SUCCESS) {
-		return;
+		return false;
 	}
 
 	device.buttons.assign(device.buttons.size(), false);
 	for (ULONG i = 0; i < nUsages; ++i) {
-		device.buttons[usages[i] - device.usageRange.first] = true;
+		if (usages[i] >= device.usageRange.first && usages[i] <= device.usageRange.second) {
+			device.buttons[usages[i] - device.usageRange.first] = true;
+		}
 	}
 
-	for (uint32_t i = 0; i < device.buttons.size(); ++i) {
-		InputHid input;
-		input.button       = i;
-		input.deviceName   = device.name;
-		input.devicePrefix = device.prefix;
-
-		handleButton(QVariant::fromValue(input), device.buttons[i]);
-	}
+	buttons      = device.buttons;
+	deviceName   = device.name;
+	devicePrefix = device.prefix;
+	return true;
 }
 
 void GlobalShortcutWin::processMsgKeyboard(MsgKeyboard &msg) {
@@ -702,14 +740,26 @@ GlobalShortcutWin::DeviceMap::iterator GlobalShortcutWin::addDevice(const HANDLE
 
 	USHORT nCaps = caps.NumberInputButtonCaps;
 	std::vector< HIDP_BUTTON_CAPS > buttonCaps(nCaps);
-	if (HidP_GetSpecificButtonCaps(HidP_Input, HID_USAGE_PAGE_BUTTON, 0, 0, &buttonCaps[0], &nCaps, data)
-		!= HIDP_STATUS_SUCCESS) {
+	if (nCaps > 0
+		&& HidP_GetSpecificButtonCaps(HidP_Input, HID_USAGE_PAGE_BUTTON, 0, 0, buttonCaps.data(), &nCaps, data)
+			   != HIDP_STATUS_SUCCESS) {
 		return m_devices.end();
 	}
 
-	device.usageRange.first  = buttonCaps[0].Range.UsageMin;
-	device.usageRange.second = buttonCaps[0].Range.UsageMax;
-	device.buttons.resize(device.usageRange.second - device.usageRange.first + 1);
+	// The buttons can be described in several ranges and as single usages. Devices without any (e.g. pedals that only
+	// have axes) are kept with no buttons, so that they aren't looked up again for every report.
+	USAGE usageMin = std::numeric_limits< USAGE >::max();
+	USAGE usageMax = 0;
+	for (USHORT i = 0; i < nCaps; ++i) {
+		const HIDP_BUTTON_CAPS &buttonCap = buttonCaps[i];
+		usageMin = std::min(usageMin, buttonCap.IsRange ? buttonCap.Range.UsageMin : buttonCap.NotRange.Usage);
+		usageMax = std::max(usageMax, buttonCap.IsRange ? buttonCap.Range.UsageMax : buttonCap.NotRange.Usage);
+	}
+	if (usageMin <= usageMax) {
+		device.usageRange.first  = usageMin;
+		device.usageRange.second = usageMax;
+		device.buttons.resize(static_cast< std::size_t >(usageMax - usageMin) + 1);
+	}
 
 	if (device.xinput) {
 		++m_xinputDevices;
@@ -721,6 +771,8 @@ GlobalShortcutWin::DeviceMap::iterator GlobalShortcutWin::addDevice(const HANDLE
 }
 
 void GlobalShortcutWin::deviceRemoved(const HANDLE deviceHandle) {
+	std::lock_guard< std::mutex > lock(m_devicesMutex);
+
 	const auto iter = m_devices.find(deviceHandle);
 	if (iter == m_devices.cend()) {
 		return;
@@ -765,7 +817,12 @@ bool GlobalShortcutWin::xinputIsPressed(const uint8_t bit, const XboxInputState 
 #endif
 void GlobalShortcutWin::processOther() {
 #ifdef USE_XBOXINPUT
-	if (m_xinput && m_xinputDevices > 0) {
+	bool haveXinputDevices = false;
+	{
+		std::lock_guard< std::mutex > lock(m_devicesMutex);
+		haveXinputDevices = m_xinputDevices > 0;
+	}
+	if (m_xinput && haveXinputDevices) {
 		for (uint8_t i = 0; i < XBOXINPUT_MAX_DEVICES; ++i) {
 			XboxInputState state;
 			if (m_xinput->GetState(i, &state) != ERROR_SUCCESS) {

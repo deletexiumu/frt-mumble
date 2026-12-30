@@ -17,6 +17,7 @@
 #include <exception>
 #include <mutex>
 #include <sstream>
+#include <vector>
 #include "CoreAudio.h"
 
 namespace {
@@ -70,11 +71,13 @@ namespace core_audio_utils {
 class CoreAudioException : public std::exception {
 private:
 	QString msg_;
+	/// what() returns a pointer into it, so it has to live as long as the exception
+	QByteArray utf8_;
 public:
-	explicit CoreAudioException(const QString& msg) : msg_(msg) {}
+	explicit CoreAudioException(const QString& msg) : msg_(msg), utf8_(msg.toUtf8()) {}
 	~CoreAudioException() = default;
 
-	const char* what() const noexcept { return msg_.toUtf8().constData(); }
+	const char* what() const noexcept { return utf8_.constData(); }
 	QString getMessage() const noexcept { return msg_; }
 };
 
@@ -1114,7 +1117,6 @@ CoreAudioOutput::CoreAudioOutput() {
 void CoreAudioOutput::run() {
 	OSStatus err;
 	AudioStreamBasicDescription fmt;
-	unsigned int chanmasks[32];
 	AudioDeviceID devId = 0;
 	UInt32 len;
 	AudioObjectPropertyAddress propertyAddress = { 0, kAudioDevicePropertyScopeOutput,
@@ -1198,9 +1200,11 @@ void CoreAudioOutput::run() {
 		eSampleFormat = SampleShort;
 	}
 
+	// The audio goes to the first two channels, any further ones stay silent
+	std::vector< unsigned int > chanmasks(std::max(iChannels, 2u), 0);
 	chanmasks[0] = SPEAKER_FRONT_LEFT;
 	chanmasks[1] = SPEAKER_FRONT_RIGHT;
-	initializeMixer(chanmasks);
+	initializeMixer(chanmasks.data());
 
 	if (eSampleFormat == SampleFloat) {
 		fmt.mFormatFlags    = kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked;

@@ -345,6 +345,13 @@ void OverlayClient::readyReadMsgInit(unsigned int length) {
 
 	OverlayMsgInit *omi = &omMsg.omi;
 
+	// Larger sizes would overflow the size of the shared memory
+	constexpr unsigned int MAX_SIZE = 16384;
+	if (omi->uiWidth == 0 || omi->uiHeight == 0 || omi->uiWidth > MAX_SIZE || omi->uiHeight > MAX_SIZE) {
+		qWarning() << "OverlayClient: Ignoring invalid size" << omi->uiWidth << omi->uiHeight;
+		return;
+	}
+
 	iWidth  = static_cast< int >(omi->uiWidth);
 	iHeight = static_cast< int >(omi->uiHeight);
 	qrLast  = QRect();
@@ -375,6 +382,13 @@ void OverlayClient::readyReadMsgInit(unsigned int length) {
 	QTimer::singleShot(0, o, SLOT(updateOverlay()));
 }
 
+void OverlayClient::dropConnection() {
+	// Otherwise the length of the rejected message would be used for the data that arrives next
+	omMsg.omh.iLength = -1;
+	// Closing the connection deletes this object, which must not happen while it is still in use
+	QMetaObject::invokeMethod(qlsSocket, &QLocalSocket::abort, Qt::QueuedConnection);
+}
+
 void OverlayClient::readyRead() {
 	while (true) {
 		quint64 ready = static_cast< quint64 >(qlsSocket->bytesAvailable());
@@ -386,7 +400,7 @@ void OverlayClient::readyRead() {
 				qlsSocket->read(omMsg.headerbuffer, sizeof(OverlayMsgHeader));
 				if ((omMsg.omh.uiMagic != OVERLAY_MAGIC_NUMBER) || (omMsg.omh.iLength < 0)
 					|| (omMsg.omh.iLength > static_cast< int >(sizeof(OverlayMsgShmem)))) {
-					disconnect();
+					dropConnection();
 					return;
 				}
 				ready -= sizeof(OverlayMsgHeader);
@@ -397,7 +411,7 @@ void OverlayClient::readyRead() {
 			qint64 length = qlsSocket->read(omMsg.msgbuffer, omMsg.omh.iLength);
 
 			if (length != omMsg.omh.iLength) {
-				disconnect();
+				dropConnection();
 				return;
 			}
 

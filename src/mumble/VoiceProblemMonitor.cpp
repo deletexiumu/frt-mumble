@@ -42,6 +42,13 @@ void VoiceProblemMonitor::update() {
 	}
 	m_running = true;
 
+	{
+		// Otherwise the audio of everyone who ever talked would be analyzed until the connection ends, and a user who
+		// gets the session of someone who left would inherit what was found about them
+		QReadLocker lock(&ClientUser::c_qrwlUsers);
+		detector.retainSources([](VoiceProblemDetector::SourceId id) { return ClientUser::c_qmUsers.contains(id); });
+	}
+
 	QHash< unsigned int, VoiceProblemDetector::Problems > found;
 	for (const VoiceProblemDetector::Problems &problems : detector.analyze(VoiceProblemDetector::now())) {
 		found.insert(problems.source, problems);
@@ -50,12 +57,6 @@ void VoiceProblemMonitor::update() {
 	QList< QPair< ClientUser *, VoiceProblemDetector::Problems > > changed;
 	{
 		QReadLocker lock(&ClientUser::c_qrwlUsers);
-		for (auto it = found.cbegin(); it != found.cend(); ++it) {
-			if (!ClientUser::c_qmUsers.contains(it.key())) {
-				// Sessions get reused
-				detector.removeSource(it.key());
-			}
-		}
 		for (ClientUser *user : ClientUser::c_qmUsers) {
 			VoiceProblemDetector::Problems problems = found.value(user->uiSession);
 			problems.source                         = user->uiSession;
