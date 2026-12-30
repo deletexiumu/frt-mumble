@@ -183,6 +183,17 @@ reformat anything under `3rdparty/`. CI also rejects CRLF line endings.
 
 `docs/dev/TheMumbleSourceCode.md` gives a more detailed introduction.
 
+## Keep the list of differences from the original current
+
+`docs/vs-mumble.md` (Chinese) and `docs/vs-mumble.en.md` (English) list every
+user-visible improvement over the original Mumble and every bug of the original
+that is fixed here, each with the version that introduced it. When a change adds
+such an improvement or fixes such a bug, add a row to both files in the same
+pull request, with the version the change will be released in. Bugs in features
+that only exist in this repository belong in the release notes, not in this
+list. If the change is one of the main features, also update the summary in all
+`README*.md` files, including the number of fixed bugs.
+
 ## Keep documentation in sync with source changes
 
 Before finishing a change, check whether anything in `docs/` describes what
