@@ -12,16 +12,7 @@
 
 #include "OSInfo.h"
 
-#include "Version.h"
-
-#include <QtCore/QCryptographicHash>
 #include <QtCore/QSysInfo>
-#include <QtNetwork/QNetworkInterface>
-#include <QtXml/QDomDocument>
-
-#if defined(Q_OS_WIN)
-#	include <intrin.h>
-#endif
 
 #if defined(Q_OS_MACOS)
 #	include <Carbon/Carbon.h>
@@ -143,45 +134,6 @@ QString OSInfo::getArchitecture(const bool build) {
 	return architecture;
 }
 
-QString OSInfo::getMacHash(const QList< QHostAddress > &qlBind) {
-	QString first, second, third;
-	for (const QNetworkInterface &qni : QNetworkInterface::allInterfaces()) {
-		if (!qni.isValid())
-			continue;
-		if (qni.flags() & QNetworkInterface::IsLoopBack)
-			continue;
-		if (qni.hardwareAddress().isEmpty())
-			continue;
-
-		QString hash = QString::fromUtf8(
-			QCryptographicHash::hash(qni.hardwareAddress().toUtf8(), QCryptographicHash::Sha1).toHex());
-
-		if (third.isEmpty() || third > hash)
-			third = hash;
-
-		if (!(qni.flags() & (QNetworkInterface::IsUp | QNetworkInterface::IsRunning)))
-			continue;
-
-		if (second.isEmpty() || second > hash)
-			second = hash;
-
-		for (const QNetworkAddressEntry &qnae : qni.addressEntries()) {
-			const QHostAddress &qha = qnae.ip();
-			if (qlBind.isEmpty() || qlBind.contains(qha)) {
-				if (first.isEmpty() || first > hash)
-					first = hash;
-			}
-		}
-	}
-	if (!first.isEmpty())
-		return first;
-	if (!second.isEmpty())
-		return second;
-	if (!third.isEmpty())
-		return third;
-	return QString();
-}
-
 QString OSInfo::getOS() {
 #if defined(Q_OS_WIN)
 	return QLatin1String("Windows");
@@ -274,96 +226,4 @@ QString OSInfo::getOSVersion() {
 #else
 	return QSysInfo::productVersion();
 #endif
-}
-
-void OSInfo::fillXml(QDomDocument &doc, QDomElement &root, const QList< QHostAddress > &qlBind) {
-	QDomElement tag = doc.createElement(QLatin1String("machash"));
-	root.appendChild(tag);
-	QDomText t = doc.createTextNode(getMacHash(qlBind));
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("arch"));
-	root.appendChild(tag);
-	t = doc.createTextNode(getArchitecture(true));
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("version"));
-	root.appendChild(tag);
-	t = doc.createTextNode(Version::getRelease());
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("release"));
-	root.appendChild(tag);
-	t = doc.createTextNode(Version::getRelease());
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("os"));
-	root.appendChild(tag);
-	t = doc.createTextNode(getOS());
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("osarch"));
-	root.appendChild(tag);
-	t = doc.createTextNode(getArchitecture(false));
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("osver"));
-	root.appendChild(tag);
-	t = doc.createTextNode(getOSVersion());
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("osverbose"));
-	root.appendChild(tag);
-	t = doc.createTextNode(getOSDisplayableVersion(false));
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("qt"));
-	root.appendChild(tag);
-	t = doc.createTextNode(QString::fromLatin1(qVersion()));
-	tag.appendChild(t);
-
-	QString cpu_id, cpu_extid;
-	bool bSSE2 = false;
-#if defined(Q_OS_WIN)
-#	define regstr(x) QString::fromLatin1(reinterpret_cast< const char * >(&x), 4)
-	int chop;
-	int cpuinfo[4];
-
-	__cpuid(cpuinfo, 1);
-	bSSE2 = (cpuinfo[3] & 0x04000000);
-
-	__cpuid(cpuinfo, 0);
-
-	cpu_id = regstr(cpuinfo[1]) + regstr(cpuinfo[3]) + regstr(cpuinfo[2]);
-
-	for (unsigned int j = 2; j <= 4; ++j) {
-		__cpuid(cpuinfo, 0x80000000 + j);
-		cpu_extid += regstr(cpuinfo[0]) + regstr(cpuinfo[1]) + regstr(cpuinfo[2]) + regstr(cpuinfo[3]);
-	}
-
-	cpu_id = cpu_id.trimmed();
-	chop   = cpu_id.indexOf(QLatin1Char('\0'));
-	if (chop != -1)
-		cpu_id.truncate(chop);
-
-	cpu_extid = cpu_extid.trimmed();
-	chop      = cpu_extid.indexOf(QLatin1Char('\0'));
-	if (chop != -1)
-		cpu_extid.truncate(chop);
-#endif
-
-	tag = doc.createElement(QLatin1String("cpu_id"));
-	root.appendChild(tag);
-	t = doc.createTextNode(cpu_id);
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("cpu_extid"));
-	root.appendChild(tag);
-	t = doc.createTextNode(cpu_extid);
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("cpu_sse2"));
-	root.appendChild(tag);
-	t = doc.createTextNode(QString::number(bSSE2 ? 1 : 0));
-	tag.appendChild(t);
 }

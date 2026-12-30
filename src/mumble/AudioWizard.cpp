@@ -42,7 +42,6 @@ AudioWizard::AudioWizard(QWidget *p) : QWizard(p) {
 	Accessibility::setDescriptionFromLabel(qrbQualityCustom, qlQualityCustom);
 
 	// Done
-	qcbUsage->setChecked(Global::get().s.bUsage);
 
 	// Device
 	if (AudioOutputRegistrar::qmNew) {
@@ -403,7 +402,6 @@ void AudioWizard::accept() {
 		}
 	}
 
-	Global::get().s.bUsage = qcbUsage->isChecked();
 	restartAudio(false);
 	Global::get().bInAudioWizard = false;
 	QWizard::accept();

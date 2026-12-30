@@ -25,6 +25,7 @@
 
 #include "IPCUtils.h"
 
+#include <QtCore/QBuffer>
 #include <QtCore/QtEndian>
 #include <QtGui/QFocusEvent>
 #include <QtGui/QImageReader>

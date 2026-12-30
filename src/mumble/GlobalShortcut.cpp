@@ -625,8 +625,6 @@ GlobalShortcutConfig::GlobalShortcutConfig(Settings &st) : ConfigWidget(st) {
 
 	qcbEnableGlobalShortcuts->setVisible(canDisable);
 
-	qlWaylandNote->setVisible(false);
-
 #ifdef Q_OS_MACOS
 	// Help Mac users enable accessibility access for Mumble...
 	label->setText(tr("<b>Shortcuts don't work at the moment, including push-to-talk.</b> macOS has to allow Mumble to "

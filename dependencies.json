@@ -1,11 +1,6 @@
 {
 	"dependencies": [
 		{
-			"name": "ALSA",
-			"website": "https://alsa-project.org",
-			"license": "LGPL-2.1-only"
-		},
-		{
 			"name": "arc4random_uniform",
 			"website": "https://www.openbsd.org",
 			"license": "ISC"
@@ -62,24 +57,9 @@
 			"license": "GPL-2.0-only"
 		},
 		{
-			"name": "Ice",
-			"website": "https://zeroc.com/ice",
-			"license": "GPL-2.0-only"
-		},
-		{
-			"name": "MariaDB",
-			"website": "https://mariadb.org",
-			"license": "LGPL-2.1-or-later"
-		},
-		{
 			"name": "MinHook",
 			"license": "BSD-2-Clause",
 			"source_code": "https://github.com/TsudaKageyu/minhook"
-		},
-		{
-			"name": "MySQL",
-			"website": "https://www.mysql.com",
-			"license": "GPL-1.0+"
 		},
 		{
 			"name": "nlohmann_json",
@@ -123,11 +103,6 @@
 				"PocoZip"
 			],
 			"license": "BSL-1.0"
-		},
-		{
-			"name": "PostgreSQL",
-			"website": "https://www.postgresql.org",
-			"license": "PostgreSQL"
 		},
 		{
 			"name": "Protobuf",
@@ -193,27 +168,11 @@
 			"cmake_target": "SndFile::sndfile"
 		},
 		{
-			"name": "Soci",
-			"license": "BSL-1.0",
-			"source_code": "https://github.com/SOCI/soci.git",
-			"tracked_version": "v4.1.4",
-			"cmake_target": "SOCI::SOCI"
-		},
-		{
 			"name": "spdlog",
 			"license": "MIT",
 			"source_code": "https://github.com/gabime/spdlog.git",
 			"tracked_version": "v1.17.0",
 			"cmake_target": "spdlog::spdlog"
-		},
-		{
-			"name": "speech-dispatcher",
-			"components": [
-				"speechd",
-				"SpeechDispatcher"
-			],
-			"license": "LGPL-2.1-or-later",
-			"source_code": "https://github.com/brailcom/speechd"
 		},
 		{
 			"name": "SpeexDSP",
@@ -245,11 +204,6 @@
 			"name": "Vulkan",
 			"website": "https://www.vulkan.org",
 			"license": "Apache-2.0"
-		},
-		{
-			"name": "X11",
-			"website": "https://www.x.org",
-			"license": "X11"
 		},
 		{
 			"name": "ZLib",

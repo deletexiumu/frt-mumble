@@ -18,7 +18,6 @@
 #include "Mumble.pb.h"
 #include "MumbleProtocol.h"
 #include "QtUtils.h"
-#include "Usage.h"
 #include "UserLocalNicknameDialog.h"
 
 #include <memory>
@@ -197,7 +196,6 @@ public:
 	unsigned int uiNewHardware;
 #endif
 protected:
-	Usage uUsage;
 	QTimer *qtReconnect;
 	std::unique_ptr< NotificationSoundBlocker > m_reconnectSoundBlocker;
 

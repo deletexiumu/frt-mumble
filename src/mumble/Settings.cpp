@@ -933,7 +933,6 @@ void Settings::legacyLoad(const QString &path) {
 
 	LOAD(bHideInTray, "ui/hidetray");
 	LOAD(bStateInTray, "ui/stateintray");
-	LOAD(bUsage, "ui/usage");
 	LOAD(bShowUserCount, "ui/showusercount");
 	LOAD(bShowVolumeAdjustments, "ui/showVolumeAdjustments");
 	LOAD(bShowNicknamesOnly, "ui/showNicknamesOnly");

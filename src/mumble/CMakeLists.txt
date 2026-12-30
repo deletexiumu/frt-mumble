@@ -207,8 +207,6 @@ set(MUMBLE_SOURCES
 	"Tokens.ui"
 	"Translations.cpp"
 	"Translations.h"
-	"Usage.cpp"
-	"Usage.h"
 	"UserEdit.cpp"
 	"UserEdit.h"
 	"UserEdit.ui"

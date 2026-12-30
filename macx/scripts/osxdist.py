@@ -97,16 +97,6 @@ def identitysign(path, identity):
 	return Popen(('codesign', '--verify', '--deep', '--strict', path)).wait()
 
 class AppBundle(object):
-	def copy_helper(self, fn):
-		'''
-			Copy a helper binary into the Mumble app bundle.
-		'''
-		if os.path.exists(os.path.join(self.bundle, '..', fn)):
-			print(' * Copying helper binary: %s' % fn)
-			src = os.path.join(self.bundle, '..', fn)
-			dst = os.path.join(self.bundle, 'Contents', 'MacOS', fn)
-			shutil.copy(src, dst)
-
 	def copy_resources(self, rsrcs):
 		'''
 			Copy needed resources into our bundle.
@@ -132,7 +122,7 @@ class AppBundle(object):
 		dst = os.path.join(self.bundle, 'Contents', 'Codecs')
 		if not os.path.exists(dst):
 			os.makedirs(dst)
-		codecs = (os.path.join(options.binary_dir, 'libcelt0.0.7.0.dylib'), os.path.join(options.binary_dir, 'libopus.dylib'))
+		codecs = (os.path.join(options.binary_dir, 'libopus.dylib'),)
 		for codec in codecs:
 			if os.path.exists(codec):
 				shutil.copy(codec, dst)
@@ -274,7 +264,6 @@ def package_client():
 		print(' * Signing binaries with Developer ID `%s\'' % options.developer_id)
 		binaries = (
 			os.path.join(options.binary_dir, 'frtble.app'),
-			os.path.join(options.binary_dir, 'frtble.app/Contents/Codecs/libcelt0.0.7.0.dylib'),
 			os.path.join(options.binary_dir, 'frtble.app/Contents/Codecs/libopus.dylib'),
 		)
 		availableBinaries = [bin for bin in binaries if os.path.exists(bin)]

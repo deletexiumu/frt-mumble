@@ -36,6 +36,7 @@
 #include "crypto/CryptStateOCB2.h"
 
 #include <QPainter>
+#include <QtCore/QBuffer>
 #include <QtCore/QtEndian>
 #include <QtGui/QImageReader>
 #include <QtNetwork/QSslConfiguration>
