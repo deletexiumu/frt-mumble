@@ -283,6 +283,12 @@ protected:
 
 	static void adjustBandwidth(int bitspersec, int &bitrate, int &frames, bool &allowLowDelay);
 
+	/// The longest audio packet in 10 ms frames. Official Mumble 1.5 clients can't decode longer packets and play them
+	/// as silence.
+	static constexpr int MAX_FRAMES_PER_PACKET = 6;
+	/// @returns The configured frames per packet, limited to what every client can play
+	static int configuredFramesPerPacket();
+
 	bool bUserIsMuted;
 
 signals:
