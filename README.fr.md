@@ -34,6 +34,7 @@ Voici les principaux changements. Toutes les améliorations et les bugs corrigé
 - **Les salons ne se déplient plus tout seuls** : au départ, seuls les salons qui vous concernent sont dépliés. Ce que vous dépliez ou repliez est mémorisé pour chaque serveur.
 - **Les salons fréquents en un clic** : ajoutez des salons aux favoris ou choisissez parmi ceux que vous rejoignez ou écoutez souvent.
 - **Les annonces restent visibles** : l'annonce du serveur est épinglée au-dessus du journal. Les allées et venues qui ne vous concernent pas sont masquées tant que vous n'affichez pas le journal complet.
+- **Les salons écoutés sont conservés** : après avoir quitté, redémarré ou s'être reconnecté, les salons que vous écoutiez reviennent avec leur volume.
 - Les résultats de recherche distinguent les salons de même nom.
 
 ### Voix et réduction du bruit
@@ -72,6 +73,7 @@ Mesuré en décembre 2026, les deux versions avec les mêmes réglages et sur le
 ### Mises à jour
 
 - Recherche et installe les mises à jour automatiquement. Elles sont signées. Cela se désactive dans Réglages > Réseau.
+- Le bouton de recherche de mises à jour, au bout de la barre d'outils, vérifie tout de suite s'il existe une nouvelle version.
 
 ### Ce qui a été retiré
 

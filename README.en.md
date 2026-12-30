@@ -34,6 +34,7 @@ These are the main changes. See [How frtble differs from the original Mumble](do
 - **Channels stay collapsed**: Only channels that concern you are expanded by default. What you expand or collapse is remembered per server.
 - **Frequent channels in one click**: Mark channels as favorites, or pick from those you often enter or listen to.
 - **Announcements stay visible**: The server's announcement is pinned above the log. Users coming and going elsewhere are hidden unless you switch to the full log.
+- **Listened channels stay**: The channels you listened to, with their volume, come back after quitting, restarting or reconnecting.
 - Search results tell channels with the same name apart.
 
 ### Voice and noise suppression
@@ -72,6 +73,7 @@ Measured in December 2026, both versions with the same settings on the same test
 ### Updates
 
 - Checks for updates and installs them on its own. Updates are signed. This can be turned off in Settings > Network.
+- The "Check for Updates" button at the right end of the toolbar checks right away.
 
 ### Removed
 

@@ -34,6 +34,7 @@ Estos son los cambios principales. Todas las mejoras y los errores corregidos, c
 - **Los canales no se despliegan solos**: al principio solo se despliegan los canales que te afectan. Lo que despliegas o pliegas se recuerda para cada servidor.
 - **Canales habituales con un clic**: marca canales como favoritos o elige entre los que más visitas o escuchas.
 - **Los anuncios no se pierden**: el anuncio del servidor queda fijo encima del registro. Las entradas y salidas que no te afectan se ocultan hasta que cambies al registro completo.
+- **Los canales que escuchas se conservan**: al salir, reiniciar o volver a conectar, vuelven los canales que escuchabas con su volumen.
 - Los resultados de búsqueda distinguen los canales con el mismo nombre.
 
 ### Voz y supresión de ruido
@@ -72,6 +73,7 @@ Medido en diciembre de 2026, ambas versiones con los mismos ajustes y en el mism
 ### Actualizaciones
 
 - Busca e instala las actualizaciones por sí solo. Las actualizaciones van firmadas. Se puede desactivar en Ajustes > Red.
+- El botón de buscar actualizaciones, al final de la barra de herramientas, comprueba al momento si hay una versión nueva.
 
 ### Eliminado
 
