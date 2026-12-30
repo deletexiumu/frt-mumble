@@ -6,7 +6,7 @@
 // Checks for, downloads and installs client updates (docs/dev/updates.md).
 //
 // - Automatic checks run 10 s after the start (if the last check is at least an hour old) and then once a
-//   day; the timer wakes up every hour. Menu "Help > Check for Updates" checks right away.
+//   day; the timer wakes up every hour. "Help > Check for Updates" and its toolbar button check right away.
 // - The manifest sources are tried in order (the CDN, then GitHub). A source fails on a network error, a
 //   bad signature, a malformed manifest or a sequence older than one accepted before.
 // - With automatic installation on, a newer release is downloaded in the background and installed when
