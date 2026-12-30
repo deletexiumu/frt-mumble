@@ -59,7 +59,9 @@ public:
 	//! Render text with current font.
 	BasepointPixmap createPixmap(QColor col);
 	//! Render text to fit a bounding box.
-	BasepointPixmap createPixmap(unsigned int maxwidth, unsigned int height, QColor col);
+	//! @param elideMode Which part to leave out if the text is too long
+	BasepointPixmap createPixmap(unsigned int maxwidth, unsigned int height, QColor col,
+								 Qt::TextElideMode elideMode = Qt::ElideRight);
 };
 
 #endif //_OVERLAYTEXT_H

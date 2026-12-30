@@ -10,6 +10,24 @@
 
 #include "Overlay.h"
 
+/// The areas of the parts of a user, in pixels
+struct OverlayUserLayout {
+	QRectF name;
+	QRectF channel;
+	QRectF mutedDeafened;
+	QRectF avatar;
+	/// The width of the longest name that fits without the icon for muted and deafened users covering it
+	qreal nameSpace;
+
+	/// Uses the areas from the settings and widens the one of the name if it is too narrow. The parts next to the name
+	/// move accordingly.
+	/// @param scale The size in pixels of one unit of the areas in the settings
+	/// @param nameWidth The width in pixels of the name that has to fit
+	OverlayUserLayout(const OverlaySettings &settings, qreal scale, qreal nameWidth = 0);
+
+	QRectF boundingRect() const;
+};
+
 class OverlayUser : public OverlayGroup {
 private:
 	Q_DISABLE_COPY(OverlayUser)
@@ -36,12 +54,19 @@ protected:
 	QByteArray qbaAvatar;
 
 	void setup();
+	/// @returns The width of the box's border in pixels or 0 if there is none
+	qreal boxPenWidth() const;
 
 public:
 	OverlayUser(ClientUser *cu, unsigned int uiSize, OverlaySettings *osptr);
 	OverlayUser(Settings::TalkState ts, unsigned int uiSize, OverlaySettings *osptr);
-	void updateUser();
+	/// @param maxNameWidth The width in pixels above which the beginning of the name is left out
+	void updateUser(unsigned int maxNameWidth);
 	void updateLayout();
+	/// @returns The width of the displayed name in pixels or 0 if there is none
+	int nameWidth() const;
+	/// Moves all parts to the given areas
+	void setLayout(const OverlayUserLayout &layout);
 
 	int type() const Q_DECL_OVERRIDE;
 	static QRectF scaledRect(const QRectF &qr, qreal scale);

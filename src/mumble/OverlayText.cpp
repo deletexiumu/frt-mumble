@@ -95,7 +95,8 @@ BasepointPixmap OverlayTextLine::createPixmap(QColor col) {
 				  QPoint(static_cast< int >(fXCorrection + 0.5f), static_cast< int >(fYCorrection + fAscent + 0.5f)));
 }
 
-BasepointPixmap OverlayTextLine::createPixmap(unsigned int maxwidth, unsigned int height, QColor col) {
+BasepointPixmap OverlayTextLine::createPixmap(unsigned int maxwidth, unsigned int height, QColor col,
+											  Qt::TextElideMode elideMode) {
 	float twice_edge = 2.0f * fEdge;
 
 	if (!height || !maxwidth)
@@ -161,7 +162,7 @@ BasepointPixmap OverlayTextLine::createPixmap(unsigned int maxwidth, unsigned in
 		// eliding by previously calculated width
 		if ((bb.width() * scale) + twice_edge > maxwidth) {
 			int eliding_width = static_cast< int >((static_cast< float >(maxwidth) / scale) - twice_edge + 0.5f);
-			QString str       = fm.elidedText(qsText, Qt::ElideRight, eliding_width);
+			QString str       = fm.elidedText(qsText, elideMode, eliding_width);
 
 			// use ellipsis as shortest possible string
 			if (str.trimmed().isEmpty()) {

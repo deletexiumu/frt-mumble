@@ -19,6 +19,45 @@
 
 #include <QtGui/QImageReader>
 
+OverlayUserLayout::OverlayUserLayout(const OverlaySettings &settings, qreal scale, qreal nameWidth)
+	: name(OverlayUser::scaledRect(settings.qrfUserName, scale)),
+	  channel(OverlayUser::scaledRect(settings.qrfChannel, scale)),
+	  mutedDeafened(OverlayUser::scaledRect(settings.qrfMutedDeafened, scale)),
+	  avatar(OverlayUser::scaledRect(settings.qrfAvatar, scale)), nameSpace(name.width()) {
+	const bool centered   = settings.qaUserName & Qt::AlignHCenter;
+	const bool growsLeft  = centered || (settings.qaUserName & Qt::AlignRight);
+	const bool growsRight = centered || !growsLeft;
+
+	if (settings.bMutedDeafened && mutedDeafened.intersects(name)) {
+		const bool iconIsRight = mutedDeafened.center().x() > name.center().x();
+		if (iconIsRight ? growsRight : growsLeft) {
+			nameSpace = qMax(0.0, nameSpace - (centered ? 2 : 1) * mutedDeafened.intersected(name).width());
+		}
+	}
+
+	const qreal growth = qMax(0.0, nameWidth - nameSpace);
+	const qreal left   = growsLeft ? (centered ? growth / 2 : growth) : 0;
+	const qreal right  = growth - left;
+
+	for (QRectF *part : { &channel, &mutedDeafened, &avatar }) {
+		if (part->bottom() <= name.top() || part->top() >= name.bottom()) {
+			continue;
+		}
+		if (part->center().x() < name.center().x()) {
+			part->translate(-left, 0);
+		} else if (part->center().x() > name.center().x()) {
+			part->translate(right, 0);
+		}
+	}
+
+	name.adjust(-left, 0, right, 0);
+	nameSpace += growth;
+}
+
+QRectF OverlayUserLayout::boundingRect() const {
+	return avatar | channel | mutedDeafened | name;
+}
+
 OverlayUser::OverlayUser(ClientUser *cu, unsigned int height, OverlaySettings *osptr)
 	: OverlayGroup(), os(osptr), uiSize(height), cuUser(cu), tsColor(Settings::Passive) {
 	setup();
@@ -100,43 +139,25 @@ void OverlayUser::updateLayout() {
 		qgpiDeafened->setPixmap(QPixmap::fromImage(qir.read()));
 	}
 
-	qgpiMuted->setPos(alignedPosition(scaledRect(os->qrfMutedDeafened, uiSize * os->fZoom), qgpiMuted->boundingRect(),
-									  os->qaMutedDeafened));
 	qgpiMuted->setZValue(1.0f);
 	qgpiMuted->setOpacity(os->fMutedDeafened);
 
-	qgpiDeafened->setPos(alignedPosition(scaledRect(os->qrfMutedDeafened, uiSize * os->fZoom),
-										 qgpiDeafened->boundingRect(), os->qaMutedDeafened));
 	qgpiDeafened->setZValue(1.0f);
 	qgpiDeafened->setOpacity(os->fMutedDeafened);
 
-	qgpiAvatar->setPos(0.0f, 0.0f);
 	qgpiAvatar->setOpacity(os->fAvatar);
 
 	for (int i = 0; i < NAME_COUNT; ++i) {
-		qgpiName[i]->setPos(0.0f, 0.0f);
 		qgpiName[i]->setZValue(2.0f);
 		qgpiName[i]->setOpacity(os->fUserName);
 	}
-	qgpiChannel->setPos(0.0f, 0.0f);
 	qgpiChannel->setZValue(3.0f);
 	qgpiChannel->setOpacity(os->fChannel);
 
-	const QRectF childrenBounds = os->qrfAvatar | os->qrfChannel | os->qrfMutedDeafened | os->qrfUserName;
-
-	const bool haspen =
-		(os->qcBoxPen != os->qcBoxFill) && (!qFuzzyCompare(static_cast< float >(os->qcBoxPen.alphaF()), 0.0f));
-	const qreal pw  = haspen ? qMax< qreal >(1.0f, os->fBoxPenWidth * uiSize * os->fZoom) : 0.0f;
-	const qreal pad = os->fBoxPad * uiSize * os->fZoom;
-	QPainterPath pp;
-	pp.addRoundedRect(childrenBounds.x() * uiSize * os->fZoom + -pw / 2.0f - pad,
-					  childrenBounds.y() * uiSize * os->fZoom + -pw / 2.0f - pad,
-					  childrenBounds.width() * uiSize * os->fZoom + pw + 2.0f * pad,
-					  childrenBounds.height() * uiSize * os->fZoom + pw + 2.0f * pad, 2.0f * pw, 2.0f * pw);
-	qgpiBox->setPath(pp);
+	const qreal pw = boxPenWidth();
 	qgpiBox->setPos(0.0f, 0.0f);
 	qgpiBox->setZValue(-1.0f);
-	qgpiBox->setPen(haspen ? QPen(os->qcBoxPen, pw) : Qt::NoPen);
+	qgpiBox->setPen(pw > 0 ? QPen(os->qcBoxPen, pw) : Qt::NoPen);
 	qgpiBox->setBrush(qFuzzyCompare(static_cast< float >(os->qcBoxFill.alphaF()), 0.0f) ? Qt::NoBrush : os->qcBoxFill);
 	qgpiBox->setOpacity(1.0f);
 
@@ -161,7 +182,36 @@ void OverlayUser::updateLayout() {
 	}
 }
 
-void OverlayUser::updateUser() {
+qreal OverlayUser::boxPenWidth() const {
+	const bool haspen =
+		(os->qcBoxPen != os->qcBoxFill) && (!qFuzzyCompare(static_cast< float >(os->qcBoxPen.alphaF()), 0.0f));
+	return haspen ? qMax< qreal >(1.0f, os->fBoxPenWidth * uiSize * os->fZoom) : 0.0f;
+}
+
+int OverlayUser::nameWidth() const {
+	return qgpiName[0]->pixmap().width();
+}
+
+void OverlayUser::setLayout(const OverlayUserLayout &layout) {
+	const auto align = [](QGraphicsPixmapItem *item, const QRectF &area, Qt::Alignment alignment) {
+		item->setPos(alignedPosition(area, item->boundingRect(), alignment));
+	};
+
+	for (QGraphicsPixmapItem *name : qgpiName)
+		align(name, layout.name, os->qaUserName);
+	align(qgpiChannel, layout.channel, os->qaChannel);
+	align(qgpiMuted, layout.mutedDeafened, os->qaMutedDeafened);
+	align(qgpiDeafened, layout.mutedDeafened, os->qaMutedDeafened);
+	align(qgpiAvatar, layout.avatar, os->qaAvatar);
+
+	const qreal pw     = boxPenWidth();
+	const qreal margin = pw / 2.0f + os->fBoxPad * uiSize * os->fZoom;
+	QPainterPath pp;
+	pp.addRoundedRect(layout.boundingRect().adjusted(-margin, -margin, margin, margin), 2.0f * pw, 2.0f * pw);
+	qgpiBox->setPath(pp);
+}
+
+void OverlayUser::updateUser(unsigned int maxNameWidth) {
 	const double scaleFactor = uiSize * os->fZoom;
 
 	if (os->bUserName && (qgpiName[0]->pixmap().isNull() || (cuUser && (qsName != cuUser->qsName)))) {
@@ -170,16 +220,8 @@ void OverlayUser::updateUser() {
 
 		OverlayTextLine tl(qsName, os->qfUserName);
 		for (int i = 0; i < NAME_COUNT; ++i) {
-			const QPixmap &pm = tl.createPixmap(roundToUInt(os->qrfUserName.width() * scaleFactor),
-												roundToUInt(os->qrfUserName.height() * scaleFactor),
-												os->qcUserName[static_cast< std::size_t >(i)]);
-			qgpiName[i]->setPixmap(pm);
-
-			if (i == 0)
-				qgpiName[0]->setPos(alignedPosition(scaledRect(os->qrfUserName, uiSize * os->fZoom),
-													qgpiName[0]->boundingRect(), os->qaUserName));
-			else
-				qgpiName[i]->setPos(qgpiName[0]->pos());
+			qgpiName[i]->setPixmap(tl.createPixmap(maxNameWidth, roundToUInt(os->qrfUserName.height() * scaleFactor),
+												   os->qcUserName[static_cast< std::size_t >(i)], Qt::ElideLeft));
 		}
 	}
 
@@ -191,8 +233,6 @@ void OverlayUser::updateUser() {
 								.createPixmap(roundToUInt(os->qrfChannel.width() * scaleFactor),
 											  roundToUInt(os->qrfChannel.height() * scaleFactor), os->qcChannel);
 		qgpiChannel->setPixmap(pm);
-		qgpiChannel->setPos(alignedPosition(scaledRect(os->qrfChannel, uiSize * os->fZoom), qgpiChannel->boundingRect(),
-											os->qaChannel));
 	}
 
 	if (os->bAvatar && (qgpiAvatar->pixmap().isNull() || (cuUser && (qbaAvatar != cuUser->qbaTextureHash)))) {
@@ -223,8 +263,6 @@ void OverlayUser::updateUser() {
 		}
 
 		qgpiAvatar->setPixmap(QPixmap::fromImage(img));
-		qgpiAvatar->setPos(
-			alignedPosition(scaledRect(os->qrfAvatar, uiSize * os->fZoom), qgpiAvatar->boundingRect(), os->qaAvatar));
 	}
 
 	qgpiAvatar->setVisible(os->bAvatar);

@@ -1,0 +1,208 @@
+// Copyright The Mumble Developers. All rights reserved.
+// Use of this source code is governed by a BSD-style license
+// that can be found in the LICENSE file at the root of the
+// Mumble source tree or at <https://www.mumble.info/LICENSE>.
+
+#include "Channel.h"
+#include "ClientUser.h"
+#include "OverlayText.h"
+#include "OverlayUser.h"
+#include "OverlayUserGroup.h"
+#include "Global.h"
+
+#include <QtCore/QTemporaryDir>
+#include <QtTest>
+#include <QtWidgets/QApplication>
+#include <QtWidgets/QGraphicsScene>
+
+static const QRectF SCENE(0, 0, 1600, 1000);
+static const QString SHORT_NAME = QStringLiteral("Ann");
+static const QString LONG_NAME  = QStringLiteral("FRT-EXAMPLE-Somebody/Main Character/Second Character");
+
+class TestOverlayUserGroup : public QObject {
+	Q_OBJECT
+
+private:
+	QTemporaryDir m_dir;
+	Channel *m_channel = nullptr;
+
+	struct Fixture {
+		OverlaySettings settings;
+		QGraphicsScene scene;
+		OverlayUserGroup overlay;
+
+		Fixture() : scene(SCENE), overlay(&settings) {
+			settings.osShow = OverlaySettings::HomeChannel;
+			settings.fX     = 0;
+			scene.addItem(&overlay);
+		}
+
+		QList< OverlayUser * > users() const {
+			QList< OverlayUser * > users;
+			for (QGraphicsItem *item : overlay.childItems()) {
+				if (item->type() == OverlayUser::Type) {
+					users << static_cast< OverlayUser * >(item);
+				}
+			}
+			return users;
+		}
+
+		int longestName() const {
+			int width = 0;
+			for (const OverlayUser *user : users()) {
+				width = qMax(width, user->nameWidth());
+			}
+			return width;
+		}
+
+		qreal scale() const { return SCENE.height() * settings.fZoom; }
+
+		int fullWidth(const QString &name) const {
+			const qreal height = settings.qrfUserName.height() * scale();
+			return OverlayTextLine(name, settings.qfUserName)
+				.createPixmap(100000, static_cast< unsigned int >(height + 0.5), Qt::white)
+				.width();
+		}
+	};
+
+	void setNames(const QStringList &names) {
+		while (!m_channel->qlUsers.isEmpty()) {
+			ClientUser *user = static_cast< ClientUser * >(m_channel->qlUsers.first());
+			ClientUser::remove(user);
+			delete user;
+		}
+		unsigned int session = 1;
+		for (const QString &name : names) {
+			ClientUser *user = ClientUser::add(session++);
+			user->qsName     = name;
+			m_channel->addClientUser(user);
+		}
+		Global::get().uiSession = 1;
+	}
+
+private slots:
+	void initTestCase() {
+		Global::g_global_struct = new Global(m_dir.filePath("settings.json"));
+		m_channel               = Channel::add(0, "Root");
+	}
+
+	void cleanupTestCase() {
+		setNames({});
+		Channel::remove(m_channel);
+		delete m_channel;
+		delete Global::g_global_struct;
+		Global::g_global_struct = nullptr;
+	}
+
+	void shortNamesKeepTheConfiguredWidth() {
+		setNames({ SHORT_NAME });
+		Fixture fixture;
+		fixture.overlay.updateUsers();
+
+		const OverlayUserLayout configured(fixture.settings, fixture.scale());
+		QCOMPARE(configured.name, OverlayUser::scaledRect(fixture.settings.qrfUserName, fixture.scale()));
+
+		const OverlayUserLayout layout(fixture.settings, fixture.scale(), fixture.longestName());
+		QCOMPARE(layout.name, configured.name);
+		QCOMPARE(layout.mutedDeafened, configured.mutedDeafened);
+	}
+
+	void longNamesAreComplete() {
+		setNames({ SHORT_NAME, LONG_NAME });
+		Fixture fixture;
+		fixture.overlay.updateUsers();
+
+		const int width = fixture.fullWidth(LONG_NAME);
+		QVERIFY(width > fixture.settings.qrfUserName.width() * fixture.scale());
+		QCOMPARE(fixture.longestName(), width);
+
+		// All lines are equally wide
+		const QList< OverlayUser * > users = fixture.users();
+		QCOMPARE(users.size(), 2);
+		QCOMPARE(users[0]->boundingRect().right(), users[1]->boundingRect().right());
+		QVERIFY(users[0]->boundingRect().width() > width);
+	}
+
+	void becomesNarrowAgain() {
+		setNames({ SHORT_NAME });
+		Fixture fixture;
+		fixture.overlay.updateUsers();
+		const qreal width = fixture.overlay.sceneBoundingRect().width();
+
+		setNames({ SHORT_NAME, LONG_NAME });
+		fixture.overlay.updateUsers();
+		QVERIFY(fixture.overlay.sceneBoundingRect().width() > width);
+
+		setNames({ SHORT_NAME });
+		fixture.overlay.updateUsers();
+		QCOMPARE(fixture.overlay.sceneBoundingRect().width(), width);
+	}
+
+	void staysInsideOfTheGame_data() {
+		QTest::addColumn< unsigned int >("columns");
+		QTest::addColumn< QString >("name");
+
+		QTest::newRow("long name at the right edge") << 1u << LONG_NAME;
+		QTest::newRow("wider than the game") << 1u << LONG_NAME.repeated(10);
+		QTest::newRow("two columns") << 2u << LONG_NAME.repeated(10);
+	}
+
+	void staysInsideOfTheGame() {
+		QFETCH(unsigned int, columns);
+		QFETCH(QString, name);
+
+		setNames({ name, name + "2", name + "3" });
+		Fixture fixture;
+		fixture.settings.fX        = 1;
+		fixture.settings.uiColumns = columns;
+		fixture.overlay.updateUsers();
+
+		// The borders of the boxes stick out a little
+		const QRectF overlay = fixture.overlay.sceneBoundingRect();
+		QVERIFY2(SCENE.adjusted(-3, -3, 3, 3).contains(overlay), QTest::toString(overlay));
+	}
+
+	void iconDoesNotCoverTheName_data() {
+		QTest::addColumn< int >("alignment");
+		QTest::addColumn< QRectF >("icon");
+
+		const QRectF right(0.234375, -0.015625, 0.03125, 0.03125);
+		const QRectF left(0.015625, -0.015625, 0.03125, 0.03125);
+		QTest::newRow("left") << static_cast< int >(Qt::AlignLeft) << right;
+		QTest::newRow("right") << static_cast< int >(Qt::AlignRight) << left;
+		QTest::newRow("center, icon on the right") << static_cast< int >(Qt::AlignHCenter) << right;
+		QTest::newRow("center, icon on the left") << static_cast< int >(Qt::AlignHCenter) << left;
+	}
+
+	void iconDoesNotCoverTheName() {
+		QFETCH(int, alignment);
+		QFETCH(QRectF, icon);
+
+		OverlaySettings settings;
+		settings.qaUserName       = static_cast< Qt::Alignment >(alignment) | Qt::AlignVCenter;
+		settings.qrfMutedDeafened = icon;
+
+		for (const int width : { 230, 260, 700 }) {
+			const OverlayUserLayout layout(settings, 1000, width);
+			const QRectF text(0, 0, width, layout.name.height());
+			// Positions get rounded to whole pixels, negative ones by up to 1.5
+			const QRectF name = text.translated(OverlayUser::alignedPosition(layout.name, text, settings.qaUserName))
+									.adjusted(2, 2, -2, -2);
+
+			QVERIFY(!name.intersects(layout.mutedDeafened));
+			QVERIFY(!name.intersects(layout.avatar));
+			QVERIFY(layout.boundingRect().contains(name));
+		}
+	}
+};
+
+int main(int argc, char **argv) {
+	qputenv("QT_QPA_PLATFORM", "offscreen");
+
+	QApplication application(argc, argv);
+	TestOverlayUserGroup test;
+
+	return QTest::qExec(&test, argc, argv);
+}
+
+#include "TestOverlayUserGroup.moc"
