@@ -66,6 +66,15 @@ private:
 			sendMouseEvent(QEvent::MouseMove, button + offset);
 			sendMouseEvent(QEvent::MouseButtonRelease, button + offset);
 		}
+
+		/// @param button The index of the button, counted from the top
+		void click(int button) {
+			const QRect buttons = handle.geometry();
+			const QPoint pos(buttons.center().x(), buttons.top() + buttons.height() * (2 * button + 1) / 6);
+			QCursor::setPos(pos);
+			sendMouseEvent(QEvent::MouseButtonPress, pos);
+			sendMouseEvent(QEvent::MouseButtonRelease, pos);
+		}
 	};
 
 private slots:
@@ -101,7 +110,7 @@ private slots:
 	void movesTheOverlay() {
 		Fixture fixture;
 		const QPointF start = fixture.overlay.sceneBoundingRect().topLeft();
-		QSignalSpy moved(&fixture.handle, &OverlayDragHandle::moved);
+		QSignalSpy changed(&fixture.handle, &OverlayDragHandle::changed);
 
 		fixture.hover(fixture.center());
 		fixture.drag(QPoint(50, -80));
@@ -111,7 +120,7 @@ private slots:
 		QVERIFY(difference.manhattanLength() <= 2);
 		QVERIFY(fixture.settings.fX > 0.5f);
 		QVERIFY(fixture.settings.fY < 0.5f);
-		QCOMPARE(moved.count(), 2);
+		QCOMPARE(changed.count(), 2);
 		QVERIFY(QFile::exists(Global::get().s.settingsLocation));
 	}
 
@@ -127,6 +136,51 @@ private slots:
 
 		const QPointF difference = fixture.overlay.sceneBoundingRect().topLeft() - start - QPointF(-100, 160);
 		QVERIFY(difference.manhattanLength() <= 2);
+	}
+
+	void resizesTheOverlay() {
+		Fixture fixture;
+		const QRectF original = fixture.overlay.sceneBoundingRect();
+		const qreal zoom      = fixture.settings.fZoom;
+		QSignalSpy changed(&fixture.handle, &OverlayDragHandle::changed);
+
+		fixture.hover(fixture.center());
+		const QRect buttons = fixture.handle.geometry();
+
+		fixture.click(0);
+		QVERIFY(fixture.settings.fZoom > zoom);
+		QVERIFY(fixture.overlay.sceneBoundingRect().width() > original.width());
+		QVERIFY(fixture.overlay.sceneBoundingRect().height() > original.height());
+
+		fixture.click(2);
+		fixture.click(2);
+		QVERIFY(fixture.settings.fZoom < zoom);
+		QVERIFY(fixture.overlay.sceneBoundingRect().width() < original.width());
+		QVERIFY(fixture.overlay.sceneBoundingRect().height() < original.height());
+
+		QCOMPARE(changed.count(), 3);
+		// Clicking repeatedly must not require following the buttons
+		fixture.handle.refresh(GAME_WINDOW);
+		QCOMPARE(fixture.handle.geometry(), buttons);
+		QVERIFY(QFile::exists(Global::get().s.settingsLocation));
+	}
+
+	void limitsTheSize() {
+		Fixture fixture;
+		fixture.hover(fixture.center());
+
+		for (int i = 0; i < 50; ++i) {
+			fixture.click(2);
+		}
+		QVERIFY(!fixture.overlay.canResize(false));
+		QVERIFY(fixture.settings.fZoom > 0.2);
+		QVERIFY(!fixture.overlay.sceneBoundingRect().isEmpty());
+
+		for (int i = 0; i < 50; ++i) {
+			fixture.click(0);
+		}
+		QVERIFY(!fixture.overlay.canResize(true));
+		QVERIFY(fixture.settings.fZoom < 5);
 	}
 
 	void staysInsideOfTheGame() {

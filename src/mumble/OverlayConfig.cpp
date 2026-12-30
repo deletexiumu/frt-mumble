@@ -83,7 +83,7 @@ void OverlayConfig::initDisplay() {
 		QString::fromLatin1("<ul><li>%1</li><li>%2</li><li>%3</li><li>%4</li></ul>")
 			.arg(tr("To move the users, drag the little red dot."), tr("To resize the users, mouse wheel over a user."),
 				 tr("For more options, right click a user."),
-				 tr("While playing, rest the cursor on the overlay and drag the button that appears.")));
+				 tr("While playing, rest the cursor on the overlay to get buttons for moving and resizing it.")));
 	qgtiInstructions->setOpacity(1.0f);
 	qgtiInstructions->setZValue(-5.0f);
 	qgtiInstructions->setDefaultTextColor(Qt::white);

@@ -25,7 +25,7 @@ OverlayWindow::OverlayWindow()
 
 	m_scene.addItem(&m_users);
 
-	connect(&m_dragHandle, &OverlayDragHandle::moved, this, &OverlayWindow::fitToContent);
+	connect(&m_dragHandle, &OverlayDragHandle::changed, this, &OverlayWindow::fitToContent);
 	connect(&m_scene, &QGraphicsScene::changed, this, [this]() { update(); });
 
 	// The system doesn't notify us about windows of other applications being moved, resized or restacked

@@ -26,6 +26,10 @@
 #include <QtWidgets/QGraphicsSceneWheelEvent>
 #include <QtWidgets/QInputDialog>
 
+static constexpr qreal MINIMUM_ZOOM = 0.25;
+static constexpr qreal MAXIMUM_ZOOM = 4;
+static constexpr qreal ZOOM_STEP    = 0.875;
+
 /// The height of the lines with the frame rate and the clock relative to the one of the game. By default, the names of
 /// the users are equally large.
 static constexpr qreal HEADER_LINE_HEIGHT = 1.0 / 32;
@@ -195,19 +199,20 @@ void OverlayUserGroup::contextMenuEvent(QGraphicsSceneContextMenuEvent *e) {
 void OverlayUserGroup::wheelEvent(QGraphicsSceneWheelEvent *e) {
 	e->accept();
 
-	qreal scaleFactor = 0.875f;
+	if (e->delta() != 0) {
+		resize(e->delta() > 0);
+	}
+}
 
-	if (e->delta() > 0)
-		scaleFactor = 1.0f / 0.875f;
+bool OverlayUserGroup::canResize(bool larger) const {
+	return larger ? os->fZoom < MAXIMUM_ZOOM : os->fZoom > MINIMUM_ZOOM;
+}
 
-	if ((scaleFactor < 1.0f) && (os->fZoom <= (1.0f / 4.0f)))
-		return;
-	else if ((scaleFactor > 1.0f) && (os->fZoom >= 4.0f))
-		return;
-
-	os->fZoom *= scaleFactor;
-
-	updateLayout();
+void OverlayUserGroup::resize(bool larger) {
+	if (canResize(larger)) {
+		os->fZoom *= larger ? 1 / ZOOM_STEP : ZOOM_STEP;
+		updateLayout();
+	}
 }
 
 bool OverlayUserGroup::sceneEventFilter(QGraphicsItem *watched, QEvent *e) {

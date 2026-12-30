@@ -59,6 +59,10 @@ public:
 	void moveTo(const QPointF &topLeft);
 	/// Sets the frame rate that gets displayed after the next update if this is enabled in the settings
 	void setFrameRate(std::optional< int > frameRate);
+	/// @returns Whether the overlay hasn't reached its maximum or minimum size yet
+	bool canResize(bool larger) const;
+	/// Makes everything one step larger or smaller, if possible
+	void resize(bool larger);
 public slots:
 	void reset();
 	void updateUsers();
