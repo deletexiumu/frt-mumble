@@ -1,0 +1,38 @@
+# Pull requests that knowing (deletexiumu) opens from a branch of this repository merge by themselves once the
+# checks that master's branch protection requires have passed: this job turns on GitHub's auto-merge for them.
+# A draft waits until it is marked ready for review. Auto-merge that is turned off by hand stays off, because new
+# commits don't turn it on again.
+#
+# The job uses the secret AUTOMERGE_TOKEN, a fine-grained token of deletexiumu for this repository only, with
+# read and write access to Contents and Pull requests. Then the merge is the maintainer's own: it is credited to
+# them and its push to master starts the master build. A merge through GITHUB_TOKEN would be credited to
+# github-actions and start no workflows, so without the secret the job only leaves a warning.
+name: Auto-merge
+
+on:
+  # Runs master's version of this workflow, with access to secrets. It never checks out or runs the code of the
+  # pull request.
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  enable:
+    if: >-
+      github.event.pull_request.user.login == 'deletexiumu' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Turn on auto-merge
+      env:
+        GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+        PR_URL: ${{ github.event.pull_request.html_url }}
+      run: |
+        if [[ -z "$GH_TOKEN" ]]; then
+          echo "::warning::The secret AUTOMERGE_TOKEN is not set, so this pull request does not merge by itself"
+          exit 0
+        fi
+        gh pr merge --auto --merge "$PR_URL"

@@ -11,14 +11,10 @@ on:
       - 'screenshots/**'
       - 'LICENSE'
       - '.github/ISSUE_TEMPLATE/**'
+  # Every pull request builds, also one that only changes documentation: the ci job below is a required check of
+  # master, and a check that never runs would keep the pull request from merging.
   pull_request:
     branches: '*'
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'screenshots/**'
-      - 'LICENSE'
-      - '.github/ISSUE_TEMPLATE/**'
   # release.yml builds the release packages with this workflow
   workflow_call:
     inputs:
@@ -255,3 +251,22 @@ jobs:
       with:
           path: '${{ env.MUMBLE_ENVIRONMENT_DIR }}'
           key: ${{ env.MUMBLE_ENVIRONMENT_VERSION }}
+
+
+  # The check that master's branch protection requires, together with PR-Checks: it passes only when every
+  # build passed, so the list of builds can change without changing the protection. Auto-merge (auto-merge.yml)
+  # waits for it.
+  ci:
+    needs: [ fetch_build_number, build ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - name: Check that every build passed
+      env:
+        RESULTS: ${{ join(needs.*.result, ' ') }}
+      run: |
+        echo "Results: $RESULTS"
+        for result in $RESULTS; do
+          [[ "$result" == success ]] || { echo "::error::A build did not pass ($result)"; exit 1; }
+        done
