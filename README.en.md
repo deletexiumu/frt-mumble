@@ -48,6 +48,9 @@ Favorite servers, certificates and settings of the original Mumble are used as t
 ### In-game overlay
 
 - Works on macOS again, on top of games in windowed or borderless mode.
+- Can be moved while playing: rest the cursor on the user list, the clock or the frame rate and drag the button that appears next to it. Clicks anywhere else still go to the game. This does not work in exclusive fullscreen mode on Windows.
+- The clock and the frame rate have separate settings, each with its own font, color and position.
+- Shows the frame rate of games on macOS too, which needs the Screen Recording permission.
 
 ### Bugs fixed
 

@@ -48,6 +48,9 @@ Los servidores favoritos, los certificados y los ajustes del Mumble original se 
 ### Overlay en el juego
 
 - Vuelve a funcionar en macOS, sobre juegos en ventana o en ventana sin bordes.
+- Se puede mover mientras juegas: deja el cursor sobre la lista de usuarios, el reloj o los FPS y arrastra el botón que aparece al lado. Los clics en cualquier otro sitio siguen llegando al juego. No funciona en pantalla completa exclusiva en Windows.
+- El reloj y los FPS tienen ajustes separados, cada uno con su fuente, color y posición.
+- También muestra los FPS de los juegos en macOS, para lo que necesita el permiso de Grabación de pantalla.
 
 ### Errores corregidos
 
