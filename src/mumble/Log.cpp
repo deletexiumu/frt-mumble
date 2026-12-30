@@ -939,14 +939,13 @@ void Log::log(MsgType mt, const QString &console, const QString &terse, bool own
 	}
 
 	// Apply simplifications to spoken text
-	const QRegularExpression identifyURL(QRegularExpression::anchoredPattern(QLatin1String("[a-z-]+://[^ <]*")),
-										 QRegularExpression::CaseInsensitiveOption);
+	const QRegularExpression identifyURL(QLatin1String("[a-z-]+://[^ <]*"), QRegularExpression::CaseInsensitiveOption);
 
 	const QStringList qslAllowed  = allowedSchemes();
 	QRegularExpressionMatch match = identifyURL.match(plain);
-	qsizetype pos                 = 0;
 
 	while (match.hasMatch()) {
+		qsizetype pos = match.capturedEnd();
 		QUrl url(match.captured(0).toLower());
 		if (url.isValid() && qslAllowed.contains(url.scheme())) {
 			// Replace it appropriately
@@ -964,9 +963,8 @@ void Log::log(MsgType mt, const QString &console, const QString &terse, bool own
 			else
 				replacement = tr("%1 link").arg(url.scheme());
 
-			plain.replace(pos, match.capturedLength(), replacement);
-		} else {
-			pos += match.capturedLength();
+			plain.replace(match.capturedStart(), match.capturedLength(), replacement);
+			pos = match.capturedStart() + replacement.length();
 		}
 
 		match = identifyURL.match(plain, pos);
