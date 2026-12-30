@@ -93,7 +93,7 @@ keeps it apart from `SHA256SUMS.txt.sig`, which the same key signs. The payload:
 Source: `src/mumble/updates/`.
 
 - **Checking.** 10 s after the start if the last check is at least an hour old, then once a day (the
-  timer wakes up hourly), and from "Help > Check for Updates". The setting "Check for application
+  timer wakes up hourly), and from "Help > Check for Updates" and its toolbar button. The setting "Check for application
   updates automatically" (`update.check_for_updates`) turns the automatic checks off. Manifest sources:
   `<update-cdn-url>/update-manifest.json`, then
   `https://github.com/<update-repository>/releases/latest/download/update-manifest.json`. Each request has

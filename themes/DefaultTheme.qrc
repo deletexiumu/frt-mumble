@@ -63,6 +63,7 @@
     <file alias="actions/audio-input-microphone-muted.svg">Default/actions/audio-input-microphone-muted.svg</file>
     <file alias="actions/audio-input-microphone.svg">Default/actions/audio-input-microphone.svg</file>
     <file alias="actions/bookmark-new.svg">Default/bookmark-new.svg</file>
+    <file alias="actions/check-update.svg">Default/actions/check-update.svg</file>
     <file alias="actions/document-new.svg">Default/document-new.svg</file>
     <file alias="actions/document-open.svg">Default/document-open.svg</file>
     <file alias="actions/document-save-as.svg">Default/document-save-as.svg</file>

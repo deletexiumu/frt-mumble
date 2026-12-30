@@ -654,8 +654,13 @@ void MainWindow::setupGui() {
 	connect(qtvUsers->selectionModel(), SIGNAL(currentChanged(const QModelIndex &, const QModelIndex &)),
 			SLOT(qtvUserCurrentChanged(const QModelIndex &, const QModelIndex &)));
 
-#ifdef USE_LIVE_TRANSLATE
 	// Changing the UI file would reset the layout of existing users
+	qaHelpVersionCheck->setIcon(QIcon(QLatin1String("skin:actions/check-update.svg")));
+	qaHelpVersionCheck->setIconVisibleInMenu(false);
+	qtIconToolbar->addSeparator();
+	qtIconToolbar->addAction(qaHelpVersionCheck);
+
+#ifdef USE_LIVE_TRANSLATE
 	QAction *qaLiveTranslation =
 		new QAction(QIcon(QLatin1String("skin:actions/live-translation.svg")), tr("Live &Translation..."), this);
 	qaLiveTranslation->setWhatsThis(
