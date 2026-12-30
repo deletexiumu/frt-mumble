@@ -10,6 +10,9 @@
 #include "MainWindow.h"
 #include "NetworkConfig.h"
 #include "Overlay.h"
+#ifdef Q_OS_MACOS
+#	include "OverlayFrameRate.h"
+#endif
 #include "OverlayPositionableItem.h"
 #include "OverlayText.h"
 #include "OverlayUserGroup.h"
@@ -138,18 +141,17 @@ void OverlayConfig::refreshTimeDemo() {
 }
 
 void OverlayConfig::refreshFpsLive() {
-#ifdef Q_OS_MACOS
-	const bool showFps = false;
-#else
-	const bool showFps       = s.os.bFps;
-#endif
-	if (showFps) {
+	if (s.os.bFps) {
 		qgpiFpsLive->setPixmap(bpFpsDemo.scaled(bpFpsDemo.size() * fViewScale));
 		qgpiFpsLive->setOffset((-bpFpsDemo.qpBasePoint + QPoint(0, bpFpsDemo.iAscent)) * fViewScale);
 	} else {
 		qgpiFpsLive->setPixmap(QPixmap());
 	}
-	qgpiFpsLive->setItemVisible(showFps);
+	qgpiFpsLive->setItemVisible(s.os.bFps);
+
+#ifdef Q_OS_MACOS
+	qlFpsPermission->setVisible(s.os.bFps && !OverlayFrameRate::isPermitted());
+#endif
 }
 
 void OverlayConfig::refreshTimeLive() {
@@ -166,6 +168,7 @@ OverlayConfig::OverlayConfig(Settings &st)
 	: ConfigWidget(st), qgpiScreen(nullptr), qgs(), qgsFpsPreview(), qgsTimePreview(), qgpiFpsDemo(nullptr),
 	  qgpiTimeDemo(nullptr), oug(nullptr), qgtiInstructions(nullptr), fViewScale(1.0f) {
 	setupUi(this);
+	qlFpsPermission->hide();
 
 	qlwPaths->setPathType(PathListWidget::FOLDER);
 
@@ -228,11 +231,6 @@ OverlayConfig::OverlayConfig(Settings &st)
 	// actions they perform are the same. The distinction is only there to inform
 	// users as to what's actually going on.
 	connect(qpbUpgrade, SIGNAL(clicked()), this, SLOT(on_qpbInstall_clicked()));
-
-#ifdef Q_OS_MACOS
-	// The frame rate of the game is unknown, as the overlay is not drawn by the game
-	qcbShowFps->hide();
-#endif
 }
 
 void OverlayConfig::updateOverlayExclusionModeState() {
@@ -821,6 +819,16 @@ void OverlayConfig::on_qcbShowFps_stateChanged(int state) {
 	Q_UNUSED(state);
 	s.os.bFps = qcbShowFps->isChecked();
 	refreshFpsLive();
+}
+
+void OverlayConfig::on_qcbShowFps_clicked(bool checked) {
+#ifdef Q_OS_MACOS
+	if (checked && !OverlayFrameRate::isPermitted()) {
+		OverlayFrameRate::requestPermission();
+	}
+#else
+	Q_UNUSED(checked);
+#endif
 }
 
 void OverlayConfig::on_qcbShowTime_stateChanged(int state) {

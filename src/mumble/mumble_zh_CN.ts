@@ -8218,6 +8218,10 @@ To upgrade these files to their latest versions, click the button below.</source
         <translation>时钟</translation>
     </message>
     <message>
+        <source>macOS only lets Mumble measure the frame rate if you allow it to record the screen. &lt;a href=&quot;x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture&quot;&gt;Open System Settings&lt;/a&gt;</source>
+        <translation>macOS 要求先允许 Mumble 录制屏幕，才能测出帧率。&lt;a href=&quot;x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture&quot;&gt;打开系统设置&lt;/a&gt;</translation>
+    </message>
+    <message>
         <source>Display a clock in the overlay showing the current local time (system time).</source>
         <translation>在游戏内界面上显示时钟（当前系统时间）。</translation>
     </message>

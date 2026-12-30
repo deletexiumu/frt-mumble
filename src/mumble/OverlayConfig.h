@@ -82,6 +82,7 @@ protected slots:
 
 	void on_qcbEnable_stateChanged(int);
 	void on_qcbShowFps_stateChanged(int);
+	void on_qcbShowFps_clicked(bool);
 	void on_qcbShowTime_stateChanged(int);
 	void on_qpbFpsFont_clicked();
 	void on_qpbFpsColor_clicked();

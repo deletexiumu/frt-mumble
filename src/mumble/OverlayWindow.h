@@ -7,6 +7,7 @@
 #define MUMBLE_MUMBLE_OVERLAYWINDOW_H_
 
 #include "OverlayDragHandle.h"
+#include "OverlayFrameRate.h"
 #include "OverlayPositionableItem.h"
 #include "OverlayUserGroup.h"
 
@@ -40,6 +41,8 @@ private:
 	QGraphicsScene m_scene;
 	OverlayUserGroup m_users;
 	OverlayPositionableItem m_clock;
+	OverlayPositionableItem m_frameRateText;
+	OverlayFrameRate m_frameRate;
 	OverlayDragHandle m_dragHandle;
 	QTimer m_refreshTimer;
 	std::optional< Target > m_target;

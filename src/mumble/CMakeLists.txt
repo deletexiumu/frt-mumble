@@ -908,11 +908,22 @@ if(overlay)
 				"Overlay_unix.cpp"
 				"OverlayExclusion.cpp"
 				"OverlayExclusion.h"
+				"OverlayFrameRate.h"
+				"OverlayFrameRate_macx.mm"
 				"OverlayWindow.cpp"
 				"OverlayWindow.h"
 				"OverlayWindow_macx.mm"
 		)
-		set_source_files_properties("OverlayWindow_macx.mm" PROPERTIES SKIP_UNITY_BUILD_INCLUSION TRUE)
+		set_source_files_properties("OverlayFrameRate_macx.mm" "OverlayWindow_macx.mm"
+			PROPERTIES SKIP_UNITY_BUILD_INCLUSION TRUE
+		)
+		set_source_files_properties("OverlayFrameRate_macx.mm" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+		target_link_libraries(mumble_client_lib
+			PUBLIC
+				"-framework CoreMedia"
+				"-framework QuartzCore"
+				"-framework ScreenCaptureKit"
+		)
 	endif()
 
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_OVERLAY")

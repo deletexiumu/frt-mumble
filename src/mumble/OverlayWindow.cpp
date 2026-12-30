@@ -17,7 +17,8 @@
 OverlayWindow::OverlayWindow()
 	: QWidget(nullptr, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus
 						   | Qt::NoDropShadowWindowHint),
-	  m_users(&Global::get().s.os), m_clock(&Global::get().s.os.qrfTime), m_dragHandle(m_users, { &m_clock }) {
+	  m_users(&Global::get().s.os), m_clock(&Global::get().s.os.qrfTime), m_frameRateText(&Global::get().s.os.qrfFps),
+	  m_dragHandle(m_users, { &m_clock, &m_frameRateText }) {
 	setAttribute(Qt::WA_TranslucentBackground);
 	setAttribute(Qt::WA_ShowWithoutActivating);
 	setAttribute(Qt::WA_QuitOnClose, false);
@@ -26,6 +27,7 @@ OverlayWindow::OverlayWindow()
 
 	m_scene.addItem(&m_users);
 	m_scene.addItem(&m_clock);
+	m_scene.addItem(&m_frameRateText);
 
 	connect(&m_dragHandle, &OverlayDragHandle::moved, this, &OverlayWindow::fitToContent);
 	connect(&m_scene, &QGraphicsScene::changed, this, [this]() { update(); });
@@ -49,6 +51,7 @@ void OverlayWindow::toggleVisibility() {
 void OverlayWindow::refresh() {
 	m_target = m_hiddenByUser ? std::nullopt : findTarget();
 	if (!m_target) {
+		m_frameRate.stop();
 		m_dragHandle.refresh(std::nullopt);
 		hide();
 		return;
@@ -76,6 +79,18 @@ void OverlayWindow::refresh() {
 		m_clock.setVisible(false);
 	}
 
+	std::optional< int > frameRate;
+	if (Global::get().s.os.bFps) {
+		frameRate = m_frameRate.measure(m_target->id);
+	} else {
+		m_frameRate.stop();
+	}
+	if (frameRate) {
+		m_frameRateText.showText(QString::number(*frameRate), Global::get().s.os.qfFps, Global::get().s.os.qcFps);
+	} else {
+		m_frameRateText.setVisible(false);
+	}
+
 	fitToContent();
 
 	// While another application is active, its windows might cover the overlay
@@ -91,8 +106,10 @@ void OverlayWindow::fitToContent() {
 	}
 
 	QRectF contentRect = m_users.sceneBoundingRect();
-	if (m_clock.isVisible()) {
-		contentRect |= m_clock.sceneBoundingRect();
+	for (const OverlayPositionableItem *text : { &m_clock, &m_frameRateText }) {
+		if (text->isVisible()) {
+			contentRect |= text->sceneBoundingRect();
+		}
 	}
 
 	contentRect &= m_scene.sceneRect();
