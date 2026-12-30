@@ -260,8 +260,13 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 			}
 
 			int avail = 0;
-			int ts    = jitter_buffer_get_pointer_timestamp(jbJitter);
-			jitter_buffer_ctl(jbJitter, JITTER_BUFFER_GET_AVAILABLE_COUNT, &avail);
+			int ts    = 0;
+			{
+				// The network thread adds packets to the jitter buffer at the same time
+				QMutexLocker lock(&qmJitter);
+				ts = jitter_buffer_get_pointer_timestamp(jbJitter);
+				jitter_buffer_ctl(jbJitter, JITTER_BUFFER_GET_AVAILABLE_COUNT, &avail);
+			}
 
 			if (p && (ts == 0)) {
 				int want = static_cast< int >(p->fAverageAvailable);
@@ -394,6 +399,7 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 				}
 
 				if (qlFrames.isEmpty() && update) {
+					QMutexLocker lock(&qmJitter);
 					jitter_buffer_update_delay(jbJitter, nullptr, nullptr);
 				}
 
@@ -424,8 +430,11 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 				}
 			}
 
-			for (unsigned int i = static_cast< unsigned int >(decodedSamples) / iFrameSize; i > 0; --i) {
-				jitter_buffer_tick(jbJitter);
+			{
+				QMutexLocker lock(&qmJitter);
+				for (unsigned int i = static_cast< unsigned int >(decodedSamples) / iFrameSize; i > 0; --i) {
+					jitter_buffer_tick(jbJitter);
+				}
 			}
 		}
 	nextframe:
