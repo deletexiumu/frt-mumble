@@ -128,7 +128,7 @@ void OverlayConfig::refreshFpsPermission() {
 
 OverlayConfig::OverlayConfig(Settings &st)
 	: ConfigWidget(st), qgpiScreen(nullptr), qgs(), qgsFpsPreview(), qgsTimePreview(), qgpiFpsDemo(nullptr),
-	  qgpiTimeDemo(nullptr), oug(nullptr), qgtiInstructions(nullptr), fViewScale(1.0f) {
+	  qgpiTimeDemo(nullptr), oug(nullptr), qgtiInstructions(nullptr) {
 	setupUi(this);
 	qlFpsPermission->hide();
 
@@ -545,8 +545,6 @@ void OverlayConfig::resizeScene(bool force) {
 	qgpiScreen->setPixmap(qpScreen.scaled(sz, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 	qgs.setSceneRect(QRectF(0, 0, qgpiScreen->pixmap().width(), qgpiScreen->pixmap().height()));
 
-	fViewScale = static_cast< float >(qgpiScreen->pixmap().height()) / static_cast< float >(qpScreen.height());
-
 	QFont f = qgtiInstructions->font();
 	f.setPointSizeF(qgs.sceneRect().height() / 20.0f);
 	qgtiInstructions->setFont(f);
@@ -555,7 +553,6 @@ void OverlayConfig::resizeScene(bool force) {
 	qgtiInstructions->setTextWidth(qgs.sceneRect().width() * 18.0f / 20.0f);
 
 	qgvView->fitInView(qgs.sceneRect(), Qt::KeepAspectRatio);
-	oug->setTextScale(fViewScale);
 	oug->updateLayout();
 	oug->updateUsers();
 }
