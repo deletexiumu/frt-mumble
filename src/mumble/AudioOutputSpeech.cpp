@@ -360,8 +360,9 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 					// If the packet is non-empty, but the associated user is locally muted,
 					// we don't have to decode the packet. Instead it is enough to know how many
 					// samples it contained so that we can then mute the appropriate output length
-					decodedSamples = opus_packet_get_samples_per_frame(
-						reinterpret_cast< const unsigned char * >(qba.constData()), SAMPLE_RATE);
+					decodedSamples =
+						opus_packet_get_nb_samples(reinterpret_cast< const unsigned char * >(qba.constData()),
+												   static_cast< opus_int32 >(qba.size()), SAMPLE_RATE);
 				}
 
 				// The returned sample count we get from the Opus functions refer to samples per channel.
