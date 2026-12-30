@@ -1,8 +1,8 @@
 name: Build
 
 on:
-  # Other branches are built through their pull request. Branch names contain no
-  # '/' (see AGENTS.md), so '*' here would build every PR commit twice.
+  # Other branches are built through their pull request only. Building pushes to them too ('**', as branch
+  # names contain '/', see AGENTS.md) would build every PR commit twice.
   push:
     branches: [master]
     paths-ignore:
