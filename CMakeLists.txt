@@ -191,17 +191,22 @@ endif()
 
 if (packaging AND WIN32)
 	set(VC_REDIST_PATH "${PROJECT_BINARY_DIR}/installer/VC_redist.x64.exe")
+	# The installer of Visual Studio 2026. The one of 2022 (vs/17) stays at 14.44, older than the compilers of 2026.
+	set(VC_REDIST_URL "https://aka.ms/vs/18/release/vc_redist.x64.exe")
 	file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/installer")
 	set(VC_REDIST_CACHE_DIR "" CACHE PATH
 		"Keeps the downloaded VC_redist.x64.exe, which builds then use for a week instead of a download")
 	# Microsoft updates the installer along with the compiler, and the installer must not be older than the compiler.
-	# Therefore each compiler version gets its own copy, and a copy is replaced after a week.
+	# Therefore each address and compiler version gets its own copy, and a copy is replaced after a week.
 	set(VC_REDIST_CACHE_MAX_AGE 604800)
 
 	set(VC_REDIST_CACHE "")
 	set(VC_REDIST_CACHE_IS_FRESH FALSE)
 	if(VC_REDIST_CACHE_DIR)
-		set(VC_REDIST_CACHE "${VC_REDIST_CACHE_DIR}/${CMAKE_CXX_COMPILER_VERSION}/VC_redist.x64.exe")
+		string(SHA1 VC_REDIST_URL_HASH "${VC_REDIST_URL}")
+		string(SUBSTRING "${VC_REDIST_URL_HASH}" 0 8 VC_REDIST_URL_HASH)
+		set(VC_REDIST_CACHE
+			"${VC_REDIST_CACHE_DIR}/${VC_REDIST_URL_HASH}/${CMAKE_CXX_COMPILER_VERSION}/VC_redist.x64.exe")
 		if(EXISTS "${VC_REDIST_CACHE}")
 			file(TIMESTAMP "${VC_REDIST_CACHE}" VC_REDIST_CACHE_TIME "%s" UTC)
 			string(TIMESTAMP VC_REDIST_NOW "%s" UTC)
@@ -225,7 +230,7 @@ if (packaging AND WIN32)
 
 		foreach(ATTEMPT RANGE 1 ${VC_REDIST_ATTEMPTS})
 			file(
-				DOWNLOAD "https://aka.ms/vs/17/release/vc_redist.x64.exe" "${VC_REDIST_PATH}.part"
+				DOWNLOAD "${VC_REDIST_URL}" "${VC_REDIST_PATH}.part"
 				STATUS VC_REDIST_DOWNLOAD_STATUS
 				INACTIVITY_TIMEOUT 30
 				TIMEOUT 300
@@ -270,6 +275,15 @@ if (packaging AND WIN32)
 	endif()
 
 	string(STRIP "${VC_REDIST_VERSION}" VC_REDIST_VERSION)
+
+	# Programs from a compiler 19.X need at least the runtime 14.X
+	if(VC_REDIST_VERSION MATCHES "^14\\.([0-9]+)")
+		set(VC_REDIST_MINOR "${CMAKE_MATCH_1}")
+		if(CMAKE_CXX_COMPILER_VERSION MATCHES "^19\\.([0-9]+)" AND VC_REDIST_MINOR LESS CMAKE_MATCH_1)
+			message(FATAL_ERROR
+				"The VC redist installer ${VC_REDIST_VERSION} is older than the compiler ${CMAKE_CXX_COMPILER_VERSION}")
+		endif()
+	endif()
 
 	message(STATUS "Using VC redist >= ${VC_REDIST_VERSION} as dependency")
 endif()
