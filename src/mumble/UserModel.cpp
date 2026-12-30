@@ -1604,8 +1604,9 @@ void UserModel::removeChannelListener(const ClientUser *p, const Channel *c) {
 			qCritical("UserModel::removeChannelListener: Can't find item for provided channel");
 		}
 	} else {
-		// remove all items
-		for (ModelItem *currentItem : items) {
+		// Iterate over a copy, because deleting an item removes it from the list
+		const QList< ModelItem * > allItems = items;
+		for (ModelItem *currentItem : allItems) {
 			removeChannelListener(currentItem);
 		}
 	}
