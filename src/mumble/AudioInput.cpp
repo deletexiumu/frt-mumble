@@ -230,8 +230,7 @@ bool AudioInputRegistrar::isMicrophoneAccessDeniedByOS() {
 
 std::atomic< unsigned int > AudioInput::s_levelMonitorCount{ 0 };
 
-AudioInput::AudioInput()
-	: opusBuffer(static_cast< std::size_t >(Global::get().s.iFramesPerPacket * (SAMPLE_RATE / 100))) {
+AudioInput::AudioInput() : opusBuffer(static_cast< std::size_t >(configuredFramesPerPacket() * (SAMPLE_RATE / 100))) {
 	bDebugDumpInput         = Global::get().bDebugDumpInput;
 	resync.bDebugPrintQueue = Global::get().bDebugPrintQueue;
 	if (bDebugDumpInput) {
@@ -706,8 +705,13 @@ void AudioInput::micGone() {
 }
 
 
+int AudioInput::configuredFramesPerPacket() {
+	// The settings dialog offers 10 to 60 ms, but the value in the settings file isn't checked when it is loaded
+	return std::clamp(Global::get().s.iFramesPerPacket, 1, MAX_FRAMES_PER_PACKET);
+}
+
 void AudioInput::adjustBandwidth(int bitspersec, int &bitrate, int &frames, bool &allowLowDelay) {
-	frames        = Global::get().s.iFramesPerPacket;
+	frames        = configuredFramesPerPacket();
 	bitrate       = Global::get().s.iQuality;
 	allowLowDelay = Global::get().s.bAllowLowDelay;
 
@@ -744,7 +748,7 @@ void AudioInput::setMaxBandwidth(int bitspersec) {
 	Global::get().iMaxBandwidth = bitspersec;
 
 	if (bitspersec != -1) {
-		if ((bitrate != Global::get().s.iQuality) || (frames != Global::get().s.iFramesPerPacket))
+		if ((bitrate != Global::get().s.iQuality) || (frames != configuredFramesPerPacket()))
 			Global::get().mw->msgBox(
 				tr("Server maximum network bandwidth is only %1 kbit/s. Audio quality auto-adjusted to %2 "
 				   "kbit/s (%3 ms)")
