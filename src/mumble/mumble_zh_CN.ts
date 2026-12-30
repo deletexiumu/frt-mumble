@@ -8069,6 +8069,10 @@ Prevents the client from sending potentially identifying information about the o
         <translation>查看更多选项，请在用户列表上点击鼠标右键。</translation>
     </message>
     <message>
+        <source>While playing, rest the cursor on the overlay and drag the button that appears.</source>
+        <translation>在游戏里，把鼠标停在界面上，拖动出现的按钮即可移动。</translation>
+    </message>
+    <message>
         <source>Launcher Filter</source>
         <translation>启动器筛选</translation>
     </message>
