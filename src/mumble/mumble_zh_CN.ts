@@ -8171,7 +8171,7 @@ To upgrade these files to their latest versions, click the button below.</source
     </message>
     <message>
         <source>Show FPS counter</source>
-        <translation>显示 FPS 计数</translation>
+        <translation>显示帧率</translation>
     </message>
     <message>
         <source>Load an overlay preset from file</source>
@@ -8210,8 +8210,12 @@ To upgrade these files to their latest versions, click the button below.</source
         <translation>字体</translation>
     </message>
     <message>
-        <source>FPS and Clock Display</source>
-        <translation>FPS 与时钟显示</translation>
+        <source>FPS</source>
+        <translation>帧率</translation>
+    </message>
+    <message>
+        <source>Clock</source>
+        <translation>时钟</translation>
     </message>
     <message>
         <source>Display a clock in the overlay showing the current local time (system time).</source>

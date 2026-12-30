@@ -417,7 +417,8 @@ OverlaySettings::OverlaySettings() {
 	qcUserName[Settings::Shouting]     = QColor(255, 128, 255);
 
 	setPreset();
-	qfFps = qfUserName;
+	qfFps  = qfUserName;
+	qfTime = qfUserName;
 }
 
 void OverlaySettings::setPreset(const OverlayPresets preset) {
@@ -710,6 +711,9 @@ void OverlaySettings::legacyLoad(QSettings *settings_ptr) {
 	LOAD(qcChannel, "channelcolor");
 	LOAD(qfFps, "fpsfont");
 	LOAD(qcFps, "fpscolor");
+	// The clock used to share the appearance of the frame rate
+	qfTime = qfFps;
+	qcTime = qcFps;
 
 	LOAD(fBoxPad, "padding");
 	LOAD(fBoxPenWidth, "penwidth");

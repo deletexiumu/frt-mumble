@@ -276,6 +276,8 @@
 	PROCESS(overlay, OVERLAY_CHANNEL_FONT_KEY, qfChannel)                \
 	PROCESS(overlay, OVERLAY_FPS_COUNTER_COLOR_KEY, qcFps)               \
 	PROCESS(overlay, OVERLAY_FPS_COUNTER_FONT_KEY, qfFps)                \
+	PROCESS(overlay, OVERLAY_TIME_COLOR_KEY, qcTime)                     \
+	PROCESS(overlay, OVERLAY_TIME_FONT_KEY, qfTime)                      \
 	PROCESS(overlay, OVERLAY_BOX_PAD_KEY, fBoxPad)                       \
 	PROCESS(overlay, OVERLAY_BOX_STROKE_WIDTH_KEY, fBoxPenWidth)         \
 	PROCESS(overlay, OVERLAY_BOX_COLOR_KEY, qcBoxPen)                    \

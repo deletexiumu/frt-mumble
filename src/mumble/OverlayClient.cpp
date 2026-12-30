@@ -108,7 +108,7 @@ void OverlayClient::updateFPS() {
 
 void OverlayClient::updateTime() {
 	if (Global::get().s.os.bTime) {
-		qgpiTime->showText(QTime::currentTime().toString(), Global::get().s.os.qfFps, Global::get().s.os.qcFps);
+		qgpiTime->showText(QTime::currentTime().toString(), Global::get().s.os.qfTime, Global::get().s.os.qcTime);
 	} else {
 		qgpiTime->setVisible(false);
 	}

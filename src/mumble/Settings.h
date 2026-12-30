@@ -135,6 +135,9 @@ struct OverlaySettings {
 	QColor qcFps = Qt::white;
 	QFont qfFps  = {};
 
+	QColor qcTime = Qt::white;
+	QFont qfTime  = {};
+
 	qreal fBoxPad      = 0.0f;
 	qreal fBoxPenWidth = 0.0f;
 	QColor qcBoxPen    = QColor(0, 0, 0, 224);

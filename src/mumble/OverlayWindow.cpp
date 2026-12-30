@@ -70,7 +70,7 @@ void OverlayWindow::refresh() {
 
 	QRectF contentRect = m_users.sceneBoundingRect();
 	if (Global::get().s.os.bTime) {
-		m_clock.showText(QTime::currentTime().toString(), Global::get().s.os.qfFps, Global::get().s.os.qcFps);
+		m_clock.showText(QTime::currentTime().toString(), Global::get().s.os.qfTime, Global::get().s.os.qcTime);
 		contentRect |= m_clock.sceneBoundingRect();
 	} else {
 		m_clock.setVisible(false);

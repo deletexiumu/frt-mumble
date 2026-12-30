@@ -47,19 +47,24 @@ static ConfigWidget *OverlayConfigDialogNew(Settings &st) {
 static ConfigRegistrar registrarOverlayConfig(6000, OverlayConfigDialogNew);
 #endif
 
+/// Sets up the preview of a single text
+/// @returns The item displaying the text
+static QGraphicsPixmapItem *initPreview(QGraphicsScene &scene, QGraphicsView &view) {
+	scene.clear();
+	scene.setBackgroundBrush(view.backgroundBrush());
+
+	QGraphicsPixmapItem *item = new QGraphicsPixmapItem();
+	scene.addItem(item);
+	item->show();
+
+	view.setScene(&scene);
+
+	return item;
+}
+
 void OverlayConfig::initDisplayFps() {
-	// set up FPS preview
-	qgsFpsPreview.clear();
-	qgsFpsPreview.setBackgroundBrush(qgvFpsPreview->backgroundBrush());
-
-	qgpiFpsDemo = new QGraphicsPixmapItem();
+	qgpiFpsDemo = initPreview(qgsFpsPreview, *qgvFpsPreview);
 	refreshFpsDemo();
-
-	qgsFpsPreview.addItem(qgpiFpsDemo);
-	qgpiFpsDemo->show();
-
-	qgvFpsPreview->setScene(&qgsFpsPreview);
-	qgvFpsPreview->centerOn(qgpiFpsDemo);
 
 	qgpiFpsLive = new OverlayPositionableItem(&s.os.qrfFps, true);
 	qgpiFpsLive->setZValue(-2.0f);
@@ -67,6 +72,9 @@ void OverlayConfig::initDisplayFps() {
 }
 
 void OverlayConfig::initDisplayClock() {
+	qgpiTimeDemo = initPreview(qgsTimePreview, *qgvTimePreview);
+	refreshTimeDemo();
+
 	qgpiTimeLive = new OverlayPositionableItem(&s.os.qrfTime, true);
 	qgpiTimeLive->setZValue(-2.0f);
 	refreshTimeLive();
@@ -123,6 +131,12 @@ void OverlayConfig::refreshFpsDemo() {
 	qgvFpsPreview->centerOn(qgpiFpsDemo);
 }
 
+void OverlayConfig::refreshTimeDemo() {
+	bpTimeDemo = OverlayTextLine(QTime::currentTime().toString(), s.os.qfTime).createPixmap(s.os.qcTime);
+	qgpiTimeDemo->setPixmap(bpTimeDemo);
+	qgvTimePreview->centerOn(qgpiTimeDemo);
+}
+
 void OverlayConfig::refreshFpsLive() {
 #ifdef Q_OS_MACOS
 	const bool showFps = false;
@@ -140,8 +154,6 @@ void OverlayConfig::refreshFpsLive() {
 
 void OverlayConfig::refreshTimeLive() {
 	if (s.os.bTime) {
-		bpTimeDemo = OverlayTextLine(QString::fromLatin1("%1").arg(QTime::currentTime().toString()), s.os.qfFps)
-						 .createPixmap(s.os.qcFps);
 		qgpiTimeLive->setPixmap(bpTimeDemo.scaled(bpTimeDemo.size() * fViewScale));
 		qgpiTimeLive->setOffset((-bpTimeDemo.qpBasePoint + QPoint(0, bpTimeDemo.iAscent)) * fViewScale);
 	} else {
@@ -151,8 +163,8 @@ void OverlayConfig::refreshTimeLive() {
 }
 
 OverlayConfig::OverlayConfig(Settings &st)
-	: ConfigWidget(st), qgpiScreen(nullptr), qgs(), qgsFpsPreview(), qgpiFpsDemo(nullptr), oug(nullptr),
-	  qgtiInstructions(nullptr), fViewScale(1.0f) {
+	: ConfigWidget(st), qgpiScreen(nullptr), qgs(), qgsFpsPreview(), qgsTimePreview(), qgpiFpsDemo(nullptr),
+	  qgpiTimeDemo(nullptr), oug(nullptr), qgtiInstructions(nullptr), fViewScale(1.0f) {
 	setupUi(this);
 
 	qlwPaths->setPathType(PathListWidget::FOLDER);
@@ -277,6 +289,7 @@ void OverlayConfig::load(const Settings &r) {
 	qcbShowFps->setChecked(s.os.bFps);
 	qcbShowTime->setChecked(s.os.bTime);
 	qgpFps->setEnabled(s.os.bEnable);
+	qgpTime->setEnabled(s.os.bEnable);
 
 	qcbOverlayExclusionMode->setCurrentIndex(static_cast< int >(s.os.oemOverlayExcludeMode));
 
@@ -781,6 +794,7 @@ void OverlayConfig::on_qpbBlacklistRemove_clicked() {
 
 void OverlayConfig::on_qcbEnable_stateChanged(int state) {
 	qgpFps->setEnabled(state == Qt::Checked);
+	qgpTime->setEnabled(state == Qt::Checked);
 }
 
 void OverlayConfig::on_qpbInstall_clicked() {
@@ -824,7 +838,6 @@ void OverlayConfig::on_qpbFpsFont_clicked() {
 
 		refreshFpsDemo();
 		refreshFpsLive();
-		refreshTimeLive();
 	}
 }
 
@@ -836,6 +849,28 @@ void OverlayConfig::on_qpbFpsColor_clicked() {
 
 		refreshFpsDemo();
 		refreshFpsLive();
+	}
+}
+
+void OverlayConfig::on_qpbTimeFont_clicked() {
+	bool ok;
+	QFont new_font = QFontDialog::getFont(&ok, s.os.qfTime);
+
+	if (ok) {
+		s.os.qfTime = new_font;
+
+		refreshTimeDemo();
+		refreshTimeLive();
+	}
+}
+
+void OverlayConfig::on_qpbTimeColor_clicked() {
+	QColor color = QColorDialog::getColor(s.os.qcTime);
+
+	if (color.isValid()) {
+		s.os.qcTime = color;
+
+		refreshTimeDemo();
 		refreshTimeLive();
 	}
 }

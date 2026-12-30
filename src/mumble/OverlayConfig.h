@@ -25,6 +25,7 @@ private:
 	void initDisplayClock();
 	void refreshFpsDemo();
 	void refreshFpsLive();
+	void refreshTimeDemo();
 	void refreshTimeLive();
 	void addWhitelistPath(const QString &path);
 
@@ -33,9 +34,11 @@ protected:
 	QGraphicsPixmapItem *qgpiScreen;
 	QGraphicsScene qgs;
 	QGraphicsScene qgsFpsPreview;
+	QGraphicsScene qgsTimePreview;
 	BasepointPixmap bpFpsDemo;
 	BasepointPixmap bpTimeDemo;
 	QGraphicsPixmapItem *qgpiFpsDemo;
+	QGraphicsPixmapItem *qgpiTimeDemo;
 	OverlayPositionableItem *qgpiFpsLive;
 	OverlayPositionableItem *qgpiTimeLive;
 	OverlayUserGroup *oug;
@@ -82,6 +85,8 @@ protected slots:
 	void on_qcbShowTime_stateChanged(int);
 	void on_qpbFpsFont_clicked();
 	void on_qpbFpsColor_clicked();
+	void on_qpbTimeFont_clicked();
+	void on_qpbTimeColor_clicked();
 	void on_qpbLoadPreset_clicked();
 	void on_qpbSavePreset_clicked();
 	void resizeScene(bool force = false);
