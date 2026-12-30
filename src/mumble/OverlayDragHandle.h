@@ -18,6 +18,24 @@ class OverlayPositionableItem;
 class OverlayUserGroup;
 class QGraphicsItem;
 
+/// A frame around the part of the overlay that can be moved. It's a window of its own because clicks have to go through
+/// it.
+class OverlayDragOutline : public QWidget {
+private:
+	Q_OBJECT
+	Q_DISABLE_COPY(OverlayDragOutline)
+
+	bool m_highlighted = false;
+
+protected:
+	void paintEvent(QPaintEvent *event) override;
+
+public:
+	OverlayDragOutline();
+
+	void setHighlighted(bool highlighted);
+};
+
 /// A small button for moving the parts of the overlay while playing. It appears next to the part on which the cursor
 /// rests. Everything else remains click-through, such that the overlay doesn't get in the way of the game.
 class OverlayDragHandle : public QWidget {
@@ -38,9 +56,8 @@ private:
 	QGraphicsItem *m_hoveredItem = nullptr;
 	QElapsedTimer m_hoverTimer;
 
-	/// The outline around m_item and the button, relative to this widget
-	QRect m_outline;
-	QRect m_button;
+	OverlayDragOutline m_outline;
+	bool m_highlighted = false;
 	/// The vertical center of the button relative to the outline
 	int m_buttonOffset = 0;
 
@@ -55,15 +72,18 @@ private:
 	/// Maps an area of the scene to the virtual desktop
 	QRect toDesktop(const QRectF &rect) const;
 	QGraphicsItem *itemAt(const QPoint &desktopPos) const;
-	/// Adjusts this widget to the current position of m_item
+	/// Adjusts the button and the outline to the current position of m_item
 	void place();
 	void dismiss();
+	void updateHighlight();
 
 protected:
 	void paintEvent(QPaintEvent *event) override;
 	void mousePressEvent(QMouseEvent *event) override;
 	void mouseMoveEvent(QMouseEvent *event) override;
 	void mouseReleaseEvent(QMouseEvent *event) override;
+	void enterEvent(QEnterEvent *event) override;
+	void leaveEvent(QEvent *event) override;
 	void hideEvent(QHideEvent *event) override;
 
 public:
@@ -74,6 +94,9 @@ public:
 	/// Shows, moves or hides the button depending on where the cursor is. Has to be called periodically.
 	/// @param gameWindow The window above which the overlay is shown or std::nullopt if it can't be moved currently
 	void refresh(const std::optional< QRect > &gameWindow);
+
+	/// @returns The frame that is visible together with this button
+	OverlayDragOutline &outline() { return m_outline; }
 
 signals:
 	/// Emitted after a part of the overlay has been moved by the user

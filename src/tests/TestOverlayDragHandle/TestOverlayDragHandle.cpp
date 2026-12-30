@@ -65,9 +65,9 @@ private:
 			QCoreApplication::sendEvent(&handle, &event);
 		}
 
-		/// Drags the item on which the cursor rests using the button, which is on the left at the cursor's height
+		/// Drags the item on which the cursor rests using the button, which is next to the item
 		void drag(const QPoint &offset) {
-			const QPoint button(handle.x() + 13, QCursor::pos().y());
+			const QPoint button = handle.geometry().center();
 			sendMouseEvent(QEvent::MouseButtonPress, button);
 			sendMouseEvent(QEvent::MouseMove, button + offset / 2);
 			sendMouseEvent(QEvent::MouseMove, button + offset);
@@ -97,10 +97,12 @@ private slots:
 
 		fixture.hover(fixture.center(fixture.clock));
 		QVERIFY(fixture.handle.isVisible());
-		QVERIFY(fixture.handle.geometry().contains(fixture.center(fixture.clock)));
+		QVERIFY(fixture.handle.outline().isVisible());
+		QVERIFY(fixture.handle.outline().geometry().contains(fixture.center(fixture.clock)));
 
 		fixture.hover(GAME_WINDOW.bottomRight());
 		QVERIFY(!fixture.handle.isVisible());
+		QVERIFY(!fixture.handle.outline().isVisible());
 	}
 
 	void movesOnlyTheHoveredItem() {
@@ -129,17 +131,13 @@ private slots:
 		QVERIFY(fixture.frameRate.sceneBoundingRect().bottom() > SCENE.bottom() - 2);
 	}
 
-	void ignoresClicksBesideTheButton() {
+	void leavesClicksOnTheOverlayToTheGame() {
 		Fixture fixture;
-		const QRectF clockPosition = fixture.clockPosition;
-		const QPoint center        = fixture.center(fixture.clock);
 
-		fixture.hover(center);
-		fixture.sendMouseEvent(QEvent::MouseButtonPress, center);
-		fixture.sendMouseEvent(QEvent::MouseMove, center + QPoint(50, 50));
-		fixture.sendMouseEvent(QEvent::MouseButtonRelease, center + QPoint(50, 50));
+		fixture.hover(fixture.center(fixture.clock));
 
-		QCOMPARE(fixture.clockPosition, clockPosition);
+		QVERIFY(!fixture.handle.geometry().intersects(fixture.handle.outline().geometry()));
+		QVERIFY(fixture.handle.outline().windowFlags().testFlag(Qt::WindowTransparentForInput));
 	}
 
 	void disappearsWithTheGame() {

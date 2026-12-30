@@ -30,17 +30,47 @@ template< typename T > static T clampToRange(T value, T minimum, T maximum) {
 	return std::max(minimum, std::min(value, maximum));
 }
 
-OverlayDragHandle::OverlayDragHandle(OverlayUserGroup &users, const QList< OverlayPositionableItem * > &texts)
-	: QWidget(nullptr, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowStaysOnTopHint
-						   | Qt::NoDropShadowWindowHint),
-	  m_users(users), m_texts(texts) {
-	setAttribute(Qt::WA_TranslucentBackground);
-	setAttribute(Qt::WA_ShowWithoutActivating);
-	setAttribute(Qt::WA_QuitOnClose, false);
+static constexpr Qt::WindowFlags WINDOW_FLAGS = Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus
+												| Qt::WindowStaysOnTopHint | Qt::NoDropShadowWindowHint;
+
+static void setWindowAttributes(QWidget &window) {
+	window.setAttribute(Qt::WA_TranslucentBackground);
+	window.setAttribute(Qt::WA_ShowWithoutActivating);
+	window.setAttribute(Qt::WA_QuitOnClose, false);
 	// By default macOS hides tool windows while another application is active
-	setAttribute(Qt::WA_MacAlwaysShowToolWindow);
-	setAttribute(Qt::WA_Hover);
-	setMouseTracking(true);
+	window.setAttribute(Qt::WA_MacAlwaysShowToolWindow);
+}
+
+static QPen framePen(bool highlighted) {
+	return QPen(QColor(255, 255, 255, highlighted ? 230 : 130), 1);
+}
+
+OverlayDragOutline::OverlayDragOutline() : QWidget(nullptr, WINDOW_FLAGS | Qt::WindowTransparentForInput) {
+	setWindowAttributes(*this);
+}
+
+void OverlayDragOutline::setHighlighted(bool highlighted) {
+	if (highlighted != m_highlighted) {
+		m_highlighted = highlighted;
+		update();
+	}
+}
+
+void OverlayDragOutline::paintEvent(QPaintEvent *) {
+	QPainter painter(this);
+	painter.setRenderHint(QPainter::Antialiasing);
+
+	// The dark line underneath keeps the outline visible on bright backgrounds
+	const QRectF outline = QRectF(rect()).adjusted(1, 1, -1, -1);
+	painter.setPen(QPen(QColor(0, 0, 0, 140), 2));
+	painter.drawRoundedRect(outline, 4, 4);
+	painter.setPen(framePen(m_highlighted));
+	painter.drawRoundedRect(outline, 4, 4);
+}
+
+OverlayDragHandle::OverlayDragHandle(OverlayUserGroup &users, const QList< OverlayPositionableItem * > &texts)
+	: QWidget(nullptr, WINDOW_FLAGS), m_users(users), m_texts(texts) {
+	setWindowAttributes(*this);
 	setCursor(Qt::SizeAllCursor);
 
 	m_watchdog.setSingleShot(true);
@@ -88,7 +118,8 @@ void OverlayDragHandle::refresh(const std::optional< QRect > &gameWindow) {
 	const QPoint cursor = QCursor::pos();
 
 	if (m_item) {
-		if (geometry().marginsAdded({ LEAVE_MARGIN, LEAVE_MARGIN, LEAVE_MARGIN, LEAVE_MARGIN }).contains(cursor)) {
+		const QRect area = geometry() | m_outline.geometry();
+		if (area.marginsAdded({ LEAVE_MARGIN, LEAVE_MARGIN, LEAVE_MARGIN, LEAVE_MARGIN }).contains(cursor)) {
 			place();
 			return;
 		}
@@ -105,6 +136,7 @@ void OverlayDragHandle::refresh(const std::optional< QRect > &gameWindow) {
 		m_item         = m_hoveredItem;
 		m_buttonOffset = cursor.y() - toDesktop(m_item->sceneBoundingRect()).top();
 		place();
+		m_outline.show();
 		show();
 	}
 }
@@ -126,13 +158,9 @@ void OverlayDragHandle::place() {
 	const int buttonY = clampToRange(outline.top() + m_buttonOffset - BUTTON_SIZE / 2, outline.top(),
 									 outline.bottom() + 1 - BUTTON_SIZE);
 
-	const QRect button(buttonX, buttonY, BUTTON_SIZE, BUTTON_SIZE);
-	const QRect bounds = outline | button;
-
-	setGeometry(bounds);
-	m_outline = outline.translated(-bounds.topLeft());
-	m_button  = button.translated(-bounds.topLeft());
-	update();
+	m_outline.setGeometry(outline);
+	setGeometry(buttonX, buttonY, BUTTON_SIZE, BUTTON_SIZE);
+	updateHighlight();
 }
 
 void OverlayDragHandle::dismiss() {
@@ -140,25 +168,26 @@ void OverlayDragHandle::dismiss() {
 	m_hoveredItem = nullptr;
 	m_dragging    = false;
 	m_watchdog.stop();
+	m_outline.hide();
 	hide();
 }
 
-void OverlayDragHandle::paintEvent(QPaintEvent *) {
-	const bool highlighted = m_dragging || m_button.contains(mapFromGlobal(QCursor::pos()));
+void OverlayDragHandle::updateHighlight() {
+	const bool highlighted = m_dragging || geometry().contains(QCursor::pos());
+	if (highlighted != m_highlighted) {
+		m_highlighted = highlighted;
+		update();
+	}
+	m_outline.setHighlighted(highlighted);
+}
 
+void OverlayDragHandle::paintEvent(QPaintEvent *) {
 	QPainter painter(this);
 	painter.setRenderHint(QPainter::Antialiasing);
 
-	// The dark line underneath keeps the outline visible on bright backgrounds
-	const QRectF outline = QRectF(m_outline).adjusted(1, 1, -1, -1);
-	painter.setPen(QPen(QColor(0, 0, 0, 140), 2));
-	painter.drawRoundedRect(outline, 4, 4);
-	painter.setPen(QPen(QColor(255, 255, 255, highlighted ? 230 : 130), 1));
-	painter.drawRoundedRect(outline, 4, 4);
-
-	const QRectF button = QRectF(m_button).adjusted(0.5, 0.5, -0.5, -0.5);
-	painter.setPen(QPen(QColor(255, 255, 255, highlighted ? 230 : 130), 1));
-	painter.setBrush(highlighted ? QColor(45, 110, 200, 240) : QColor(25, 25, 25, 220));
+	const QRectF button = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+	painter.setPen(framePen(m_highlighted));
+	painter.setBrush(m_highlighted ? QColor(45, 110, 200, 240) : QColor(25, 25, 25, 220));
 	painter.drawRoundedRect(button, 5, 5);
 
 	// Arrows into all four directions
@@ -173,20 +202,18 @@ void OverlayDragHandle::paintEvent(QPaintEvent *) {
 }
 
 void OverlayDragHandle::mousePressEvent(QMouseEvent *event) {
-	if (event->button() != Qt::LeftButton || !m_item || !m_button.contains(event->position().toPoint())) {
+	if (event->button() != Qt::LeftButton || !m_item) {
 		return;
 	}
 
 	m_dragging      = true;
 	m_dragStart     = event->globalPosition();
 	m_dragStartRect = m_itemRect;
-	update();
+	updateHighlight();
 }
 
 void OverlayDragHandle::mouseMoveEvent(QMouseEvent *event) {
 	if (!m_dragging) {
-		// The color of the button depends on whether the cursor is above it
-		update();
 		return;
 	}
 
@@ -214,9 +241,17 @@ void OverlayDragHandle::mouseReleaseEvent(QMouseEvent *event) {
 	}
 
 	m_dragging = false;
-	update();
+	updateHighlight();
 
 	Global::get().s.save();
+}
+
+void OverlayDragHandle::enterEvent(QEnterEvent *) {
+	updateHighlight();
+}
+
+void OverlayDragHandle::leaveEvent(QEvent *) {
+	updateHighlight();
 }
 
 void OverlayDragHandle::hideEvent(QHideEvent *event) {

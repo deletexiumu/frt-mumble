@@ -96,6 +96,7 @@ void OverlayWindow::refresh() {
 	// While another application is active, its windows might cover the overlay
 	m_dragHandle.refresh(m_target->isApplicationActive ? std::make_optional(m_target->geometry) : std::nullopt);
 	if (m_dragHandle.isVisible()) {
+		placeAbove(m_dragHandle.outline(), *m_target);
 		placeAbove(m_dragHandle, *m_target);
 	}
 }
