@@ -305,23 +305,29 @@ const QHash< QString, QString > WASAPISystem::getDevices(EDataFlow dataflow) {
 				IMMDevice *pDevice     = nullptr;
 				IPropertyStore *pStore = nullptr;
 
-				pCollection->Item(idx, &pDevice);
-				pDevice->OpenPropertyStore(STGM_READ, &pStore);
+				// Devices that disappear while they are listed, or that are only half installed, lack some of this
+				if (FAILED(pCollection->Item(idx, &pDevice)) || !pDevice) {
+					continue;
+				}
 
 				LPWSTR strid = nullptr;
-				pDevice->GetId(&strid);
+				if (SUCCEEDED(pDevice->OpenPropertyStore(STGM_READ, &pStore)) && pStore
+					&& SUCCEEDED(pDevice->GetId(&strid)) && strid) {
+					PROPVARIANT varName;
+					PropVariantInit(&varName);
 
-				PROPVARIANT varName;
-				PropVariantInit(&varName);
+					if (SUCCEEDED(pStore->GetValue(PKEY_Device_FriendlyName, &varName)) && varName.vt == VT_LPWSTR
+						&& varName.pwszVal) {
+						devices.insert(QString::fromWCharArray(strid), QString::fromWCharArray(varName.pwszVal));
+					}
 
-				pStore->GetValue(PKEY_Device_FriendlyName, &varName);
+					PropVariantClear(&varName);
+				}
 
-				devices.insert(QString::fromWCharArray(strid), QString::fromWCharArray(varName.pwszVal));
-
-				PropVariantClear(&varName);
 				CoTaskMemFree(strid);
-
-				pStore->Release();
+				if (pStore) {
+					pStore->Release();
+				}
 				pDevice->Release();
 			}
 			pCollection->Release();
