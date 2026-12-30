@@ -10,7 +10,7 @@ add_executable(TestVoiceProblemDetector
 
 set_target_properties(TestVoiceProblemDetector PROPERTIES AUTOMOC ON)
 
-target_include_directories(TestVoiceProblemDetector PRIVATE "${CMAKE_SOURCE_DIR}/src/mumble")
+target_include_directories(TestVoiceProblemDetector PRIVATE "${CMAKE_SOURCE_DIR}/src/mumble" "${CMAKE_SOURCE_DIR}/src/tests")
 target_link_libraries(TestVoiceProblemDetector PRIVATE Qt6::Test)
 
 add_test(
