@@ -6,51 +6,32 @@
 #ifndef MUMBLE_MUMBLE_WIDGETS_CHANNELSTATUSBAR_H_
 #define MUMBLE_MUMBLE_WIDGETS_CHANNELSTATUSBAR_H_
 
-#include "ChannelBadge.h"
+#include "BadgeRowList.h"
 
-#include <QtCore/QList>
-#include <QtCore/QString>
-#include <QtWidgets/QAbstractButton>
-#include <QtWidgets/QScrollArea>
+#include <QtCore/QStringList>
 
 class QMenu;
-class QToolButton;
 
 /// Displays a single channel together with the way in which the local user is related to it
-class ChannelStatusRow : public QAbstractButton {
+class ChannelStatusRow : public BadgeRow {
 	Q_OBJECT
 	Q_DISABLE_COPY(ChannelStatusRow)
 
 public:
 	/// @param type How the local user is related to the channel
 	/// @param name The name of the channel
-	/// @param path The names of the channel's parents, starting with the outermost one
-	ChannelStatusRow(ChannelBadge::Type type, const QString &name, const QStringList &path, QWidget *parent = nullptr);
-
-	QSize sizeHint() const override;
+	/// @param path The names of the channel's parents, separated by arrows and starting with the outermost one
+	ChannelStatusRow(ChannelBadge::Type type, const QString &name, const QString &path, QWidget *parent = nullptr);
 
 	/// Adds a button at the end of the row that opens the given menu
 	void setFrequentChannelsMenu(QMenu *menu);
 
 signals:
 	void stopListeningRequested();
-
-protected:
-	void paintEvent(QPaintEvent *event) override;
-	void resizeEvent(QResizeEvent *event) override;
-
-private:
-	const ChannelBadge::Type m_type;
-	const QString m_path;
-	/// The button at the end of the row, if any
-	QToolButton *m_button = nullptr;
-
-	/// @returns The width of the button at the end of the row
-	int buttonWidth() const;
 };
 
 /// Permanently displays which channel the local user is in and which ones they are listening to
-class ChannelStatusBar : public QScrollArea {
+class ChannelStatusBar : public BadgeRowList {
 	Q_OBJECT
 	Q_DISABLE_COPY(ChannelStatusBar)
 
@@ -75,11 +56,7 @@ signals:
 	void channelClicked(unsigned int channelID);
 	void stopListeningRequested(unsigned int channelID);
 
-protected:
-	void changeEvent(QEvent *event) override;
-
 private:
-	/// The number of rows after which the bar starts to scroll instead of growing any further
 	static constexpr int MAX_VISIBLE_ROWS = 6;
 
 	QList< Entry > m_entries;

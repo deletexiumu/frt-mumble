@@ -290,6 +290,8 @@ set(MUMBLE_SOURCES
 	"widgets/AccessibleQGroupBox.h"
 	"widgets/AnnouncementPane.cpp"
 	"widgets/AnnouncementPane.h"
+	"widgets/BadgeRowList.cpp"
+	"widgets/BadgeRowList.h"
 	"widgets/BanDialog.cpp"
 	"widgets/BanDialog.h"
 	"widgets/BanDialog.ui"
