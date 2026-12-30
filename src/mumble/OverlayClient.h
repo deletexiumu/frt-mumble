@@ -59,6 +59,8 @@ protected:
 	bool eventFilter(QObject *, QEvent *) Q_DECL_OVERRIDE;
 
 	void readyReadMsgInit(unsigned int length);
+	/// Closes the connection to an overlay client that sent something invalid
+	void dropConnection();
 
 	QList< QRectF > qlDirty;
 protected slots:
