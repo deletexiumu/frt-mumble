@@ -149,7 +149,7 @@ private slots:
 		fixture.overlay.updateUsers();
 		const QRectF frameRate = fixture.overlay.sceneBoundingRect();
 		QVERIFY(!frameRate.isEmpty());
-		QVERIFY(frameRate.width() < both.width() / 2);
+		QVERIFY(frameRate.height() < both.height());
 
 		// The frame rate is unknown
 		fixture.overlay.setFrameRate(std::nullopt);

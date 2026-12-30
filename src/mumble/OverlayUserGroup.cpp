@@ -249,36 +249,26 @@ void OverlayUserGroup::setTextScale(qreal scale) {
 
 int OverlayUserGroup::updateHeader() {
 	const bool showFrameRate = os->bFps && m_frameRate;
-	m_clock.setVisible(os->bTime);
 	m_frameRateText.setVisible(showFrameRate);
+	m_clock.setVisible(os->bTime);
 
-	QList< QPair< QGraphicsPixmapItem *, BasepointPixmap > > texts;
-	if (os->bTime) {
-		texts.append(
-			{ &m_clock, OverlayTextLine(QTime::currentTime().toString(), os->qfTime).createPixmap(os->qcTime) });
-	}
+	qreal y            = 0;
+	const auto addLine = [this, &y](QGraphicsPixmapItem &item, const QString &text, const QFont &font,
+									const QColor &color) {
+		const BasepointPixmap pixmap = OverlayTextLine(text, font).createPixmap(color);
+		item.setPixmap(pixmap.scaled(pixmap.size() * m_textScale, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+		item.setPos(0, y + (pixmap.iAscent - pixmap.qpBasePoint.y()) * m_textScale);
+		y += (pixmap.iAscent + pixmap.iDescent) * m_textScale;
+	};
+
 	if (showFrameRate) {
-		texts.append(
-			{ &m_frameRateText,
-			  OverlayTextLine(QString::fromLatin1("%1 FPS").arg(*m_frameRate), os->qfFps).createPixmap(os->qcFps) });
+		addLine(m_frameRateText, QString::fromLatin1("%1 FPS").arg(*m_frameRate), os->qfFps, os->qcFps);
+	}
+	if (os->bTime) {
+		addLine(m_clock, QTime::currentTime().toString(), os->qfTime, os->qcTime);
 	}
 
-	int ascent  = 0;
-	int descent = 0;
-	for (const auto &[item, pixmap] : texts) {
-		ascent  = qMax(ascent, pixmap.iAscent);
-		descent = qMax(descent, pixmap.iDescent);
-	}
-
-	// Both texts share a baseline, even if their fonts differ
-	qreal x = 0;
-	for (const auto &[item, pixmap] : texts) {
-		item->setPixmap(pixmap.scaled(pixmap.size() * m_textScale, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
-		item->setPos(x, (ascent - pixmap.qpBasePoint.y()) * m_textScale);
-		x += (pixmap.width() + ascent) * m_textScale;
-	}
-
-	return qRound((ascent + descent) * m_textScale);
+	return qRound(y);
 }
 
 void OverlayUserGroup::updateLayout() {

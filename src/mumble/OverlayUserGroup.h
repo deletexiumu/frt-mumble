@@ -12,7 +12,7 @@
 
 class OverlayUser;
 
-/// Everything the overlay displays: the clock and the frame rate, if enabled, with the list of users below them. All of
+/// Everything the overlay displays: the frame rate and the clock, if enabled, with the list of users below them. All of
 /// this is a single component that gets moved as a whole.
 
 class OverlayUserGroup : public QObject, public OverlayGroup {
@@ -42,8 +42,8 @@ private:
 	std::optional< int > m_frameRate;
 	qreal m_textScale = 1.0;
 
-	/// Updates the line with the clock and the frame rate
-	/// @returns The height of the line or 0 if there is nothing to display in it
+	/// Updates the lines with the frame rate and the clock
+	/// @returns The height of the lines or 0 if there is nothing to display in them
 	int updateHeader();
 protected slots:
 	void userDestroyed(QObject *);
