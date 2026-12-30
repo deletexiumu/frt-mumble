@@ -36,6 +36,8 @@ static constexpr qreal HEADER_LINE_HEIGHT = 1.0 / 32;
 /// The size of the font that results in this height
 static constexpr qreal DEFAULT_FONT_SIZE = 20;
 
+static constexpr int COLUMN_SPACING = 4;
+
 template< typename T > QRectF OverlayGroup::boundingRect() const {
 	QRectF qr;
 	for (const QGraphicsItem *item : childItems())
@@ -395,14 +397,28 @@ void OverlayUserGroup::updateUsers() {
 		qgi->hide();
 	}
 
-	QRectF childrenBounds = os->qrfAvatar | os->qrfChannel | os->qrfMutedDeafened | os->qrfUserName;
+	const qreal scale = uiHeight * os->fZoom;
+	const int pad     = os->bBox ? static_cast< int >(scale * (os->fBoxPad + os->fBoxPenWidth) + 0.5f) : 0;
 
-	int pad    = os->bBox ? static_cast< int >(uiHeight * os->fZoom * (os->fBoxPad + os->fBoxPenWidth) + 0.5f) : 0;
-	int width  = static_cast< int >(childrenBounds.width() * uiHeight * os->fZoom + 0.5f) + 2 * pad;
-	int height = static_cast< int >(childrenBounds.height() * uiHeight * os->fZoom + 0.5f) + 2 * pad;
+	// Names may only get as long as the columns fit into the game's window
+	const OverlayUserLayout minimumLayout(*os, scale);
+	const qreal columnWidth  = sr.width() / qMax(1u, os->uiColumns) - COLUMN_SPACING - 2 * pad;
+	const qreal maxNameWidth = minimumLayout.nameSpace + qMax(0.0, columnWidth - minimumLayout.boundingRect().width());
 
-	int xOffset = -static_cast< int >(childrenBounds.left() * uiHeight * os->fZoom + 0.5f) + pad;
-	int yOffset = updateHeader() - static_cast< int >(childrenBounds.top() * uiHeight * os->fZoom + 0.5f) + pad;
+	int nameWidth = 0;
+	for (OverlayUser *ou : users) {
+		ou->updateUser(static_cast< unsigned int >(maxNameWidth));
+		nameWidth = qMax(nameWidth, ou->nameWidth());
+	}
+
+	const OverlayUserLayout layout(*os, scale, nameWidth);
+	const QRectF userBounds = layout.boundingRect();
+
+	int width  = static_cast< int >(userBounds.width() + 0.5f) + 2 * pad;
+	int height = static_cast< int >(userBounds.height() + 0.5f) + 2 * pad;
+
+	int xOffset = -static_cast< int >(userBounds.left() + 0.5f) + pad;
+	int yOffset = updateHeader() - static_cast< int >(userBounds.top() + 0.5f) + pad;
 
 	int yPos = 0;
 	int xPos = 0;
@@ -411,8 +427,8 @@ void OverlayUserGroup::updateUsers() {
 		if (!ou->parentItem())
 			ou->setParentItem(this);
 
-		ou->setPos(xPos * (width + 4) + xOffset, yPos * (height + 4) + yOffset);
-		ou->updateUser();
+		ou->setPos(xPos * (width + COLUMN_SPACING) + xOffset, yPos * (height + 4) + yOffset);
+		ou->setLayout(layout);
 		ou->show();
 
 		if (static_cast< unsigned int >(xPos) >= (os->uiColumns - 1)) {

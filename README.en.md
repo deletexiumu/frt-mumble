@@ -57,7 +57,7 @@ These are the main changes. See [How frtble differs from the original Mumble](do
 
 ### Bugs fixed
 
-13 bugs of the original are fixed, among them crashes when users leave or on disconnecting, no sound after plugging in a headset or switching audio devices, collapsed channels expanding on their own, listened channels lost after a restart, and shortcuts that needed a restart after granting the permission. See the [full list](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed).
+14 bugs of the original are fixed, among them crashes when users leave or on disconnecting, no sound after plugging in a headset or switching audio devices, collapsed channels expanding on their own, listened channels lost after a restart, and shortcuts that needed a restart after granting the permission. See the [full list](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed).
 
 ### Performance
 
