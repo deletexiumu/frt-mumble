@@ -263,6 +263,11 @@ Database::Database(const QString &dbname) {
 										 "NOT NULL, `last_used` INTEGER NOT NULL, PRIMARY KEY (`server_cert_digest`, "
 										 "`channel_id`, `usage`))"));
 
+	execQueryAndLogFailure(query,
+						   QLatin1String("CREATE TABLE IF NOT EXISTS `listened_channels` (`server_cert_digest` TEXT "
+										 "NOT NULL, `channel_id` INTEGER NOT NULL, `volume` REAL NOT NULL DEFAULT 1, "
+										 "PRIMARY KEY (`server_cert_digest`, `channel_id`))"));
+
 	execQueryAndLogFailure(query, QLatin1String("CREATE TABLE IF NOT EXISTS `pingcache` (`id` INTEGER PRIMARY KEY "
 												"AUTOINCREMENT, `hostname` TEXT, `port` INTEGER, `ping` INTEGER)"));
 	execQueryAndLogFailure(
@@ -579,6 +584,49 @@ void Database::setChannelFavorite(const QByteArray &server_cert_digest, const un
 		query.prepare(
 			QLatin1String("DELETE FROM `channel_favorites` WHERE `server_cert_digest` = ? AND `channel_id` = ?"));
 	}
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	execQueryAndLogFailure(query);
+}
+
+QHash< unsigned int, float > Database::getListenedChannels(const QByteArray &server_cert_digest) {
+	QSqlQuery query(db);
+	QHash< unsigned int, float > channels;
+
+	query.prepare(
+		QLatin1String("SELECT `channel_id`, `volume` FROM `listened_channels` WHERE `server_cert_digest` = ?"));
+	query.addBindValue(server_cert_digest);
+	execQueryAndLogFailure(query);
+	while (query.next()) {
+		channels.insert(query.value(0).toUInt(), query.value(1).toFloat());
+	}
+
+	return channels;
+}
+
+void Database::setChannelListened(const QByteArray &server_cert_digest, const unsigned int channel_id,
+								  const bool listened) {
+	QSqlQuery query(db);
+
+	if (listened) {
+		query.prepare(QLatin1String(
+			"INSERT OR IGNORE INTO `listened_channels` (`server_cert_digest`, `channel_id`) VALUES (?, ?)"));
+	} else {
+		query.prepare(
+			QLatin1String("DELETE FROM `listened_channels` WHERE `server_cert_digest` = ? AND `channel_id` = ?"));
+	}
+	query.addBindValue(server_cert_digest);
+	query.addBindValue(channel_id);
+	execQueryAndLogFailure(query);
+}
+
+void Database::setListenedChannelVolume(const QByteArray &server_cert_digest, const unsigned int channel_id,
+										const float factor) {
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String(
+		"UPDATE `listened_channels` SET `volume` = ? WHERE `server_cert_digest` = ? AND `channel_id` = ?"));
+	query.addBindValue(factor);
 	query.addBindValue(server_cert_digest);
 	query.addBindValue(channel_id);
 	execQueryAndLogFailure(query);

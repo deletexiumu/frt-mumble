@@ -217,6 +217,9 @@ protected:
 	/// if a new VoiceTarget is needed. It will be used as the helper
 	/// number in qmTargetUse.
 	int iTargetCounter;
+	/// Volume adjustments (as factors) of remembered listeners that were requested again after connecting. They are
+	/// applied once the server confirms the respective listener.
+	QHash< unsigned int, float > m_listenerVolumesToRestore;
 	QMap< unsigned int, UserInformation * > qmUserInformations;
 
 	std::unique_ptr< PositionalAudioViewer > m_paViewer;
