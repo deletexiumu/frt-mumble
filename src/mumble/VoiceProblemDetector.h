@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <limits>
 #include <mutex>
 #include <unordered_map>
@@ -66,8 +67,8 @@ public:
 	void addAudio(SourceId id, std::int64_t timeUs, const float *pcm, unsigned int frames, unsigned int channels,
 				  unsigned int sampleRate);
 
-	/// Forgets everything about a source. Thread-safe.
-	void removeSource(SourceId id);
+	/// Forgets everything about the sources other than OWN_AUDIO that the given function doesn't keep. Thread-safe.
+	void retainSources(const std::function< bool(SourceId id) > &keep);
 
 	/// Forgets everything. Thread-safe.
 	void reset();
