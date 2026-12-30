@@ -345,6 +345,13 @@ void OverlayClient::readyReadMsgInit(unsigned int length) {
 
 	OverlayMsgInit *omi = &omMsg.omi;
 
+	// Larger sizes would overflow the size of the shared memory
+	constexpr unsigned int MAX_SIZE = 16384;
+	if (omi->uiWidth == 0 || omi->uiHeight == 0 || omi->uiWidth > MAX_SIZE || omi->uiHeight > MAX_SIZE) {
+		qWarning() << "OverlayClient: Ignoring invalid size" << omi->uiWidth << omi->uiHeight;
+		return;
+	}
+
 	iWidth  = static_cast< int >(omi->uiWidth);
 	iHeight = static_cast< int >(omi->uiHeight);
 	qrLast  = QRect();
