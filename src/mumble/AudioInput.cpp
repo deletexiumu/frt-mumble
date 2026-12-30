@@ -230,7 +230,8 @@ bool AudioInputRegistrar::isMicrophoneAccessDeniedByOS() {
 
 std::atomic< unsigned int > AudioInput::s_levelMonitorCount{ 0 };
 
-AudioInput::AudioInput() : opusBuffer(static_cast< std::size_t >(configuredFramesPerPacket() * (SAMPLE_RATE / 100))) {
+AudioInput::AudioInput() {
+	opusBuffer.reserve(static_cast< std::size_t >(configuredFramesPerPacket() * (SAMPLE_RATE / 100)));
 	bDebugDumpInput         = Global::get().bDebugDumpInput;
 	resync.bDebugPrintQueue = Global::get().bDebugPrintQueue;
 	if (bDebugDumpInput) {
