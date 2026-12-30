@@ -184,6 +184,15 @@ reformat anything under `3rdparty/`. CI also rejects CRLF line endings.
 
 `docs/dev/TheMumbleSourceCode.md` gives a more detailed introduction.
 
+## Version numbers
+
+A release with a new feature or other user-visible improvement raises the minor
+version and resets the patch version (1.0.5 → 1.1.0); a release with only bug
+fixes raises the patch version (1.1.0 → 1.1.1). The first pull request after a
+release that adds a feature raises the minor version in `CMakeLists.txt`.
+Details: `docs/dev/updates.md`. `MUMBLE_COMPATIBLE_VERSION_*` is separate and is
+not changed by this.
+
 ## Keep the list of differences from the original current
 
 `docs/vs-mumble.md` (Chinese) and `docs/vs-mumble.en.md` (English) list every

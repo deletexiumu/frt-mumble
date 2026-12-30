@@ -1,6 +1,6 @@
 # Releases (docs/dev/updates.md).
 #
-# - Pushing a tag v<major>.<minor>.<n> (major.minor from CMakeLists.txt, n the build number) builds both
+# - Pushing a tag v<major>.<minor>.<patch> (major.minor from CMakeLists.txt, patch becomes BUILD_NUMBER) builds both
 #   clients on the own machines with build.yml, signs the macOS app with the certificate in
 #   vars.MAC_SIGNING_IDENTITY, and publishes one GitHub release with:
 #   frtble-<version>.dmg, frtble-<version>-x64.exe (the installer the updater runs) and .msi,

@@ -4,6 +4,20 @@ The client checks for, downloads and installs its own updates. Releases are buil
 `.github/workflows/release.yml` when a version tag is pushed. The scheme is the one of
 [EVE-O Preview](https://github.com/deletexiumu/eve-o-preview) (`docs/update-manifest.md` there).
 
+## Version numbers
+
+The client's version is `<major>.<minor>.<patch>`, counted from 1.0.0:
+
+- A release with at least one new feature or other user-visible improvement raises `minor` and starts
+  `patch` again at 0 (1.0.5 → 1.1.0).
+- A release with only bug fixes raises `patch` (1.1.0 → 1.1.1).
+- `major` is only raised for a fundamental change, when the user decides so (1.4.2 → 2.0.0).
+
+`major.minor` are written in `CMakeLists.txt` (`VERSION "1.1.${BUILD_NUMBER}"`). The first pull request
+after a release that adds a feature raises `minor` there, so that it already builds the version it will be
+released in. `patch` is not written anywhere: it comes from the tag as `BUILD_NUMBER`. Released versions
+are never renumbered.
+
 ## Publishing a release
 
 1. Write `docs/release-notes/v<version>.md`. Its first line names the platforms the release changes:
@@ -18,12 +32,12 @@ The client checks for, downloads and installs its own updates. Releases are buil
 2. Commit the notes to `master`, then tag that commit and push the tag:
 
    ```
-   git tag v1.0.<n> && git push origin v1.0.<n>
+   git tag v<major>.<minor>.<patch> && git push origin v<major>.<minor>.<patch>
    ```
 
-   `1.0` comes from `VERSION "1.0.${BUILD_NUMBER}"` in `CMakeLists.txt`; `<n>` becomes the build number,
-   i.e. the patch component of the client's version. It must grow with every release, because Windows
-   installers and the updater compare versions. `MUMBLE_COMPATIBLE_VERSION_*` next to it is the Mumble
+   `<major>.<minor>` must be the one in `CMakeLists.txt` (see [Version numbers](#version-numbers));
+   `<patch>` becomes `BUILD_NUMBER`. Every release must have a higher version than the one before,
+   because Windows installers and the updater compare versions. `MUMBLE_COMPATIBLE_VERSION_*` next to it is the Mumble
    release whose protocol and plugin API the client implements. Servers and plugins are told that version,
    so it only changes when changes of the original Mumble are merged.
 3. The workflow checks tag and notes, builds both clients on the own machines (`build.yml`, see

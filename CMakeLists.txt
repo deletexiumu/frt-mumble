@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.28...4.2)
 
-set(BUILD_NUMBER CACHE STRING "The build number of the current build. Will be used in Mumble's version to make sure newer builds upgrade older installations properly.")
+set(BUILD_NUMBER CACHE STRING "The patch component of the version, taken from the release tag. Major and minor are set in project() below (docs/dev/updates.md).")
 set(BUILD_RELEASE_DATE CACHE STRING "The release date to be used in the generated appstream metadata.")
 
 if ("${BUILD_NUMBER}" STREQUAL "")
