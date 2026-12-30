@@ -9,6 +9,7 @@
 #include <QtCore/QObject>
 #include <QtCore/QThread>
 
+#include "HearingProtection.h"
 #include "MumbleProtocol.h"
 
 #ifdef USE_MANUAL_PLUGIN
@@ -16,6 +17,7 @@
 #endif
 
 #include <memory>
+#include <unordered_map>
 
 #ifndef SPEAKER_FRONT_LEFT
 #	define SPEAKER_FRONT_LEFT 0x1
@@ -80,6 +82,10 @@ private:
 	bool *bSpeakerPositional = nullptr;
 	/// Used when panning stereo stream w.r.t. each speaker.
 	float *fStereoPanningFactor = nullptr;
+	/// Per session of the speaker; kept between their sentences, so that a loud noise when they start is caught too.
+	/// Only used by the thread that mixes.
+	std::unordered_map< unsigned int, HearingProtection::SpikeGuard > m_spikeGuards;
+	HearingProtection::OutputLimiter m_outputLimiter;
 	void invalidateBuffer(const void *);
 	void addFrame(ClientUser *sender, const mumble::Protocol::AudioData &audioData, bool fromServer);
 

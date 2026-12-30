@@ -719,6 +719,9 @@ void AudioOutputDialog::load(const Settings &r) {
 
 	loadSlider(qsJitter, r.iJitterBufferSize);
 	loadCheckBox(qcbDetectVoiceProblems, r.detectVoiceProblems);
+	loadCheckBox(qcbHearingProtection, r.hearingProtection);
+	loadSlider(qsHearingProtectionLimit, r.hearingProtectionLimit);
+	on_qcbHearingProtection_toggled(r.hearingProtection);
 	loadComboBox(qcbLoopback, r.lmLoopMode);
 	loadSlider(qsPacketDelay, static_cast< int >(r.dMaxPacketDelay));
 	loadSlider(qsPacketLoss, static_cast< int >(r.dPacketLoss * 100.0f + 0.5f));
@@ -747,6 +750,8 @@ void AudioOutputDialog::save() const {
 	s.bAttenuateUsersOnPrioritySpeak = qcbAttenuateUsersOnPrioritySpeak->isChecked();
 	s.iJitterBufferSize              = qsJitter->value();
 	s.detectVoiceProblems            = qcbDetectVoiceProblems->isChecked();
+	s.hearingProtection              = qcbHearingProtection->isChecked();
+	s.hearingProtectionLimit         = qsHearingProtectionLimit->value();
 	s.qsAudioOutput                  = qcbSystem->currentText();
 	s.lmLoopMode                     = static_cast< Settings::LoopMode >(qcbLoopback->currentIndex());
 	s.dMaxPacketDelay                = static_cast< float >(qsPacketDelay->value());
@@ -806,6 +811,17 @@ void AudioOutputDialog::on_qcbSystem_currentIndexChanged(int) {
 	}
 
 	qcbDevice->setEnabled(!choices.isEmpty());
+}
+
+void AudioOutputDialog::on_qcbHearingProtection_toggled(bool checked) {
+	qliHearingProtectionLimit->setEnabled(checked);
+	qsHearingProtectionLimit->setEnabled(checked);
+	qlHearingProtectionLimit->setEnabled(checked);
+}
+
+void AudioOutputDialog::on_qsHearingProtectionLimit_valueChanged(int v) {
+	qlHearingProtectionLimit->setText(tr("%1 dB").arg(v));
+	Accessibility::setSliderSemanticValue(qsHearingProtectionLimit, QString("%1 %2").arg(v).arg(tr("decibels")));
 }
 
 void AudioOutputDialog::on_qsJitter_valueChanged(int v) {

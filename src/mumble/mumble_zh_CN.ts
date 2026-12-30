@@ -1745,6 +1745,34 @@ This value allows you to set the maximum number of users allowed in the channel.
         <source>Mark users with echo or harsh audio</source>
         <translation>标出有回音或爆音的用户</translation>
     </message>
+    <message>
+        <source>Presses down sudden loud sounds of a speaker at once and keeps all output below the loudest level</source>
+        <translation>说话人突然发出的巨响会被立刻压下，所有声音都不会超过音量上限</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Protect your hearing from sudden loud sounds&lt;/b&gt;&lt;br /&gt;While someone speaks, sounds that are much louder than their usual voice, such as a knock on their microphone, a shout, clipping or feedback, are pressed down to a little above their voice at once, without delay. In addition, nothing you hear gets louder than the loudest level below.</source>
+        <translation>&lt;b&gt;防止突然的巨响伤耳朵&lt;/b&gt;&lt;br /&gt;有人说话时，比对方平时声音大得多的声音，比如碰到麦克风、大喊、破音或啸叫，会立刻压到只比对方平时的声音稍大一点，不会有延迟。另外，你听到的所有声音都不会超过下面的音量上限。</translation>
+    </message>
+    <message>
+        <source>Protect hearing from sudden loud sounds</source>
+        <translation>防止突然的巨响伤耳朵</translation>
+    </message>
+    <message>
+        <source>&amp;Loudest level</source>
+        <translation>音量上限(&amp;L)</translation>
+    </message>
+    <message>
+        <source>The loudest level of everything you hear</source>
+        <translation>你听到的所有声音的最高音量</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;This sets the loudest level of everything you hear.&lt;/b&gt;&lt;br /&gt;0 dB is the loudest level your sound device can play. Lower it if loud sounds are still too loud for you.</source>
+        <translation>&lt;b&gt;设置你听到的所有声音的最高音量。&lt;/b&gt;&lt;br /&gt;0 dB 是声卡能播放的最大音量。如果大的声音对你来说还是太响，就把它调低。</translation>
+    </message>
+    <message>
+        <source>Loudest level</source>
+        <translation>音量上限</translation>
+    </message>
 </context>
 <context>
     <name>AudioOutputDialog</name>
@@ -1795,6 +1823,14 @@ This value allows you to set the maximum number of users allowed in the channel.
     <message>
         <source>meters</source>
         <translation>米</translation>
+    </message>
+    <message>
+        <source>%1 dB</source>
+        <translation>%1 dB</translation>
+    </message>
+    <message>
+        <source>decibels</source>
+        <translation>分贝</translation>
     </message>
 </context>
 <context>

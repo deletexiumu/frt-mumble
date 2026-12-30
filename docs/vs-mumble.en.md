@@ -29,6 +29,7 @@ This list contains every improvement of frtble over [the original Mumble](https:
 | DeepFilterNet3 is available for noisy surroundings. The settings explain what each option suits | 1.0.0 |
 | Users whose audio contains an echo (someone else's voice or your own coming back through them) or harsh audio (sudden loud bursts, clipping) are marked. Hovering over their name tells why, and the log says so once. Can be turned off in Settings > Audio Output | 1.2.0 |
 | Right-click a user to mute them for 30 minutes to 24 hours, or for a duration of your choice. The mute ends by itself and lasts across reconnects and restarts | 1.2.0 |
+| Protection from sudden loud sounds: when someone gets much louder than they usually speak (a knock on the microphone, shouting, clipping, feedback), the sound is pressed down at once, without added delay, and nothing gets louder than an adjustable limit (−6 dB by default). Can be turned off in Settings > Audio Output | 1.4.0 |
 
 ### Live translation
 
@@ -89,7 +90,7 @@ The full measurements are in the [README](../README.en.md#performance).
 | All | Listened channels were lost after quitting or reconnecting (servers keep them only for registered users) and had to be added again one by one | 1.0.5 |
 | All | Users talking while muted disappeared from the in-game overlay | 1.0.5 |
 | All | The in-game overlay cut off the end of long names, and the mute icon covered what was left of it | 1.2.0 |
-| All | Packets longer than 60 ms were sent if the settings file asked for them, and official Mumble 1.5 clients play them as silence | 1.3.1 |
+| All | Packets longer than 60 ms were sent if the settings file asked for them, and official Mumble 1.5 clients play them as silence | 1.4.0 |
 | Windows | No sound after unplugging a headset and plugging it in again, until a restart | 1.0.0 |
 | Windows | Changes to the overlay's exclusion lists had no effect (they were saved to the settings file but read from the registry) | 1.0.0 |
 | macOS | Crashes or lost sound after audio devices were plugged in, removed or switched, and no fallback to the default device when the selected one is missing | 1.0.0 |

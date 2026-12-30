@@ -276,6 +276,61 @@
         </property>
        </widget>
       </item>
+      <item row="4" column="0" colspan="3">
+       <widget class="QCheckBox" name="qcbHearingProtection">
+        <property name="toolTip">
+         <string>Presses down sudden loud sounds of a speaker at once and keeps all output below the loudest level</string>
+        </property>
+        <property name="whatsThis">
+         <string>&lt;b&gt;Protect your hearing from sudden loud sounds&lt;/b&gt;&lt;br /&gt;While someone speaks, sounds that are much louder than their usual voice, such as a knock on their microphone, a shout, clipping or feedback, are pressed down to a little above their voice at once, without delay. In addition, nothing you hear gets louder than the loudest level below.</string>
+        </property>
+        <property name="text">
+         <string>Protect hearing from sudden loud sounds</string>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="0">
+       <widget class="QLabel" name="qliHearingProtectionLimit">
+        <property name="text">
+         <string>&amp;Loudest level</string>
+        </property>
+        <property name="buddy">
+         <cstring>qsHearingProtectionLimit</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="1">
+       <widget class="SemanticSlider" name="qsHearingProtectionLimit">
+        <property name="toolTip">
+         <string>The loudest level of everything you hear</string>
+        </property>
+        <property name="whatsThis">
+         <string>&lt;b&gt;This sets the loudest level of everything you hear.&lt;/b&gt;&lt;br /&gt;0 dB is the loudest level your sound device can play. Lower it if loud sounds are still too loud for you.</string>
+        </property>
+        <property name="accessibleName">
+         <string>Loudest level</string>
+        </property>
+        <property name="minimum">
+         <number>-30</number>
+        </property>
+        <property name="maximum">
+         <number>0</number>
+        </property>
+        <property name="pageStep">
+         <number>3</number>
+        </property>
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="2">
+       <widget class="QLabel" name="qlHearingProtectionLimit">
+        <property name="text">
+         <string notr="true">-6 dB</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -885,6 +940,8 @@
   <tabstop>qsVolume</tabstop>
   <tabstop>qsDelay</tabstop>
   <tabstop>qcbDetectVoiceProblems</tabstop>
+  <tabstop>qcbHearingProtection</tabstop>
+  <tabstop>qsHearingProtectionLimit</tabstop>
   <tabstop>qsOtherVolume</tabstop>
   <tabstop>qcbAttenuateOthers</tabstop>
   <tabstop>qcbAttenuateOthersOnTalk</tabstop>
