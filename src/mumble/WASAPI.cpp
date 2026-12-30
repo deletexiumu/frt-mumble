@@ -715,6 +715,11 @@ void WASAPIInput::run() {
 					WaitForSingleObject(hEvent, 100);
 			}
 		} else {
+			// The buffer is large enough for either format
+			const auto sampleSize = [](SampleFormat format) -> std::size_t {
+				return format == SampleFloat ? sizeof(float) : sizeof(short);
+			};
+
 			tbuff = new float[allocLength];
 			while (bRunning && !FAILED(hr)) {
 				hr = pMicCaptureClient->GetNextPacketSize(&micPacketLength);
@@ -740,7 +745,7 @@ void WASAPIInput::run() {
 							allocLength = nFrames;
 							tbuff       = new float[allocLength];
 						}
-						memcpy(tbuff, pData, nFrames * sizeof(float));
+						memcpy(tbuff, pData, nFrames * sampleSize(eEchoFormat));
 						hr = pEchoCaptureClient->ReleaseBuffer(numFramesAvailable);
 						if (FAILED(hr)) {
 							qWarning("WASAPIInput: ReleaseBuffer failed: hr=0x%08lx", hr);
@@ -761,7 +766,7 @@ void WASAPIInput::run() {
 							allocLength = nFrames;
 							tbuff       = new float[allocLength];
 						}
-						memcpy(tbuff, pData, nFrames * sizeof(float));
+						memcpy(tbuff, pData, nFrames * sampleSize(eMicFormat));
 						hr = pMicCaptureClient->ReleaseBuffer(numFramesAvailable);
 						if (FAILED(hr)) {
 							qWarning("WASAPIInput: ReleaseBuffer failed: hr=0x%08lx", hr);
