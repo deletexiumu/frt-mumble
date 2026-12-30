@@ -10,9 +10,9 @@
 name: Auto-merge
 
 on:
-  # Runs master's version of this workflow, with access to secrets. It never checks out or runs the code of the
-  # pull request.
-  pull_request_target:
+  # pull_request_target is turned off for public repositories by default. pull_request gets the secret for
+  # pull requests from branches of this repository, the only ones this workflow handles.
+  pull_request:
     types: [opened, reopened, ready_for_review]
 
 permissions: {}
