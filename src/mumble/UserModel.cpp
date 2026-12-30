@@ -19,6 +19,7 @@
 #endif
 #include "ChannelListenerManager.h"
 #include "ServerHandler.h"
+#include "TemporaryMute.h"
 #include "Usage.h"
 #include "User.h"
 #include "UserView.h"
@@ -622,6 +623,9 @@ ChannelBadge::Types UserModel::getBadges(const ClientUser &user) {
 	if (user.voiceProblems.harsh) {
 		badges |= ChannelBadge::Harsh;
 	}
+	if (user.temporaryMuteEnd.isValid()) {
+		badges |= ChannelBadge::TemporarilyMuted;
+	}
 	return badges;
 }
 
@@ -636,8 +640,10 @@ QString UserModel::describeBadges(const ClientUser &user) {
 	if (user.voiceProblems.harsh) {
 		lines << tr("<b>Harsh:</b> their audio has loud bursts or clipping.");
 	}
-	if (!lines.isEmpty() && !user.bLocalMute) {
-		lines << tr("Right-click to mute them locally.");
+	if (user.temporaryMuteEnd.isValid()) {
+		lines << tr("<b>Muted for a while:</b> until %1.").arg(TemporaryMute::formatEnd(user.temporaryMuteEnd));
+	} else if (!lines.isEmpty() && !user.bLocalMute) {
+		lines << tr("Right-click to mute them for a while.");
 	}
 	return lines.join(QLatin1String("<br />"));
 }

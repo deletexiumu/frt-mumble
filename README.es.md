@@ -41,6 +41,7 @@ Estos son los cambios principales. Todas las mejoras y los errores corregidos, c
 
 - RNNoise es la opción predeterminada. Es unas 4 veces más rápido que antes y su atenuación está limitada para que no se coma la voz.
 - DeepFilterNet3 está disponible para entornos ruidosos.
+- Los usuarios cuyo audio tiene eco o golpes fuertes se marcan automáticamente, y al pasar el ratón sobre su nombre se ve el motivo. Con el botón derecho puedes silenciarlos durante un tiempo; el silencio se quita solo.
 
 ### Traducción en directo
 

@@ -16,7 +16,7 @@ class QPainter;
 class QRect;
 
 /// A small label that marks a channel as being the one the local user is in or as being listened to by them, or that
-/// marks a user whose audio has a problem
+/// marks a user whose audio has a problem or who is muted for a while
 class ChannelBadge {
 	Q_DECLARE_TR_FUNCTIONS(ChannelBadge)
 
@@ -34,12 +34,15 @@ public:
 		/// The user's audio contains an echo
 		Echo = 0x10,
 		/// The user's audio has loud bursts or clipping
-		Harsh = 0x20
+		Harsh = 0x20,
+		/// The local user muted the user for a while
+		TemporarilyMuted = 0x40
 	};
 	Q_DECLARE_FLAGS(Types, Type)
 
 	/// All types in the order in which their badges are supposed to be displayed
-	static constexpr Type displayOrder[] = { Current, Listening, ContainsCurrent, ContainsListening, Echo, Harsh };
+	static constexpr Type displayOrder[] = { Current, Listening, ContainsCurrent, ContainsListening,
+											 Echo,    Harsh,     TemporarilyMuted };
 
 	static QString text(Type type);
 	static QColor color(Type type);

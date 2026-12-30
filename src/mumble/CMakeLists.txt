@@ -232,6 +232,8 @@ set(MUMBLE_SOURCES
 	"TalkingUIEntry.h"
 	"TalkingUISelection.cpp"
 	"TalkingUISelection.h"
+	"TemporaryMute.cpp"
+	"TemporaryMute.h"
 	"TextMessage.cpp"
 	"TextMessage.h"
 	"TextMessage.ui"

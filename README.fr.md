@@ -41,6 +41,7 @@ Voici les principaux changements. Toutes les améliorations et les bugs corrigé
 
 - RNNoise est utilisé par défaut. Il est environ 4 fois plus rapide qu'avant et son atténuation est limitée pour ne pas étouffer la voix.
 - DeepFilterNet3 est disponible pour les environnements bruyants.
+- Les utilisateurs dont le son contient de l'écho ou des saturations sont signalés automatiquement, et le survol de leur nom en indique la raison. Un clic droit permet de les couper pendant un moment ; la coupure se lève d'elle-même.
 
 ### Traduction en direct
 

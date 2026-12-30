@@ -230,6 +230,9 @@ Database::Database(const QString &dbname) {
 		query,
 		QLatin1String("CREATE TABLE IF NOT EXISTS `muted` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `hash` TEXT)"));
 	execQueryAndLogFailure(query, QLatin1String("CREATE UNIQUE INDEX IF NOT EXISTS `muted_hash` ON `muted`(`hash`)"));
+	execQueryAndLogFailure(query,
+						   QLatin1String("CREATE TABLE IF NOT EXISTS `temporary_mutes` (`hash` TEXT PRIMARY KEY, "
+										 "`end` INTEGER NOT NULL)"));
 	execQueryAndLogFailure(query, QLatin1String("CREATE TABLE IF NOT EXISTS `volume` (`id` INTEGER PRIMARY KEY "
 												"AUTOINCREMENT, `hash` TEXT, `volume` FLOAT)"));
 	execQueryAndLogFailure(query, QLatin1String("CREATE UNIQUE INDEX IF NOT EXISTS `volume_hash` ON `volume`(`hash`)"));
@@ -472,6 +475,36 @@ void Database::setLocalMuted(const QString &hash, bool muted) {
 void Database::clearLocalMuted() {
 	QSqlQuery query(db);
 	query.prepare(QLatin1String("DELETE FROM `muted`"));
+	execQueryAndLogFailure(query);
+}
+
+QDateTime Database::getTemporaryMuteEnd(const QString &hash) {
+	QSqlQuery query(db);
+
+	query.prepare(QLatin1String("DELETE FROM `temporary_mutes` WHERE `end` <= ?"));
+	query.addBindValue(QDateTime::currentSecsSinceEpoch());
+	execQueryAndLogFailure(query);
+
+	query.prepare(QLatin1String("SELECT `end` FROM `temporary_mutes` WHERE `hash` = ?"));
+	query.addBindValue(hash);
+	execQueryAndLogFailure(query);
+	if (query.first()) {
+		return QDateTime::fromSecsSinceEpoch(query.value(0).toLongLong());
+	}
+	return QDateTime();
+}
+
+void Database::setTemporaryMuteEnd(const QString &hash, const QDateTime &end) {
+	QSqlQuery query(db);
+
+	if (end.isValid()) {
+		query.prepare(QLatin1String("INSERT OR REPLACE INTO `temporary_mutes` (`hash`, `end`) VALUES (?, ?)"));
+		query.addBindValue(hash);
+		query.addBindValue(end.toSecsSinceEpoch());
+	} else {
+		query.prepare(QLatin1String("DELETE FROM `temporary_mutes` WHERE `hash` = ?"));
+		query.addBindValue(hash);
+	}
 	execQueryAndLogFailure(query);
 }
 

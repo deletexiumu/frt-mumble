@@ -41,6 +41,8 @@ QString ChannelBadge::text(Type type) {
 			return tr("Echo");
 		case Harsh:
 			return tr("Harsh");
+		case TemporarilyMuted:
+			return tr("Muted for a while");
 		case None:
 			break;
 	}
@@ -60,6 +62,8 @@ QColor ChannelBadge::color(Type type) {
 			return QColor(0x7b, 0x3f, 0xb5);
 		case Harsh:
 			return QColor(0xc0, 0x39, 0x2b);
+		case TemporarilyMuted:
+			return QColor(0x7f, 0x8c, 0x8d);
 		case None:
 			break;
 	}

@@ -28,6 +28,7 @@ This list contains every improvement of frtble over [the original Mumble](https:
 | RNNoise's attenuation can be limited, by default to 30 dB, so that it doesn't swallow quiet speech and the background between words | 1.0.0 |
 | DeepFilterNet3 is available for noisy surroundings. The settings explain what each option suits | 1.0.0 |
 | Users whose audio contains an echo (someone else's voice or your own coming back through them) or harsh audio (sudden loud bursts, clipping) are marked. Hovering over their name tells why, and the log says so once. Can be turned off in Settings > Audio Output | 1.2.0 |
+| Right-click a user to mute them for 30 minutes to 24 hours, or for a duration of your choice. The mute ends by itself and lasts across reconnects and restarts | 1.2.0 |
 
 ### Live translation
 

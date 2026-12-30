@@ -6,6 +6,7 @@
 #ifndef MUMBLE_MUMBLE_CLIENTUSER_H_
 #define MUMBLE_MUMBLE_CLIENTUSER_H_
 
+#include <QtCore/QDateTime>
 #include <QtCore/QHash>
 #include <QtCore/QReadWriteLock>
 
@@ -31,6 +32,8 @@ public:
 	bool bLocalMute;
 	// Whether or not the user's effective output is inaudible due to volume settings, positional audio etc.
 	bool volumeMute;
+	/// When the local mute ends by itself, invalid if it doesn't
+	QDateTime temporaryMuteEnd;
 	VoiceProblemDetector::Problems voiceProblems;
 
 	float fPowerMin, fPowerMax;

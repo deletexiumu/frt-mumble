@@ -120,7 +120,7 @@ public:
 
 	/// @returns How the local user is related to the given channel
 	ChannelBadge::Types getBadges(const Channel *c) const;
-	/// @returns What is known about the given user's audio
+	/// @returns What is known about the given user's audio and whether they are muted for a while
 	static ChannelBadge::Types getBadges(const ClientUser &user);
 	/// @returns What the badges of the given user mean, as HTML
 	static QString describeBadges(const ClientUser &user);
