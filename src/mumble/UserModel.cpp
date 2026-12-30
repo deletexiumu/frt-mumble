@@ -925,7 +925,7 @@ void UserModel::recursiveClone(const ModelItem *old, ModelItem *item, QModelInde
 	if (old->qlChildren.isEmpty())
 		return;
 
-	beginInsertRows(index(item), 0, static_cast< int >(old->qlChildren.count()));
+	beginInsertRows(index(item), 0, static_cast< int >(old->qlChildren.count()) - 1);
 
 	for (int i = 0; i < old->qlChildren.count(); ++i) {
 		ModelItem *o  = old->qlChildren.at(i);
