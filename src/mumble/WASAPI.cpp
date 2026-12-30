@@ -19,6 +19,9 @@
 #include "Utils.h"
 #include "Global.h"
 
+#include <algorithm>
+#include <iterator>
+
 // Now that Win7 is published, which includes public versions of these
 // interfaces, we simply inherit from those but use the "old" IIDs.
 
@@ -1222,6 +1225,8 @@ void WASAPIOutput::run() {
 			goto cleanup;
 		}
 
+		// Channels that the mask doesn't cover stay silent
+		std::fill(std::begin(chanmasks), std::end(chanmasks), 0u);
 		if (pwfxe) {
 			for (int i = 0; i < 32; i++) {
 				if (pwfxe->dwChannelMask & (1 << i)) {

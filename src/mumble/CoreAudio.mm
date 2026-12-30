@@ -17,6 +17,7 @@
 #include <exception>
 #include <mutex>
 #include <sstream>
+#include <vector>
 #include "CoreAudio.h"
 
 namespace {
@@ -1116,7 +1117,6 @@ CoreAudioOutput::CoreAudioOutput() {
 void CoreAudioOutput::run() {
 	OSStatus err;
 	AudioStreamBasicDescription fmt;
-	unsigned int chanmasks[32];
 	AudioDeviceID devId = 0;
 	UInt32 len;
 	AudioObjectPropertyAddress propertyAddress = { 0, kAudioDevicePropertyScopeOutput,
@@ -1200,9 +1200,11 @@ void CoreAudioOutput::run() {
 		eSampleFormat = SampleShort;
 	}
 
+	// The audio goes to the first two channels, any further ones stay silent
+	std::vector< unsigned int > chanmasks(std::max(iChannels, 2u), 0);
 	chanmasks[0] = SPEAKER_FRONT_LEFT;
 	chanmasks[1] = SPEAKER_FRONT_RIGHT;
-	initializeMixer(chanmasks);
+	initializeMixer(chanmasks.data());
 
 	if (eSampleFormat == SampleFloat) {
 		fmt.mFormatFlags    = kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked;
