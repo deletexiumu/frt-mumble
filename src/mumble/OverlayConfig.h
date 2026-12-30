@@ -7,6 +7,7 @@
 #define MUMBLE_MUMBLE_OVERLAYCONFIG_H_
 
 #include "ConfigWidget.h"
+#include "Overlay.h"
 #include "OverlayText.h"
 
 #include "ui_Overlay.h"
@@ -28,7 +29,7 @@ private:
 protected:
 	QPixmap qpScreen;
 	QGraphicsPixmapItem *qgpiScreen;
-	QGraphicsScene qgs;
+	OverlayScene qgs;
 	QGraphicsScene qgsFpsPreview;
 	QGraphicsScene qgsTimePreview;
 	QGraphicsPixmapItem *qgpiFpsDemo;

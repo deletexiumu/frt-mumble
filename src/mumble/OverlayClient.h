@@ -42,7 +42,7 @@ protected:
 	/// The path to the executable of the process that this OverlayClient is connected to.
 	QString qsExecutablePath;
 
-	QGraphicsScene qgs;
+	OverlayScene qgs;
 
 	QScopedPointer< QGraphicsPixmapItem > qgpiCursor;
 	QScopedPointer< QGraphicsPixmapItem > qgpiLogo;

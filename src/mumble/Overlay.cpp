@@ -193,6 +193,11 @@ QRectF OverlayGroup::boundingRect() const {
 	return qr;
 }
 
+OverlayScene::OverlayScene(QObject *parent) : QGraphicsScene(parent) {
+	// Even with many users, the scene holds only a few hundred items and is fast enough without an index
+	setItemIndexMethod(QGraphicsScene::NoIndex);
+}
+
 Overlay::Overlay() : QObject() {
 	d = nullptr;
 

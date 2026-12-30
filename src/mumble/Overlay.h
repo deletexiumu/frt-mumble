@@ -10,6 +10,7 @@
 #include <QtCore/QtGlobal>
 #include <QtNetwork/QLocalSocket>
 #include <QtWidgets/QGraphicsItem>
+#include <QtWidgets/QGraphicsScene>
 
 #include "../../overlay/overlay.h"
 #include "ConfigDialog.h"
@@ -53,6 +54,22 @@ public:
 	int type() const Q_DECL_OVERRIDE;
 
 	template< typename T > QRectF boundingRect() const;
+};
+
+/// A scene for an OverlayUserGroup
+///
+/// The bounding rectangles of the groups follow their children without prepareGeometryChange(). The default index of a
+/// scene would therefore keep pointers to the groups in the areas they covered before. Removing a group from the scene
+/// then leaves them there, and drawing the scene after the group has been deleted crashes.
+///
+/// Without an index, items(Qt::SortOrder) returns the items in no particular order. Lookups by area or position are
+/// still sorted.
+class OverlayScene : public QGraphicsScene {
+private:
+	Q_DISABLE_COPY(OverlayScene)
+
+public:
+	explicit OverlayScene(QObject *parent = nullptr);
 };
 
 class OverlayMouse : public QGraphicsPixmapItem {

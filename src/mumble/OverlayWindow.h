@@ -37,7 +37,7 @@ private:
 	};
 
 	// The scene has to outlive the item below
-	QGraphicsScene m_scene;
+	OverlayScene m_scene;
 	OverlayUserGroup m_users;
 	OverlayFrameRate m_frameRate;
 	OverlayDragHandle m_dragHandle;

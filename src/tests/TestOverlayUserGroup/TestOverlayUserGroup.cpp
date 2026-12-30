@@ -11,9 +11,10 @@
 #include "Global.h"
 
 #include <QtCore/QTemporaryDir>
+#include <QtGui/QImage>
+#include <QtGui/QPainter>
 #include <QtTest>
 #include <QtWidgets/QApplication>
-#include <QtWidgets/QGraphicsScene>
 
 static const QRectF SCENE(0, 0, 1600, 1000);
 static const QString SHORT_NAME = QStringLiteral("Ann");
@@ -28,10 +29,12 @@ private:
 
 	struct Fixture {
 		OverlaySettings settings;
-		QGraphicsScene scene;
+		OverlayScene scene;
 		OverlayUserGroup overlay;
+		QImage image;
 
-		Fixture() : scene(SCENE), overlay(&settings) {
+		Fixture() : overlay(&settings), image(SCENE.size().toSize(), QImage::Format_ARGB32_Premultiplied) {
+			scene.setSceneRect(SCENE);
 			settings.osShow = OverlaySettings::HomeChannel;
 			settings.fX     = 0;
 			scene.addItem(&overlay);
@@ -56,6 +59,11 @@ private:
 		}
 
 		qreal scale() const { return SCENE.height() * settings.fZoom; }
+
+		void draw() {
+			QPainter painter(&image);
+			scene.render(&painter);
+		}
 
 		int fullWidth(const QString &name) const {
 			const qreal height = settings.qrfUserName.height() * scale();
@@ -136,6 +144,33 @@ private slots:
 		setNames({ SHORT_NAME });
 		fixture.overlay.updateUsers();
 		QCOMPARE(fixture.overlay.sceneBoundingRect().width(), width);
+	}
+
+	void usersCanLeaveAfterTheirBoxBecameNarrower() {
+		setNames({ SHORT_NAME, QStringLiteral("Bob"), LONG_NAME.repeated(3) });
+		ClientUser *bob      = ClientUser::get(2);
+		ClientUser *longName = ClientUser::get(3);
+		Fixture fixture;
+		fixture.overlay.updateUsers();
+		fixture.draw();
+
+		// Without the long name, the boxes of the others become narrower
+		m_channel->removeUser(longName);
+		fixture.overlay.updateUsers();
+		fixture.draw();
+
+		// Bob disappears from the overlay and then leaves the server
+		m_channel->removeUser(bob);
+		fixture.overlay.updateUsers();
+		const qsizetype shown = fixture.users().size();
+		ClientUser::remove(bob);
+		delete bob;
+
+		fixture.draw();
+
+		ClientUser::remove(longName);
+		delete longName;
+		QCOMPARE(shown, 1);
 	}
 
 	void staysInsideOfTheGame_data() {
