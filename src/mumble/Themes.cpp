@@ -4,6 +4,8 @@
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
 #include "Themes.h"
+#include "AnnouncementPane.h"
+#include "Log.h"
 #include "MainWindow.h"
 #include "MumbleApplication.h"
 #include "Settings.h"
@@ -155,8 +157,12 @@ bool Themes::apply() {
 		applyFallback();
 	}
 
-	if (Global::get().mw) {
-		Global::get().mw->qteLog->document()->setDefaultStyleSheet(qApp->styleSheet());
+	if (MainWindow *mw = Global::get().mw) {
+		// Only one of the logs is displayed at a time, but both receive messages
+		for (LogDocument *log : { mw->m_fullLog, mw->m_relevantLog }) {
+			log->setDefaultStyleSheet(qApp->styleSheet());
+		}
+		mw->m_announcementPane->updateStyleSheet();
 	}
 	return result;
 }

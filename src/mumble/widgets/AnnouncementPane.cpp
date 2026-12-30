@@ -61,6 +61,7 @@ AnnouncementPane::AnnouncementPane(QWidget *parent) : QWidget(parent) {
 }
 
 void AnnouncementPane::setAnnouncement(const QString &html, bool expanded) {
+	m_html = html;
 	m_text->clear();
 	if (!html.isEmpty()) {
 		QTextCursor cursor(m_text->document());
@@ -69,6 +70,13 @@ void AnnouncementPane::setAnnouncement(const QString &html, bool expanded) {
 	}
 	setExpanded(expanded);
 	setVisible(!html.isEmpty());
+}
+
+void AnnouncementPane::updateStyleSheet() {
+	m_text->document()->setDefaultStyleSheet(qApp->styleSheet());
+	if (!m_html.isEmpty()) {
+		setAnnouncement(m_html, m_header->isChecked());
+	}
 }
 
 LogTextBrowser *AnnouncementPane::textBrowser() const {
