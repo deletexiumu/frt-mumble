@@ -8,7 +8,6 @@
 
 #include "OverlayDragHandle.h"
 #include "OverlayFrameRate.h"
-#include "OverlayPositionableItem.h"
 #include "OverlayUserGroup.h"
 
 #include <QtCore/QRect>
@@ -37,11 +36,9 @@ private:
 		bool isApplicationActive;
 	};
 
-	// The scene has to outlive the items below
+	// The scene has to outlive the item below
 	QGraphicsScene m_scene;
 	OverlayUserGroup m_users;
-	OverlayPositionableItem m_clock;
-	OverlayPositionableItem m_frameRateText;
 	OverlayFrameRate m_frameRate;
 	OverlayDragHandle m_dragHandle;
 	QTimer m_refreshTimer;

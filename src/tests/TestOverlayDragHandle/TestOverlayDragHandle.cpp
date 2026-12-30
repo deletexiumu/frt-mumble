@@ -4,7 +4,6 @@
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
 #include "OverlayDragHandle.h"
-#include "OverlayPositionableItem.h"
 #include "OverlayUserGroup.h"
 #include "Global.h"
 
@@ -28,29 +27,23 @@ private:
 	QTemporaryDir m_dir;
 
 	struct Fixture {
-		QRectF clockPosition     = QRectF(0.5, 0.5, 0, 0);
-		QRectF frameRatePosition = QRectF(0.1, 0.1, 0, 0);
-
+		OverlaySettings settings;
 		QGraphicsScene scene;
-		OverlayUserGroup users;
-		OverlayPositionableItem clock;
-		OverlayPositionableItem frameRate;
+		OverlayUserGroup overlay;
 		OverlayDragHandle handle;
 
-		Fixture()
-			: scene(SCENE), users(&Global::get().s.os), clock(&clockPosition), frameRate(&frameRatePosition),
-			  handle(users, { &clock, &frameRate }) {
-			scene.addItem(&users);
-			scene.addItem(&clock);
-			scene.addItem(&frameRate);
+		Fixture() : scene(SCENE), overlay(&settings), handle(overlay) {
+			settings.bTime = true;
+			settings.bFps  = true;
+			settings.fX    = 0.5f;
+			settings.fY    = 0.5f;
 
-			clock.showText("12:34:56", QFont(), Qt::white);
-			frameRate.showText("42", QFont(), Qt::white);
+			scene.addItem(&overlay);
+			overlay.setFrameRate(60);
+			overlay.updateUsers();
 		}
 
-		QPoint center(const QGraphicsItem &item) const {
-			return GAME_WINDOW.topLeft() + (item.sceneBoundingRect().center() / 2).toPoint();
-		}
+		QPoint center() const { return GAME_WINDOW.topLeft() + (overlay.sceneBoundingRect().center() / 2).toPoint(); }
 
 		void hover(const QPoint &pos) {
 			QCursor::setPos(pos);
@@ -65,7 +58,7 @@ private:
 			QCoreApplication::sendEvent(&handle, &event);
 		}
 
-		/// Drags the item on which the cursor rests using the button, which is next to the item
+		/// Drags the overlay using the button
 		void drag(const QPoint &offset) {
 			const QPoint button = handle.geometry().center();
 			sendMouseEvent(QEvent::MouseButtonPress, button);
@@ -90,51 +83,88 @@ private slots:
 	void appearsWhileHovered() {
 		Fixture fixture;
 
-		QCursor::setPos(fixture.center(fixture.clock));
+		QCursor::setPos(fixture.center());
 		fixture.handle.refresh(GAME_WINDOW);
 		// The cursor might only pass by
 		QVERIFY(!fixture.handle.isVisible());
 
-		fixture.hover(fixture.center(fixture.clock));
+		fixture.hover(fixture.center());
 		QVERIFY(fixture.handle.isVisible());
 		QVERIFY(fixture.handle.outline().isVisible());
-		QVERIFY(fixture.handle.outline().geometry().contains(fixture.center(fixture.clock)));
+		QVERIFY(fixture.handle.outline().geometry().contains(fixture.center()));
 
 		fixture.hover(GAME_WINDOW.bottomRight());
 		QVERIFY(!fixture.handle.isVisible());
 		QVERIFY(!fixture.handle.outline().isVisible());
 	}
 
-	void movesOnlyTheHoveredItem() {
+	void movesTheOverlay() {
 		Fixture fixture;
-		const QPointF clock     = fixture.clock.sceneBoundingRect().topLeft();
-		const QPointF frameRate = fixture.frameRate.sceneBoundingRect().topLeft();
+		const QPointF start = fixture.overlay.sceneBoundingRect().topLeft();
 		QSignalSpy moved(&fixture.handle, &OverlayDragHandle::moved);
 
-		fixture.hover(fixture.center(fixture.clock));
+		fixture.hover(fixture.center());
 		fixture.drag(QPoint(50, -80));
 
-		QCOMPARE(fixture.clock.sceneBoundingRect().topLeft(), clock + QPointF(100, -160));
-		QCOMPARE(fixture.frameRate.sceneBoundingRect().topLeft(), frameRate);
+		// Positions get rounded to whole pixels
+		const QPointF difference = fixture.overlay.sceneBoundingRect().topLeft() - start - QPointF(100, -160);
+		QVERIFY(difference.manhattanLength() <= 2);
+		QVERIFY(fixture.settings.fX > 0.5f);
+		QVERIFY(fixture.settings.fY < 0.5f);
 		QCOMPARE(moved.count(), 2);
 		QVERIFY(QFile::exists(Global::get().s.settingsLocation));
+	}
+
+	void canBeMovedAgain() {
+		Fixture fixture;
+
+		fixture.hover(fixture.center());
+		fixture.drag(QPoint(50, -80));
+		fixture.hover(GAME_WINDOW.bottomRight());
+		fixture.hover(fixture.center());
+		const QPointF start = fixture.overlay.sceneBoundingRect().topLeft();
+		fixture.drag(QPoint(-50, 80));
+
+		const QPointF difference = fixture.overlay.sceneBoundingRect().topLeft() - start - QPointF(-100, 160);
+		QVERIFY(difference.manhattanLength() <= 2);
 	}
 
 	void staysInsideOfTheGame() {
 		Fixture fixture;
 
-		fixture.hover(fixture.center(fixture.frameRate));
+		fixture.hover(fixture.center());
 		fixture.drag(QPoint(5000, 5000));
 
-		QVERIFY(SCENE.contains(fixture.frameRate.sceneBoundingRect()));
-		QVERIFY(fixture.frameRate.sceneBoundingRect().right() > SCENE.right() - 2);
-		QVERIFY(fixture.frameRate.sceneBoundingRect().bottom() > SCENE.bottom() - 2);
+		const QRectF overlay = fixture.overlay.sceneBoundingRect();
+		QVERIFY(SCENE.adjusted(-2, -2, 2, 2).contains(overlay));
+		QVERIFY(overlay.right() > SCENE.right() - 10);
+		QVERIFY(overlay.bottom() > SCENE.bottom() - 10);
+	}
+
+	void showsOnlyWhatIsEnabled() {
+		Fixture fixture;
+		const QRectF both = fixture.overlay.sceneBoundingRect();
+
+		fixture.settings.bTime = false;
+		fixture.overlay.updateUsers();
+		const QRectF frameRate = fixture.overlay.sceneBoundingRect();
+		QVERIFY(!frameRate.isEmpty());
+		QVERIFY(frameRate.width() < both.width() / 2);
+
+		// The frame rate is unknown
+		fixture.overlay.setFrameRate(std::nullopt);
+		fixture.overlay.updateUsers();
+		QVERIFY(fixture.overlay.sceneBoundingRect().isEmpty());
+
+		// There is nothing to move
+		fixture.hover(GAME_WINDOW.center());
+		QVERIFY(!fixture.handle.isVisible());
 	}
 
 	void leavesClicksOnTheOverlayToTheGame() {
 		Fixture fixture;
 
-		fixture.hover(fixture.center(fixture.clock));
+		fixture.hover(fixture.center());
 
 		QVERIFY(!fixture.handle.geometry().intersects(fixture.handle.outline().geometry()));
 		QVERIFY(fixture.handle.outline().windowFlags().testFlag(Qt::WindowTransparentForInput));
@@ -143,14 +173,14 @@ private slots:
 	void disappearsWithTheGame() {
 		Fixture fixture;
 
-		fixture.hover(fixture.center(fixture.clock));
+		fixture.hover(fixture.center());
 		QVERIFY(fixture.handle.isVisible());
 
 		fixture.handle.refresh(std::nullopt);
 		QVERIFY(!fixture.handle.isVisible());
 
 		// The game doesn't respond anymore, so there are no updates
-		fixture.hover(fixture.center(fixture.clock));
+		fixture.hover(fixture.center());
 		QVERIFY(fixture.handle.isVisible());
 		QTRY_VERIFY(!fixture.handle.isVisible());
 	}

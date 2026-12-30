@@ -5,7 +5,6 @@
 
 #include "OverlayDragHandle.h"
 
-#include "OverlayPositionableItem.h"
 #include "OverlayUserGroup.h"
 #include "Global.h"
 
@@ -20,6 +19,8 @@
 
 /// How long the cursor has to rest on the overlay for the button to appear, in milliseconds
 static constexpr int HOVER_DELAY = 300;
+/// How close to the overlay the cursor has to be. It can be as small as a single number.
+static constexpr int HOVER_MARGIN = 4;
 /// How far the cursor may leave the outline and the button without making them disappear
 static constexpr int LEAVE_MARGIN = 12;
 static constexpr int BUTTON_SIZE  = 26;
@@ -68,8 +69,7 @@ void OverlayDragOutline::paintEvent(QPaintEvent *) {
 	painter.drawRoundedRect(outline, 4, 4);
 }
 
-OverlayDragHandle::OverlayDragHandle(OverlayUserGroup &users, const QList< OverlayPositionableItem * > &texts)
-	: QWidget(nullptr, WINDOW_FLAGS), m_users(users), m_texts(texts) {
+OverlayDragHandle::OverlayDragHandle(OverlayUserGroup &overlay) : QWidget(nullptr, WINDOW_FLAGS), m_overlay(overlay) {
 	setWindowAttributes(*this);
 	setCursor(Qt::SizeAllCursor);
 
@@ -79,7 +79,7 @@ OverlayDragHandle::OverlayDragHandle(OverlayUserGroup &users, const QList< Overl
 }
 
 QRectF OverlayDragHandle::sceneRect() const {
-	return m_users.scene()->sceneRect();
+	return m_overlay.scene()->sceneRect();
 }
 
 QRect OverlayDragHandle::toDesktop(const QRectF &rect) const {
@@ -92,14 +92,12 @@ QRect OverlayDragHandle::toDesktop(const QRectF &rect) const {
 		.translated(m_gameWindow.topLeft());
 }
 
-QGraphicsItem *OverlayDragHandle::itemAt(const QPoint &desktopPos) const {
-	for (OverlayPositionableItem *text : m_texts) {
-		if (text->isVisible() && toDesktop(text->sceneBoundingRect()).contains(desktopPos)) {
-			return text;
-		}
-	}
-
-	return toDesktop(m_users.sceneBoundingRect()).contains(desktopPos) ? &m_users : nullptr;
+bool OverlayDragHandle::isOverlayAt(const QPoint &desktopPos) const {
+	const QRectF overlayRect = m_overlay.sceneBoundingRect();
+	return !overlayRect.isEmpty()
+		   && toDesktop(overlayRect)
+				  .adjusted(-HOVER_MARGIN, -HOVER_MARGIN, HOVER_MARGIN, HOVER_MARGIN)
+				  .contains(desktopPos);
 }
 
 void OverlayDragHandle::refresh(const std::optional< QRect > &gameWindow) {
@@ -117,7 +115,7 @@ void OverlayDragHandle::refresh(const std::optional< QRect > &gameWindow) {
 
 	const QPoint cursor = QCursor::pos();
 
-	if (m_item) {
+	if (isVisible()) {
 		const QRect area = geometry() | m_outline.geometry();
 		if (area.marginsAdded({ LEAVE_MARGIN, LEAVE_MARGIN, LEAVE_MARGIN, LEAVE_MARGIN }).contains(cursor)) {
 			place();
@@ -126,15 +124,12 @@ void OverlayDragHandle::refresh(const std::optional< QRect > &gameWindow) {
 		dismiss();
 	}
 
-	QGraphicsItem *item = itemAt(cursor);
-	if (item != m_hoveredItem) {
-		m_hoveredItem = item;
+	if (!isOverlayAt(cursor)) {
+		m_hoverTimer.invalidate();
+	} else if (!m_hoverTimer.isValid()) {
 		m_hoverTimer.start();
-	}
-
-	if (m_hoveredItem && m_hoverTimer.hasExpired(HOVER_DELAY)) {
-		m_item         = m_hoveredItem;
-		m_buttonOffset = cursor.y() - toDesktop(m_item->sceneBoundingRect()).top();
+	} else if (m_hoverTimer.hasExpired(HOVER_DELAY)) {
+		m_buttonOffset = cursor.y() - toDesktop(m_overlay.sceneBoundingRect()).top();
 		place();
 		m_outline.show();
 		show();
@@ -142,13 +137,13 @@ void OverlayDragHandle::refresh(const std::optional< QRect > &gameWindow) {
 }
 
 void OverlayDragHandle::place() {
-	// The list of users is empty while nobody is talking. Don't take the button away just when the user reaches for it.
-	const QRectF itemRect = m_item->sceneBoundingRect();
-	if (!m_dragging && !itemRect.isEmpty()) {
-		m_itemRect = itemRect;
+	// The overlay can be empty while nobody is talking. Don't take the button away just when the user reaches for it.
+	const QRectF overlayRect = m_overlay.sceneBoundingRect();
+	if (!m_dragging && !overlayRect.isEmpty()) {
+		m_overlayRect = overlayRect;
 	}
 
-	const QRect outline = toDesktop(m_itemRect).adjusted(-2, -2, 2, 2);
+	const QRect outline = toDesktop(m_overlayRect).adjusted(-2, -2, 2, 2);
 
 	// Prefer the left-hand side, where the names of the users begin
 	int buttonX = outline.left() - SPACING - BUTTON_SIZE;
@@ -164,9 +159,8 @@ void OverlayDragHandle::place() {
 }
 
 void OverlayDragHandle::dismiss() {
-	m_item        = nullptr;
-	m_hoveredItem = nullptr;
-	m_dragging    = false;
+	m_hoverTimer.invalidate();
+	m_dragging = false;
 	m_watchdog.stop();
 	m_outline.hide();
 	hide();
@@ -202,13 +196,13 @@ void OverlayDragHandle::paintEvent(QPaintEvent *) {
 }
 
 void OverlayDragHandle::mousePressEvent(QMouseEvent *event) {
-	if (event->button() != Qt::LeftButton || !m_item) {
+	if (event->button() != Qt::LeftButton) {
 		return;
 	}
 
 	m_dragging      = true;
 	m_dragStart     = event->globalPosition();
-	m_dragStartRect = m_itemRect;
+	m_dragStartRect = m_overlayRect;
 	updateHighlight();
 }
 
@@ -222,14 +216,10 @@ void OverlayDragHandle::mouseMoveEvent(QMouseEvent *event) {
 
 	const qreal x = m_dragStartRect.x() + offset.x() * scene.width() / m_gameWindow.width();
 	const qreal y = m_dragStartRect.y() + offset.y() * scene.height() / m_gameWindow.height();
-	m_itemRect.moveTo(clampToRange(x, 0.0, scene.width() - m_itemRect.width()),
-					  clampToRange(y, 0.0, scene.height() - m_itemRect.height()));
+	m_overlayRect.moveTo(clampToRange(x, 0.0, scene.width() - m_overlayRect.width()),
+						 clampToRange(y, 0.0, scene.height() - m_overlayRect.height()));
 
-	if (m_item == &m_users) {
-		m_users.moveTo(m_itemRect.topLeft());
-	} else {
-		static_cast< OverlayPositionableItem * >(m_item)->moveTo(m_itemRect.topLeft());
-	}
+	m_overlay.moveTo(m_overlayRect.topLeft());
 
 	place();
 	emit moved();

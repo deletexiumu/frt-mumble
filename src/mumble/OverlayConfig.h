@@ -13,7 +13,6 @@
 
 class OverlayUserGroup;
 struct OverlayAppInfo;
-class OverlayPositionableItem;
 
 class OverlayConfig : public ConfigWidget, public Ui::OverlayConfig {
 private:
@@ -21,12 +20,9 @@ private:
 	Q_DISABLE_COPY(OverlayConfig)
 
 	void initDisplay();
-	void initDisplayFps();
-	void initDisplayClock();
 	void refreshFpsDemo();
-	void refreshFpsLive();
+	void refreshFpsPermission();
 	void refreshTimeDemo();
-	void refreshTimeLive();
 	void addWhitelistPath(const QString &path);
 
 protected:
@@ -35,12 +31,8 @@ protected:
 	QGraphicsScene qgs;
 	QGraphicsScene qgsFpsPreview;
 	QGraphicsScene qgsTimePreview;
-	BasepointPixmap bpFpsDemo;
-	BasepointPixmap bpTimeDemo;
 	QGraphicsPixmapItem *qgpiFpsDemo;
 	QGraphicsPixmapItem *qgpiTimeDemo;
-	OverlayPositionableItem *qgpiFpsLive;
-	OverlayPositionableItem *qgpiTimeLive;
 	OverlayUserGroup *oug;
 	QGraphicsTextItem *qgtiInstructions;
 

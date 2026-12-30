@@ -881,8 +881,6 @@ if(overlay)
 			"OverlayEditor.ui"
 			"OverlayEditorScene.cpp"
 			"OverlayEditorScene.h"
-			"OverlayPositionableItem.cpp"
-			"OverlayPositionableItem.h"
 			"OverlayText.cpp"
 			"OverlayText.h"
 			"OverlayUser.cpp"

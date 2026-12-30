@@ -7,7 +7,6 @@
 
 #include "Global.h"
 
-#include <QtCore/QTime>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QPainter>
 #include <QtGui/QScreen>
@@ -17,8 +16,7 @@
 OverlayWindow::OverlayWindow()
 	: QWidget(nullptr, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus
 						   | Qt::NoDropShadowWindowHint),
-	  m_users(&Global::get().s.os), m_clock(&Global::get().s.os.qrfTime), m_frameRateText(&Global::get().s.os.qrfFps),
-	  m_dragHandle(m_users, { &m_clock, &m_frameRateText }) {
+	  m_users(&Global::get().s.os), m_dragHandle(m_users) {
 	setAttribute(Qt::WA_TranslucentBackground);
 	setAttribute(Qt::WA_ShowWithoutActivating);
 	setAttribute(Qt::WA_QuitOnClose, false);
@@ -26,8 +24,6 @@ OverlayWindow::OverlayWindow()
 	setAttribute(Qt::WA_MacAlwaysShowToolWindow);
 
 	m_scene.addItem(&m_users);
-	m_scene.addItem(&m_clock);
-	m_scene.addItem(&m_frameRateText);
 
 	connect(&m_dragHandle, &OverlayDragHandle::moved, this, &OverlayWindow::fitToContent);
 	connect(&m_scene, &QGraphicsScene::changed, this, [this]() { update(); });
@@ -71,25 +67,12 @@ void OverlayWindow::refresh() {
 		m_users.reset();
 	}
 
-	m_users.updateUsers();
-
-	if (Global::get().s.os.bTime) {
-		m_clock.showText(QTime::currentTime().toString(), Global::get().s.os.qfTime, Global::get().s.os.qcTime);
-	} else {
-		m_clock.setVisible(false);
-	}
-
-	std::optional< int > frameRate;
 	if (Global::get().s.os.bFps) {
-		frameRate = m_frameRate.measure(m_target->id);
+		m_users.setFrameRate(m_frameRate.measure(m_target->id));
 	} else {
 		m_frameRate.stop();
 	}
-	if (frameRate) {
-		m_frameRateText.showText(QString::number(*frameRate), Global::get().s.os.qfFps, Global::get().s.os.qcFps);
-	} else {
-		m_frameRateText.setVisible(false);
-	}
+	m_users.updateUsers();
 
 	fitToContent();
 
@@ -106,14 +89,7 @@ void OverlayWindow::fitToContent() {
 		return;
 	}
 
-	QRectF contentRect = m_users.sceneBoundingRect();
-	for (const OverlayPositionableItem *text : { &m_clock, &m_frameRateText }) {
-		if (text->isVisible()) {
-			contentRect |= text->sceneBoundingRect();
-		}
-	}
-
-	contentRect &= m_scene.sceneRect();
+	const QRectF contentRect = m_users.sceneBoundingRect() & m_scene.sceneRect();
 	if (contentRect.isEmpty()) {
 		hide();
 		return;

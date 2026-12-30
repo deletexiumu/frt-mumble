@@ -9,7 +9,6 @@
 #include "MainWindow.h"
 #include "NetworkConfig.h"
 #include "OverlayEditor.h"
-#include "OverlayPositionableItem.h"
 #include "OverlayText.h"
 #include "ServerHandler.h"
 #include "Themes.h"
@@ -114,18 +113,7 @@ OverlayClient::OverlayClient(QLocalSocket *socket, QObject *p)
 	qgs.addItem(&ougUsers);
 	ougUsers.show();
 
-	qgpiFPS.reset(new OverlayPositionableItem(&Global::get().s.os.qrfFps));
-	qgs.addItem(qgpiFPS.data());
-	qgpiFPS->setPos(Global::get().s.os.qrfFps.x(), Global::get().s.os.qrfFps.y());
-	qgpiFPS->show();
-
-	// Time
-	qgpiTime.reset(new OverlayPositionableItem(&Global::get().s.os.qrfTime));
-	qgs.addItem(qgpiTime.data());
-	qgpiTime->setPos(Global::get().s.os.qrfTime.x(), Global::get().s.os.qrfTime.y());
-	qgpiTime->show();
-
-	m_dragHandle.reset(new OverlayDragHandle(ougUsers, { qgpiFPS.data(), qgpiTime.data() }));
+	m_dragHandle.reset(new OverlayDragHandle(ougUsers));
 
 	iOffsetX = iOffsetY = 0;
 
@@ -150,23 +138,6 @@ bool OverlayClient::eventFilter(QObject *o, QEvent *e) {
 		return true;
 	}
 	return QObject::eventFilter(o, e);
-}
-
-void OverlayClient::updateFPS() {
-	if (Global::get().s.os.bFps) {
-		qgpiFPS->showText(QString::number(static_cast< int >(framesPerSecond + 0.5f)), Global::get().s.os.qfFps,
-						  Global::get().s.os.qcFps);
-	} else {
-		qgpiFPS->setVisible(false);
-	}
-}
-
-void OverlayClient::updateTime() {
-	if (Global::get().s.os.bTime) {
-		qgpiTime->showText(QTime::currentTime().toString(), Global::get().s.os.qfTime, Global::get().s.os.qcTime);
-	} else {
-		qgpiTime->setVisible(false);
-	}
 }
 
 void OverlayClient::updateMouse() {
@@ -531,8 +502,6 @@ void OverlayClient::setupScene(bool show) {
 		}
 	}
 	ougUsers.updateUsers();
-	updateFPS();
-	updateTime();
 }
 
 void OverlayClient::setupRender() {
@@ -561,9 +530,8 @@ bool OverlayClient::update() {
 	if (!iWidth || !iHeight || !smMem)
 		return true;
 
+	ougUsers.setFrameRate(static_cast< int >(framesPerSecond + 0.5f));
 	ougUsers.updateUsers();
-	updateFPS();
-	updateTime();
 
 #ifdef Q_OS_WIN
 	// While the client is shown inside of the game, it has its own way to move the overlay

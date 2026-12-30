@@ -738,8 +738,6 @@ void OverlaySettings::legacyLoad(QSettings *settings_ptr) {
 	LOAD(qrfChannel, "channelrect");
 	LOAD(qrfMutedDeafened, "mutedrect");
 	LOAD(qrfAvatar, "avatarrect");
-	LOAD(qrfFps, "fpsrect");
-	LOAD(qrfTime, "timerect");
 
 	LOADFLAG(qaUserName, "useralign");
 	LOADFLAG(qaChannel, "channelalign");
