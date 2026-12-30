@@ -263,6 +263,19 @@
         </property>
        </widget>
       </item>
+      <item row="3" column="0" colspan="3">
+       <widget class="QCheckBox" name="qcbDetectVoiceProblems">
+        <property name="toolTip">
+         <string>Marks users whose audio contains an echo of someone's voice or has loud bursts</string>
+        </property>
+        <property name="whatsThis">
+         <string>&lt;b&gt;Mark users with echo or harsh audio&lt;/b&gt;&lt;br /&gt;Compares what you hear and what you say to find users whose audio contains an echo, for example because they use speakers instead of headphones, and users whose audio has loud bursts or clipping. These users are marked in the channel tree, so that you can block them for a while from their context menu.</string>
+        </property>
+        <property name="text">
+         <string>Mark users with echo or harsh audio</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -871,6 +884,7 @@
   <tabstop>qsJitter</tabstop>
   <tabstop>qsVolume</tabstop>
   <tabstop>qsDelay</tabstop>
+  <tabstop>qcbDetectVoiceProblems</tabstop>
   <tabstop>qsOtherVolume</tabstop>
   <tabstop>qcbAttenuateOthers</tabstop>
   <tabstop>qcbAttenuateOthersOnTalk</tabstop>

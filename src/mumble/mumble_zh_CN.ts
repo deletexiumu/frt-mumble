@@ -1733,6 +1733,18 @@ This value allows you to set the maximum number of users allowed in the channel.
         <source>Attenuate listeners by...</source>
         <translation>减小来自监听的音量...</translation>
     </message>
+    <message>
+        <source>Marks users whose audio contains an echo of someone&apos;s voice or has loud bursts</source>
+        <translation>标出声音里有回音，或者有突然巨响、破音的用户</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Mark users with echo or harsh audio&lt;/b&gt;&lt;br /&gt;Compares what you hear and what you say to find users whose audio contains an echo, for example because they use speakers instead of headphones, and users whose audio has loud bursts or clipping. These users are marked in the channel tree, so that you can block them for a while from their context menu.</source>
+        <translation>&lt;b&gt;标出有回音或爆音的用户&lt;/b&gt;&lt;br /&gt;比较你听到的和你说的声音，找出声音里有回音的用户（例如对方用外放而不是耳机），以及声音里有突然巨响或破音的用户。这些用户会在频道列表里标出来，可以从右键菜单临时屏蔽这些用户。</translation>
+    </message>
+    <message>
+        <source>Mark users with echo or harsh audio</source>
+        <translation>标出有回音或爆音的用户</translation>
+    </message>
 </context>
 <context>
     <name>AudioOutputDialog</name>
@@ -3120,6 +3132,18 @@ Are you sure you wish to replace your certificate?
     <message>
         <source>Listening inside</source>
         <translation>监听频道在内</translation>
+    </message>
+    <message>
+        <source>Echo</source>
+        <translation>回音</translation>
+    </message>
+    <message>
+        <source>Harsh</source>
+        <translation>爆音</translation>
+    </message>
+    <message>
+        <source>Muted for a while</source>
+        <translation>临时屏蔽</translation>
     </message>
 </context>
 <context>
@@ -7568,6 +7592,38 @@ the channel&apos;s context menu.</source>
         <source>Offer this channel at the top of the menu with the frequently used channels</source>
         <translation>将此频道固定在“常用”菜单的最上方</translation>
     </message>
+    <message>
+        <source>Mute for a &amp;While</source>
+        <translation>临时屏蔽(&amp;W)</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <translation>%1 分钟</translation>
+    </message>
+    <message>
+        <source>1 hour</source>
+        <translation>1 小时</translation>
+    </message>
+    <message>
+        <source>%1 hours</source>
+        <translation>%1 小时</translation>
+    </message>
+    <message>
+        <source>&amp;Other Duration...</source>
+        <translation>其他时长(&amp;O)...</translation>
+    </message>
+    <message>
+        <source>Mute for a While</source>
+        <translation>临时屏蔽</translation>
+    </message>
+    <message>
+        <source>For how many hours do you want to mute %1?</source>
+        <translation>要屏蔽 %1 多少小时？</translation>
+    </message>
+    <message>
+        <source>Unmute &amp;Now (Muted until %1)</source>
+        <translation>立即解除(&amp;N)（原定到 %1）</translation>
+    </message>
 </context>
 <context>
     <name>Manual</name>
@@ -9622,6 +9678,17 @@ See &lt;a href=&quot;https://github.com/mumble-voip/mumble&quot;&gt;the project 
     </message>
 </context>
 <context>
+    <name>TemporaryMute</name>
+    <message>
+        <source>You muted %1 until %2.</source>
+        <translation>已临时屏蔽 %1，到 %2 自动解除。</translation>
+    </message>
+    <message>
+        <source>%1 is no longer muted, the time you set is over.</source>
+        <translation>%1 的临时屏蔽已到期，恢复收听。</translation>
+    </message>
+</context>
+<context>
     <name>TextMessage</name>
     <message>
         <source>Enter text</source>
@@ -10152,6 +10219,22 @@ An access token is a text string, which can be used as a password for very simpl
         <source>This channel listener belongs to %1</source>
         <translation>此频道监听者属于 %1</translation>
     </message>
+    <message>
+        <source>&lt;b&gt;Echo:&lt;/b&gt; %1 comes back in their audio about %2 ms later. They probably use speakers or a microphone without echo cancellation.</source>
+        <translation>&lt;b&gt;回音：&lt;/b&gt;%1在对方的声音里约 %2 毫秒后传回来。对方可能在用外放，或者麦克风没有回声消除。</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Harsh:&lt;/b&gt; their audio has loud bursts or clipping.</source>
+        <translation>&lt;b&gt;爆音：&lt;/b&gt;对方的声音里有突然的巨响或破音。</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Muted for a while:&lt;/b&gt; until %1.</source>
+        <translation>&lt;b&gt;临时屏蔽：&lt;/b&gt;到 %1 自动解除。</translation>
+    </message>
+    <message>
+        <source>Right-click to mute them for a while.</source>
+        <translation>右键可以临时屏蔽。</translation>
+    </message>
 </context>
 <context>
     <name>VersionCheck</name>
@@ -10270,6 +10353,29 @@ An access token is a text string, which can be used as a password for very simpl
     <message>
         <source>Unit Name</source>
         <translation>部门名称</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceProblemMonitor</name>
+    <message>
+        <source>your voice</source>
+        <translation>你的声音</translation>
+    </message>
+    <message>
+        <source>the voice of %1</source>
+        <translation>%1 的声音</translation>
+    </message>
+    <message>
+        <source>someone else&apos;s voice</source>
+        <translation>别人的声音</translation>
+    </message>
+    <message>
+        <source>%1 has an echo: %2 comes back in their audio. You can mute them for a while from their context menu.</source>
+        <translation>%1 有回音：%2从对方那里传了回来。可以右键临时屏蔽。</translation>
+    </message>
+    <message>
+        <source>The audio of %1 has loud bursts or clipping. You can mute them for a while from their context menu.</source>
+        <translation>%1 的声音有爆音（突然的巨响或破音）。可以右键临时屏蔽。</translation>
     </message>
 </context>
 <context>

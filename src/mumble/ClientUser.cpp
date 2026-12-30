@@ -257,6 +257,14 @@ void ClientUser::setLocalNickname(const QString &nickname) {
 	}
 }
 
+void ClientUser::setVoiceProblems(const VoiceProblemDetector::Problems &problems) {
+	if (voiceProblems != problems) {
+		voiceProblems = problems;
+
+		emit voiceProblemsChanged();
+	}
+}
+
 bool ClientUser::lessThanOverlay(const ClientUser *first, const ClientUser *second) {
 	if (Global::get().s.os.osSort == OverlaySettings::LastStateChange) {
 		// Talkers above non-talkers

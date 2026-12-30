@@ -301,6 +301,9 @@ struct Settings {
 	bool bAttenuateLoopbacks            = false;
 	int iOutputDelay                    = 5;
 
+	/// Whether to mark users whose audio contains an echo or is harsh
+	bool detectVoiceProblems = true;
+
 	QString qsJackClientName  = QStringLiteral("mumble");
 	QString qsJackAudioOutput = QStringLiteral("1");
 	bool bJackStartServer     = false;

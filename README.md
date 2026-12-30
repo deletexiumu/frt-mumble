@@ -41,6 +41,7 @@ frtble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) fork 
 
 - 默认使用 RNNoise 降噪，处理速度约为原来的 4 倍，并限制了最大衰减，避免把人声一起压掉。
 - 新增 DeepFilterNet3 降噪，适合环境噪声大的情况。
+- 自动标出声音里有回音或爆音的人，鼠标停在名字上能看到原因；右键可以临时屏蔽一段时间，到期自动解除。
 
 ### 实时翻译
 

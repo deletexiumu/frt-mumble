@@ -10,6 +10,7 @@
 #include "Settings.h"
 #include "UnresolvedServerAddress.h"
 #include <QSqlDatabase>
+#include <QtCore/QDateTime>
 
 struct FavoriteServer {
 	QString qsName;
@@ -51,6 +52,10 @@ public:
 	bool isLocalMuted(const QString &hash);
 	void setLocalMuted(const QString &hash, bool muted);
 	void clearLocalMuted();
+	/// @returns When the temporary mute of the user with the given hash ends, invalid if it already did
+	QDateTime getTemporaryMuteEnd(const QString &hash);
+	/// @param end When the temporary mute ends, invalid to remove it
+	void setTemporaryMuteEnd(const QString &hash, const QDateTime &end);
 
 	float getUserLocalVolume(const QString &hash);
 	void setUserLocalVolume(const QString &hash, float volume);

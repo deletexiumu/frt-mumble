@@ -718,6 +718,7 @@ void AudioOutputDialog::load(const Settings &r) {
 	enablePulseAudioAttenuationOptionsFor(AudioOutputRegistrar::current);
 
 	loadSlider(qsJitter, r.iJitterBufferSize);
+	loadCheckBox(qcbDetectVoiceProblems, r.detectVoiceProblems);
 	loadComboBox(qcbLoopback, r.lmLoopMode);
 	loadSlider(qsPacketDelay, static_cast< int >(r.dMaxPacketDelay));
 	loadSlider(qsPacketLoss, static_cast< int >(r.dPacketLoss * 100.0f + 0.5f));
@@ -745,6 +746,7 @@ void AudioOutputDialog::save() const {
 	s.bAttenuateLoopbacks            = qcbAttenuateLoopbacks->isChecked();
 	s.bAttenuateUsersOnPrioritySpeak = qcbAttenuateUsersOnPrioritySpeak->isChecked();
 	s.iJitterBufferSize              = qsJitter->value();
+	s.detectVoiceProblems            = qcbDetectVoiceProblems->isChecked();
 	s.qsAudioOutput                  = qcbSystem->currentText();
 	s.lmLoopMode                     = static_cast< Settings::LoopMode >(qcbLoopback->currentIndex());
 	s.dMaxPacketDelay                = static_cast< float >(qsPacketDelay->value());

@@ -53,6 +53,7 @@ class ChannelStatusBar;
 class MenuLabel;
 class ListenerVolumeSlider;
 class UserLocalVolumeSlider;
+class VoiceProblemMonitor;
 
 struct ShortcutTarget;
 
@@ -233,6 +234,10 @@ protected:
 	Search::SearchDialog *m_searchDialog = nullptr;
 
 	qt_unique_ptr< MenuLabel > m_localVolumeLabel;
+	QMenu *m_temporaryMuteMenu                 = nullptr;
+	QAction *m_stopTemporaryMute               = nullptr;
+	QTimer *m_temporaryMuteTimer               = nullptr;
+	VoiceProblemMonitor *m_voiceProblemMonitor = nullptr;
 	qt_unique_ptr< UserLocalVolumeSlider > m_userLocalVolumeSlider;
 	qt_unique_ptr< ListenerVolumeSlider > m_listenerVolumeSlider;
 
@@ -243,6 +248,9 @@ protected:
 
 	void createActions();
 	void setupGui();
+	void setupTemporaryMutes();
+	/// Mutes the user with the given session locally for the given number of seconds
+	void muteFor(unsigned int session, qint64 seconds);
 	void updateWindowTitle();
 	/// updateToolbar updates the state of the toolbar depending on the current
 	/// window layout setting.

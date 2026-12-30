@@ -19,9 +19,11 @@
 #endif
 #include "ChannelListenerManager.h"
 #include "ServerHandler.h"
+#include "TemporaryMute.h"
 #include "Usage.h"
 #include "User.h"
 #include "UserView.h"
+#include "VoiceProblemMonitor.h"
 #include "VolumeAdjustment.h"
 #include "Global.h"
 
@@ -428,6 +430,12 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 	}
 
 	QVariant v = otherRoles(idx, role);
+	if (role == Qt::ToolTipRole && p && !item->isListener && idx.column() == 0 && v.isValid()) {
+		const QString badges = describeBadges(*p);
+		if (!badges.isEmpty()) {
+			return QString::fromLatin1("<p>%1</p>%2").arg(badges, v.toString());
+		}
+	}
 	if (v.isValid())
 		return v;
 
@@ -519,6 +527,8 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 				if (!p->qsFriendName.isEmpty() && !item->isListener)
 					l << qiFriend;
 				return l;
+			case ChannelBadgesRole:
+				return item->isListener ? 0 : static_cast< int >(getBadges(*p));
 			case Qt::AccessibleTextRole:
 				if (item->isListener) {
 					return tr("Channel Listener");
@@ -603,6 +613,39 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 		}
 	}
 	return QVariant();
+}
+
+ChannelBadge::Types UserModel::getBadges(const ClientUser &user) {
+	ChannelBadge::Types badges = ChannelBadge::None;
+	if (user.voiceProblems.echo) {
+		badges |= ChannelBadge::Echo;
+	}
+	if (user.voiceProblems.harsh) {
+		badges |= ChannelBadge::Harsh;
+	}
+	if (user.temporaryMuteEnd.isValid()) {
+		badges |= ChannelBadge::TemporarilyMuted;
+	}
+	return badges;
+}
+
+QString UserModel::describeBadges(const ClientUser &user) {
+	QStringList lines;
+	if (user.voiceProblems.echo) {
+		lines << tr("<b>Echo:</b> %1 comes back in their audio about %2 ms later. They probably use speakers or a "
+					"microphone without echo cancellation.")
+					 .arg(VoiceProblemMonitor::echoSource(user))
+					 .arg(user.voiceProblems.echoDelayMs);
+	}
+	if (user.voiceProblems.harsh) {
+		lines << tr("<b>Harsh:</b> their audio has loud bursts or clipping.");
+	}
+	if (user.temporaryMuteEnd.isValid()) {
+		lines << tr("<b>Muted for a while:</b> until %1.").arg(TemporaryMute::formatEnd(user.temporaryMuteEnd));
+	} else if (!lines.isEmpty() && !user.bLocalMute) {
+		lines << tr("Right-click to mute them for a while.");
+	}
+	return lines.join(QLatin1String("<br />"));
 }
 
 ChannelBadge::Types UserModel::getBadges(const Channel *c) const {
@@ -1179,6 +1222,7 @@ ClientUser *UserModel::addUser(unsigned int id, const QString &name) {
 	connect(p, SIGNAL(prioritySpeakerStateChanged()), this, SLOT(userStateChanged()));
 	connect(p, SIGNAL(recordingStateChanged()), this, SLOT(userStateChanged()));
 	connect(p, &ClientUser::localVolumeAdjustmentsChanged, this, &UserModel::userStateChanged);
+	connect(p, &ClientUser::voiceProblemsChanged, this, &UserModel::userStateChanged);
 	connect(p, &ClientUser::localNicknameChanged, this, &UserModel::userStateChanged);
 
 	Channel *c       = Channel::get(ROOT_CHANNEL_ID);

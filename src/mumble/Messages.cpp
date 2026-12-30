@@ -30,6 +30,7 @@
 #include "ProtoUtils.h"
 #include "ServerHandler.h"
 #include "TalkingUI.h"
+#include "TemporaryMute.h"
 #include "User.h"
 #include "UserEdit.h"
 #include "UserInformation.h"
@@ -639,6 +640,7 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 			pmModel->setFriendName(pDst, name);
 		if (Global::get().db->isLocalMuted(pDst->qsHash))
 			pDst->setLocalMute(true);
+		TemporaryMute::restore(*pDst);
 		if (Global::get().db->isLocalIgnored(pDst->qsHash))
 			pDst->setLocalIgnore(true);
 		if (Global::get().db->isLocalIgnoredTTS(pDst->qsHash))

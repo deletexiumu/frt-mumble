@@ -111,7 +111,7 @@ protected:
 
 public:
 	enum Role {
-		/// The ChannelBadge::Types (as an int) that apply to a channel
+		/// The ChannelBadge::Types (as an int) that apply to a channel or user
 		ChannelBadgesRole = Qt::UserRole
 	};
 
@@ -120,6 +120,10 @@ public:
 
 	/// @returns How the local user is related to the given channel
 	ChannelBadge::Types getBadges(const Channel *c) const;
+	/// @returns What is known about the given user's audio and whether they are muted for a while
+	static ChannelBadge::Types getBadges(const ClientUser &user);
+	/// @returns What the badges of the given user mean, as HTML
+	static QString describeBadges(const ClientUser &user);
 	/// @returns The number of users and listeners in the given channel and its descendants
 	int getUserCount(const Channel *c) const;
 

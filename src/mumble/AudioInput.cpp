@@ -15,6 +15,7 @@
 #include "ServerHandler.h"
 #include "User.h"
 #include "Utils.h"
+#include "VoiceProblemDetector.h"
 #include "VoiceRecorder.h"
 #ifdef USE_LIVE_TRANSLATE
 #	include "livetranslate/Service.h"
@@ -34,6 +35,7 @@ extern "C" {
 #endif
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <cmath>
@@ -1236,6 +1238,16 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 	assert(iFrameSize % iMicChannels == 0);
 	const unsigned int samplesPerChannel = iFrameSize / iMicChannels;
 	emit audioInputEncountered(psSource, samplesPerChannel, iMicChannels, SAMPLE_RATE, bIsSpeech);
+
+	if (bIsSpeech && Global::get().s.detectVoiceProblems) {
+		// Others can only echo what they hear
+		std::array< float, iFrameSize > transmitted;
+		for (int i = 0; i < iFrameSize; ++i) {
+			transmitted[static_cast< std::size_t >(i)] = static_cast< float >(psSource[i]) / 32768.0f;
+		}
+		Global::get().voiceProblemDetector.addAudio(VoiceProblemDetector::OWN_AUDIO, VoiceProblemDetector::now(),
+													transmitted.data(), iFrameSize, 1, SAMPLE_RATE);
+	}
 
 	int len = 0;
 

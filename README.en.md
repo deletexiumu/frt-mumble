@@ -41,6 +41,7 @@ These are the main changes. See [How frtble differs from the original Mumble](do
 
 - RNNoise is the default. It runs about 4 times as fast as before, and its attenuation is limited so that it doesn't swallow voices.
 - DeepFilterNet3 is available for noisy surroundings.
+- Users whose audio has an echo or loud bursts are marked automatically, and hovering over their name tells why. Right-click to mute them for a while; the mute ends by itself.
 
 ### Live translation
 

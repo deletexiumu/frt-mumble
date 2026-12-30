@@ -47,6 +47,7 @@
 #include "Settings.h"
 #include "SvgIcon.h"
 #include "TalkingUI.h"
+#include "TemporaryMute.h"
 #include "TextMessage.h"
 #include "Themes.h"
 #include "Tokens.h"
@@ -58,6 +59,7 @@
 #include "UserModel.h"
 #include "Utils.h"
 #include "ViewCert.h"
+#include "VoiceProblemMonitor.h"
 #include "VoiceRecorderDialog.h"
 #include "Global.h"
 
@@ -184,6 +186,9 @@ MainWindow::MainWindow(QWidget *p)
 	qmListener = new QMenu(tr("&Listener"), this);
 
 	qmDeveloper = new QMenu(tr("&Developer"), this);
+
+	setupTemporaryMutes();
+	m_voiceProblemMonitor = new VoiceProblemMonitor(this);
 
 	m_expansionMenu = new QMenu(tr("Channels &Expanded by Default"), this);
 
@@ -2053,6 +2058,60 @@ void MainWindow::voiceRecorderDialog_finished(int) {
 	voiceRecorderDialog = nullptr;
 }
 
+void MainWindow::setupTemporaryMutes() {
+	m_temporaryMuteMenu = new QMenu(tr("Mute for a &While"), this);
+	for (int minutes : { 30, 60, 120, 240, 480, 1440 }) {
+		QString text;
+		if (minutes < 60) {
+			text = tr("%1 minutes").arg(minutes);
+		} else if (minutes == 60) {
+			text = tr("1 hour");
+		} else {
+			text = tr("%1 hours").arg(minutes / 60);
+		}
+		QObject::connect(m_temporaryMuteMenu->addAction(text), &QAction::triggered, this, [this, minutes]() {
+			if (const ClientUser *user = getContextMenuUser()) {
+				muteFor(user->uiSession, minutes * 60);
+			}
+		});
+	}
+	m_temporaryMuteMenu->addSeparator();
+	QObject::connect(m_temporaryMuteMenu->addAction(tr("&Other Duration...")), &QAction::triggered, this, [this]() {
+		const ClientUser *user = getContextMenuUser();
+		if (!user) {
+			return;
+		}
+		// The user might leave while the dialog is open
+		const unsigned int session = user->uiSession;
+
+		bool ok            = false;
+		const double hours = QInputDialog::getDouble(this, tr("Mute for a While"),
+													 tr("For how many hours do you want to mute %1?").arg(user->qsName),
+													 1.0, 0.1, 720.0, 1, &ok);
+		if (ok) {
+			muteFor(session, qRound64(hours * 3600));
+		}
+	});
+
+	m_stopTemporaryMute = new QAction(this);
+	QObject::connect(m_stopTemporaryMute, &QAction::triggered, this, [this]() {
+		if (ClientUser *user = getContextMenuUser()) {
+			TemporaryMute::stop(*user);
+		}
+	});
+
+	m_temporaryMuteTimer = new QTimer(this);
+	m_temporaryMuteTimer->setInterval(10000);
+	QObject::connect(m_temporaryMuteTimer, &QTimer::timeout, this, &TemporaryMute::expire);
+	m_temporaryMuteTimer->start();
+}
+
+void MainWindow::muteFor(unsigned int session, qint64 seconds) {
+	if (ClientUser *user = ClientUser::get(session)) {
+		TemporaryMute::start(*user, QDateTime::currentDateTimeUtc().addSecs(seconds));
+	}
+}
+
 void MainWindow::qmUser_aboutToShow() {
 	ClientUser *p = getContextMenuTargets().user;
 
@@ -2076,6 +2135,14 @@ void MainWindow::qmUser_aboutToShow() {
 	if (Global::get().sh && Global::get().sh->m_version >= Version::fromComponents(1, 2, 3))
 		qmUser->addAction(qaUserPrioritySpeaker);
 	qmUser->addAction(qaUserLocalMute);
+	if (p && !isSelf) {
+		qmUser->addMenu(m_temporaryMuteMenu);
+		if (p->temporaryMuteEnd.isValid()) {
+			m_stopTemporaryMute->setText(
+				tr("Unmute &Now (Muted until %1)").arg(TemporaryMute::formatEnd(p->temporaryMuteEnd)));
+			qmUser->addAction(m_stopTemporaryMute);
+		}
+	}
 	qmUser->addAction(qaUserLocalIgnore);
 	if (Global::get().s.bTTS)
 		qmUser->addAction(qaUserLocalIgnoreTTS);
@@ -2239,6 +2306,10 @@ void MainWindow::on_qaUserLocalMute_triggered() {
 	}
 
 	bool muted = qaUserLocalMute->isChecked();
+	if (!muted && p->temporaryMuteEnd.isValid()) {
+		TemporaryMute::stop(*p);
+		return;
+	}
 
 	p->setLocalMute(muted);
 	if (!p->qsHash.isEmpty()) {
