@@ -90,10 +90,12 @@ std::optional< OverlayWindow::Target > OverlayWindow::findTarget() {
 			}
 
 			Target target;
-			target.geometry            = QRectF::fromCGRect(bounds).toRect();
-			target.id                  = [[window objectForKey:(NSString *) kCGWindowNumber] unsignedIntValue];
-			target.level               = level;
-			target.isApplicationActive = [[[NSWorkspace sharedWorkspace] frontmostApplication] processIdentifier] == pid;
+			target.geometry = QRectF::fromCGRect(bounds).toRect();
+			target.id       = [[window objectForKey:(NSString *) kCGWindowNumber] unsignedIntValue];
+			target.level    = level;
+			// Don't compare it with the process identifier of the frontmost application. The system reports -1 as the
+			// one of some games, for example EVE Online.
+			target.isApplicationActive = [[NSRunningApplication runningApplicationWithProcessIdentifier:pid] isActive];
 
 			return target;
 		}
