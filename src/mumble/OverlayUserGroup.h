@@ -8,8 +8,11 @@
 
 #include "Overlay.h"
 
+#include <memory>
 #include <optional>
+#include <vector>
 
+class Channel;
 class OverlayUser;
 
 /// Everything the overlay displays: the frame rate and the clock, if enabled, with the list of users below them. All of
@@ -44,6 +47,32 @@ private:
 	/// Updates the lines with the frame rate and the clock
 	/// @returns The height of the lines or 0 if there is nothing to display in them
 	int updateHeader();
+
+	/// The name of a channel above the users in it
+	struct ChannelHeading {
+		QGraphicsPixmapItem item;
+		QString name;
+		QColor color;
+
+		ChannelHeading(QGraphicsItem *parent) : item(parent) {}
+	};
+	std::vector< std::unique_ptr< ChannelHeading > > m_channelHeadings;
+
+	/// The users below a common heading
+	struct UserSection {
+		/// Empty if there is no heading
+		QString heading;
+		QColor color;
+		QList< OverlayUser * > users;
+	};
+
+	/// Distributes the users to the channels that they are in. There is only one section without a heading if nobody
+	/// from outside of the own channel can be heard.
+	QList< UserSection > groupByChannel(const QList< ClientUser * > &users) const;
+	/// Displays the name of a channel
+	/// @param index The number of the heading, counted from the top
+	/// @returns The height of the heading in pixels
+	int updateHeading(std::size_t index, const UserSection &section, const QPoint &pos, int width);
 protected slots:
 	void userDestroyed(QObject *);
 	void moveUsers();

@@ -193,6 +193,11 @@ int OverlayUser::nameWidth() const {
 	return qgpiName[0]->pixmap().width();
 }
 
+QRectF OverlayUser::boxRect(const OverlayUserLayout &layout) const {
+	const qreal margin = boxPenWidth() + os->fBoxPad * uiSize * os->fZoom;
+	return layout.boundingRect().adjusted(-margin, -margin, margin, margin);
+}
+
 void OverlayUser::setLayout(const OverlayUserLayout &layout) {
 	const auto align = [](QGraphicsPixmapItem *item, const QRectF &area, Qt::Alignment alignment) {
 		item->setPos(alignedPosition(area, item->boundingRect(), alignment));
@@ -206,9 +211,9 @@ void OverlayUser::setLayout(const OverlayUserLayout &layout) {
 	align(qgpiAvatar, layout.avatar, os->qaAvatar);
 
 	const qreal pw     = boxPenWidth();
-	const qreal margin = pw / 2.0f + os->fBoxPad * uiSize * os->fZoom;
+	const qreal border = pw / 2.0f;
 	QPainterPath pp;
-	pp.addRoundedRect(layout.boundingRect().adjusted(-margin, -margin, margin, margin), 2.0f * pw, 2.0f * pw);
+	pp.addRoundedRect(boxRect(layout).adjusted(border, border, -border, -border), 2.0f * pw, 2.0f * pw);
 	qgpiBox->setPath(pp);
 }
 
@@ -309,7 +314,7 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 
 	qgpiBox->setVisible(os->bBox);
 
-	setOpacity(os->fUser[tsColor]);
+	setOpacity(talkStateOpacity());
 }
 
 QString OverlayUser::withoutAlliance(const QString &name) {
@@ -319,6 +324,10 @@ QString OverlayUser::withoutAlliance(const QString &name) {
 		QRegularExpression::UseUnicodePropertiesOption);
 	const QRegularExpressionMatch match = alliance.match(name);
 	return match.hasMatch() ? name.mid(match.capturedLength()) : name;
+}
+
+qreal OverlayUser::talkStateOpacity() const {
+	return os->fUser[tsColor];
 }
 
 QRectF OverlayUser::scaledRect(const QRectF &qr, qreal scale) {

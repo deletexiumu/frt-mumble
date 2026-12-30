@@ -266,6 +266,9 @@ void from_json(const nlohmann::json &j, OverlaySettings &settings) {
 	load(j, SettingsKeys::OVERLAY_TIME_COLOR_KEY, settings.qcTime, settings.qcFps, true);
 	load(j, SettingsKeys::OVERLAY_TIME_FONT_KEY, settings.qfTime, settings.qfFps, true);
 
+	// Settings written before users could be grouped by channel: no need for that if every user has the channel's name
+	load(j, SettingsKeys::OVERLAY_GROUP_BY_CHANNEL_KEY, settings.bGroupByChannel, !settings.bChannel, true);
+
 	if (!j.contains(static_cast< const char * >(SettingsKeys::OVERLAY_HIDE_ALLIANCE_KEY))) {
 		settings.updateOldPreset();
 	}

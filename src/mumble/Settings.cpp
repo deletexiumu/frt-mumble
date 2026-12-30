@@ -457,6 +457,9 @@ void OverlaySettings::setPreset(const OverlayPresets preset) {
 			bAvatar        = true;
 			bBox           = false;
 
+			// The channel is displayed on the avatar
+			bGroupByChannel = false;
+
 			qaUserName      = Qt::AlignCenter;
 			qaMutedDeafened = Qt::AlignLeft | Qt::AlignTop;
 			qaAvatar        = Qt::AlignCenter;
@@ -496,6 +499,8 @@ void OverlaySettings::setPreset(const OverlayPresets preset) {
 			bMutedDeafened = true;
 			bAvatar        = true;
 			bBox           = true;
+
+			bGroupByChannel = true;
 
 			qaUserName      = Qt::AlignLeft | Qt::AlignVCenter;
 			qaMutedDeafened = Qt::AlignCenter;

@@ -65,12 +65,16 @@ public:
 	void updateLayout();
 	/// @returns The width of the displayed name in pixels or 0 if there is none
 	int nameWidth() const;
+	/// @returns The area of the box around the given layout including its border
+	QRectF boxRect(const OverlayUserLayout &layout) const;
 	/// Moves all parts to the given areas
 	void setLayout(const OverlayUserLayout &layout);
 
 	int type() const Q_DECL_OVERRIDE;
 	/// @returns The given name without the alliance if it looks like "ALLIANCE-CORP-Name", otherwise the whole name
 	static QString withoutAlliance(const QString &name);
+	/// @returns How visible the user is, depending on whether they are talking
+	qreal talkStateOpacity() const;
 	static QRectF scaledRect(const QRectF &qr, qreal scale);
 	static QPointF alignedPosition(const QRectF &box, const QRectF &item, Qt::Alignment a);
 };

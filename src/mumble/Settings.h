@@ -151,6 +151,8 @@ struct OverlaySettings {
 	bool bFps           = false;
 	bool bTime          = false;
 
+	/// Whether the users are listed below the names of their channels if several channels can be heard
+	bool bGroupByChannel = true;
 	/// Whether names like "ALLIANCE-CORP-Name" are displayed without the alliance
 	bool bHideAlliance = true;
 

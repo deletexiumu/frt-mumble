@@ -308,6 +308,7 @@ const SettingsKey OVERLAY_BOX_COLOR_KEY           = { "box_color" };
 const SettingsKey OVERLAY_BOX_FILL_COLOR_KEY      = { "box_fill_color" };
 const SettingsKey OVERLAY_SHOW_USERNAME_KEY       = { "show_username" };
 const SettingsKey OVERLAY_SHOW_CHANNEL_KEY        = { "show_channel" };
+const SettingsKey OVERLAY_GROUP_BY_CHANNEL_KEY    = { "group_by_channel" };
 const SettingsKey OVERLAY_HIDE_ALLIANCE_KEY       = { "hide_alliance" };
 const SettingsKey OVERLAY_SHOW_MUTEDEAF_KEY       = { "show_mute_deaf" };
 const SettingsKey OVERLAY_SHOW_AVATAR_KEY         = { "show_avatar" };
