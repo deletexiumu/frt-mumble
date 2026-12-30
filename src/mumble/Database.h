@@ -73,6 +73,15 @@ public:
 	QList< unsigned int > getFavoriteChannels(const QByteArray &server_cert_digest);
 	void setChannelFavorite(const QByteArray &server_cert_digest, unsigned int channel_id, bool favorite);
 
+	/// @returns The channels of the given server that the user was listening to when the connection last ended,
+	/// 	with the volume adjustment (as a factor) that the user had set for each of them
+	QHash< unsigned int, float > getListenedChannels(const QByteArray &server_cert_digest);
+	/// Remembers (or forgets) that the user listens to the given channel, so that the listener can be set up again
+	/// 	on the next connection. Remembering a channel again keeps its stored volume adjustment.
+	void setChannelListened(const QByteArray &server_cert_digest, unsigned int channel_id, bool listened);
+	/// Stores the volume adjustment (as a factor) of a remembered listener. Does nothing for other channels.
+	void setListenedChannelVolume(const QByteArray &server_cert_digest, unsigned int channel_id, float factor);
+
 	enum class ChannelUsage { Entered = 0, Listened = 1 };
 
 	/// @returns The IDs of the channels of the given server that have been used in the given way, starting with the

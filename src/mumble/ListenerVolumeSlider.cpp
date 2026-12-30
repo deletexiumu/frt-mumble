@@ -6,6 +6,7 @@
 #include "ListenerVolumeSlider.h"
 #include "Channel.h"
 #include "ChannelListenerManager.h"
+#include "Database.h"
 #include "ServerHandler.h"
 #include "Global.h"
 
@@ -43,6 +44,9 @@ void ListenerVolumeSlider::on_VolumeSlider_changeCompleted() {
 
 	VolumeAdjustment adjustment = VolumeAdjustment::fromDBAdjustment(m_volumeSlider->value());
 	updateLabelValue();
+
+	// Remember the adjustment so that it can be restored together with the listener after a restart
+	Global::get().db->setListenedChannelVolume(handler->qbaDigest, m_channel->iId, adjustment.factor);
 
 	if (handler->m_version >= Protocol::PROTOBUF_INTRODUCTION_VERSION) {
 		// With the new audio protocol, volume adjustments for listeners are handled on the server and thus we want

@@ -42,6 +42,8 @@
 
 #include <QTextDocumentFragment>
 
+#include <algorithm>
+
 #define ACTOR_INIT                           \
 	ClientUser *pSrc = nullptr;              \
 	if (msg.has_actor())                     \
@@ -149,6 +151,36 @@ void MainWindow::msgServerSync(const MumbleProto::ServerSync &msg) {
 	for (unsigned int channelID : Global::get().channelListenerManager->getListenedChannelsForUser(msg.session())) {
 		Global::get().db->recordChannelUsage(Global::get().sh->qbaDigest, channelID, Database::ChannelUsage::Listened,
 											 true);
+	}
+
+	// Listen to the channels again that we listened to when the last connection to this server ended. Servers only
+	// remember listeners of registered users, so without this they would be gone after every restart.
+	m_listenerVolumesToRestore.clear();
+	{
+		const QHash< unsigned int, float > remembered =
+			Global::get().db->getListenedChannels(Global::get().sh->qbaDigest);
+		QList< unsigned int > toListen;
+		for (auto it = remembered.cbegin(); it != remembered.cend(); ++it) {
+			if (!Channel::get(it.key())) {
+				// The channel doesn't exist anymore
+				Global::get().db->setChannelListened(Global::get().sh->qbaDigest, it.key(), false);
+				continue;
+			}
+			if (Global::get().channelListenerManager->isListening(msg.session(), it.key())) {
+				// The server has set up this listener itself already
+				continue;
+			}
+			toListen << it.key();
+			if (it.value() != 1.0f) {
+				m_listenerVolumesToRestore.insert(it.key(), it.value());
+			}
+		}
+		// Listeners that the server restored on its own are remembered as well
+		for (unsigned int channelID : Global::get().channelListenerManager->getListenedChannelsForUser(msg.session())) {
+			Global::get().db->setChannelListened(Global::get().sh->qbaDigest, channelID, true);
+		}
+		std::sort(toListen.begin(), toListen.end());
+		Global::get().sh->startListeningToChannels(toListen);
 	}
 
 	// Reset the mechanism for using and recycling target IDs for setting up
@@ -518,6 +550,25 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 		if (pDst == pSelf) {
 			logMsg = tr("You started listening to %1").arg(Log::formatChannel(c));
 			Global::get().db->recordChannelUsage(Global::get().sh->qbaDigest, c->iId, Database::ChannelUsage::Listened);
+			Global::get().db->setChannelListened(Global::get().sh->qbaDigest, c->iId, true);
+
+			const auto pendingVolume = m_listenerVolumesToRestore.constFind(c->iId);
+			if (pendingVolume != m_listenerVolumesToRestore.cend()) {
+				const float factor = pendingVolume.value();
+				m_listenerVolumesToRestore.erase(pendingVolume);
+
+				if (Global::get().sh->m_version >= Protocol::PROTOBUF_INTRODUCTION_VERSION) {
+					// The server applies listener volume adjustments
+					MumbleProto::UserState mpus;
+					mpus.set_session(Global::get().uiSession);
+					MumbleProto::UserState::VolumeAdjustment *adjustment = mpus.add_listening_volume_adjustment();
+					adjustment->set_listening_channel(c->iId);
+					adjustment->set_volume_adjustment(factor);
+					Global::get().sh->sendMessage(mpus);
+				}
+				Global::get().channelListenerManager->setListenerVolumeAdjustment(pDst->uiSession, c->iId,
+																				  VolumeAdjustment::fromFactor(factor));
+			}
 		} else if (pSelf && pSelf->cChannel == c) {
 			logMsg = tr("%1 started listening to your channel").arg(Log::formatClientUser(pDst, Log::Target));
 		}
@@ -540,6 +591,8 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 		QString logMsg;
 		if (pDst == pSelf) {
 			logMsg = tr("You stopped listening to %1").arg(Log::formatChannel(c));
+			Global::get().db->setChannelListened(Global::get().sh->qbaDigest, c->iId, false);
+			m_listenerVolumesToRestore.remove(c->iId);
 		} else if (pSelf && pSelf->cChannel == c) {
 			logMsg = tr("%1 stopped listening to your channel").arg(Log::formatClientUser(pDst, Log::Target));
 		}
@@ -556,6 +609,7 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 		if (listenedChannel && pSelf && pSelf->uiSession == pDst->uiSession) {
 			Global::get().channelListenerManager->setListenerVolumeAdjustment(pDst->uiSession, listenedChannel->iId,
 																			  VolumeAdjustment::fromFactor(adjustment));
+			Global::get().db->setListenedChannelVolume(Global::get().sh->qbaDigest, listenedChannel->iId, adjustment);
 		} else if (!listenedChannel) {
 			qWarning("msgUserState(): Invalid channel ID encountered in volume adjustment");
 		}
