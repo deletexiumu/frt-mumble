@@ -29,10 +29,7 @@ public:
 	AudioOutputBuffer(){};
 	~AudioOutputBuffer() Q_DECL_OVERRIDE;
 	float *pfBuffer                   = nullptr;
-	float *pfVolume                   = nullptr;
 	float m_suggestedVolumeAdjustment = 1.0f;
-	std::unique_ptr< unsigned int[] > piOffset;
-	std::array< float, 3 > fPos = { 0.0, 0.0, 0.0 };
 	bool bStereo;
 	virtual bool prepareSampleBuffer(unsigned int snum) = 0;
 };

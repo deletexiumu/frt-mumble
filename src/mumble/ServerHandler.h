@@ -208,11 +208,6 @@ public:
 	void run() Q_DECL_OVERRIDE;
 signals:
 	void error(QAbstractSocket::SocketError, QString reason);
-	// This signal is basically the same as disconnected but it will be emitted
-	// *right before* disconnected is emitted. Thus this can be used by slots
-	// that need to block the disconnected signal from being emitted (using a
-	// direct connection) before they're done.
-	void aboutToDisconnect(QAbstractSocket::SocketError, QString reason);
 	void disconnected(QAbstractSocket::SocketError, QString reason);
 	void connected();
 	void pingRequested();

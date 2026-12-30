@@ -41,7 +41,6 @@ class Tokens;
 class Channel;
 class UserInformation;
 class VoiceRecorderDialog;
-class PositionalAudioViewer;
 class PTTButtonWidget;
 
 namespace Search {
@@ -119,7 +118,7 @@ public:
 	QAction *qaEmpty;
 
 	GlobalShortcut *gsPushTalk, *gsResetAudio, *gsMuteSelf, *gsDeafSelf;
-	GlobalShortcut *gsUnlink, *gsPushMute, *gsJoinChannel;
+	GlobalShortcut *gsPushMute, *gsJoinChannel;
 #ifdef USE_OVERLAY
 	GlobalShortcut *gsToggleOverlay;
 #endif
@@ -138,7 +137,6 @@ public:
 	GlobalShortcut *gsConfigDialog, *gsAudioWizard, *gsConfigCert;
 	GlobalShortcut *gsAudioTTS;
 	GlobalShortcut *gsHelpAbout, *gsHelpAboutQt, *gsHelpVersionCheck;
-	GlobalShortcut *gsTogglePositionalAudio;
 	GlobalShortcut *gsMoveBack;
 	GlobalShortcut *gsCycleListenerAttenuationMode, *gsListenerAttenuationUp, *gsListenerAttenuationDown;
 	GlobalShortcut *gsAdaptivePush;
@@ -227,8 +225,6 @@ protected:
 	/// applied once the server confirms the respective listener.
 	QHash< unsigned int, float > m_listenerVolumesToRestore;
 	QMap< unsigned int, UserInformation * > qmUserInformations;
-
-	std::unique_ptr< PositionalAudioViewer > m_paViewer;
 
 	PTTButtonWidget *qwPTTButtonWidget;
 
@@ -343,7 +339,6 @@ public slots:
 	void openLiveTranslation();
 #endif
 	void on_qaAudioTTS_triggered();
-	void on_qaAudioUnlink_triggered();
 	void on_qaAudioStats_triggered();
 	void on_qaConfigDialog_triggered();
 	void on_qaConfigHideFrame_triggered();
@@ -352,7 +347,6 @@ public slots:
 	void on_qaConfigCert_triggered();
 	void on_qaAudioWizard_triggered();
 	void on_qaDeveloperConsole_triggered();
-	void on_qaPositionalAudioViewer_triggered();
 	void on_qaHelpWhatsThis_triggered();
 	void on_qaHelpAbout_triggered();
 	void on_qaHelpAboutQt_triggered();
@@ -404,7 +398,6 @@ public slots:
 	void on_gsHelpAbout_triggered(bool, QVariant);
 	void on_gsHelpAboutQt_triggered(bool, QVariant);
 	void on_gsHelpVersionCheck_triggered(bool, QVariant);
-	void on_gsTogglePositionalAudio_triggered(bool, QVariant);
 	void on_gsMoveBack_triggered(bool, QVariant);
 	void on_gsCycleListenerAttenuationMode_triggered(bool, QVariant);
 	void on_gsListenerAttenuationUp_triggered(bool, QVariant);
@@ -528,7 +521,6 @@ public:
 	void openAboutDialog();
 	void openAboutQtDialog();
 	void versionCheck();
-	void enablePositionalAudio(bool enable);
 };
 
 #endif

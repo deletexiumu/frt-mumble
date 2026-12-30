@@ -36,8 +36,6 @@
 #include "Markdown.h"
 #include "MenuLabel.h"
 #include "PTTButtonWidget.h"
-#include "PluginManager.h"
-#include "PositionalAudioViewer.h"
 #include "QtWidgetUtils.h"
 #include "RichTextEditor.h"
 #include "Screen.h"
@@ -228,14 +226,10 @@ MainWindow::MainWindow(QWidget *p)
 	on_qmConfig_aboutToShow();
 
 	qmDeveloper->addAction(qaDeveloperConsole);
-	qmDeveloper->addAction(qaPositionalAudioViewer);
 
 	setOnTop(Global::get().s.aotbAlwaysOnTop == Settings::OnTopAlways
 			 || (Global::get().s.bMinimalView && Global::get().s.aotbAlwaysOnTop == Settings::OnTopInMinimal)
 			 || (!Global::get().s.bMinimalView && Global::get().s.aotbAlwaysOnTop == Settings::OnTopInNormal));
-
-	QObject::connect(this, &MainWindow::serverSynchronized, Global::get().pluginManager,
-					 &PluginManager::on_serverSynchronized);
 
 	// Set up initial client side talking state without the need for the user to do anything.
 	// This will, for example, make sure the correct status tray icon is used on connect.
@@ -279,9 +273,6 @@ void MainWindow::createActions() {
 	gsDeafSelf->qsWhatsThis =
 		tr("This will set or toggle your deafened status. If you turn this on, you will also enable self-mute.",
 		   "Global Shortcut");
-
-	gsUnlink = new GlobalShortcut(this, GlobalShortcutType::UnlinkPlugin, tr("Unlink Plugin", "Global Shortcut"));
-	gsUnlink->setObjectName(QLatin1String("UnlinkPlugin"));
 
 	gsPushMute = new GlobalShortcut(this, GlobalShortcutType::PushToMute, tr("Push-to-Mute", "Global Shortcut"));
 	gsPushMute->setObjectName(QLatin1String("PushToMute"));
@@ -461,11 +452,6 @@ void MainWindow::createActions() {
 	gsHelpVersionCheck->setObjectName(QLatin1String("gsHelpVersionCheck"));
 	gsHelpVersionCheck->qsWhatsThis = tr("This will check if mumble is up to date");
 
-	gsTogglePositionalAudio = new GlobalShortcut(this, GlobalShortcutType::TogglePositionalAudio,
-												 tr("Toggle positional audio", "Global Shortcut"));
-	gsTogglePositionalAudio->setObjectName("gsTogglePositionalAudio");
-	gsTogglePositionalAudio->qsWhatsThis = tr("This will toggle positional audio on/off");
-
 	gsMoveBack = new GlobalShortcut(this, GlobalShortcutType::MoveBack, tr("Move back", "Global shortcut"));
 	gsMoveBack->setObjectName("gsMoveBack");
 	gsMoveBack->qsWhatsThis = tr("This will move you back into your previous channel");
@@ -613,15 +599,6 @@ void MainWindow::setupGui() {
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::stopListeningRequested, this,
 					 [](unsigned int channelID) { Global::get().sh->stopListeningToChannel(channelID); });
 
-	// connect slots to PluginManager
-	QObject::connect(pmModel, &UserModel::userAdded, Global::get().pluginManager, &PluginManager::on_userAdded);
-	QObject::connect(pmModel, &UserModel::userRemoved, Global::get().pluginManager, &PluginManager::on_userRemoved);
-	QObject::connect(pmModel, &UserModel::channelAdded, Global::get().pluginManager, &PluginManager::on_channelAdded);
-	QObject::connect(pmModel, &UserModel::channelRemoved, Global::get().pluginManager,
-					 &PluginManager::on_channelRemoved);
-	QObject::connect(pmModel, &UserModel::channelRenamed, Global::get().pluginManager,
-					 &PluginManager::on_channelRenamed);
-
 	qaAudioMute->setChecked(Global::get().s.bMute);
 	qaAudioDeaf->setChecked(Global::get().s.bDeaf);
 
@@ -642,7 +619,6 @@ void MainWindow::setupGui() {
 	qaConfigHideFrame->setChecked(Global::get().s.bHideFrame);
 
 	connect(gsResetAudio, SIGNAL(down(QVariant)), qaAudioReset, SLOT(trigger()));
-	connect(gsUnlink, SIGNAL(down(QVariant)), qaAudioUnlink, SLOT(trigger()));
 	connect(gsMinimal, SIGNAL(down(QVariant)), qaConfigMinimal, SLOT(trigger()));
 
 	dtbLogDockTitle = new DockTitleBar();
@@ -1557,16 +1533,6 @@ static void recreateServerHandler() {
 
 	QObject::connect(sh.get(), &ServerHandler::disconnected, Global::get().talkingUI,
 					 &TalkingUI::on_serverDisconnected);
-
-	// We have to use direct connections for these here as the PluginManager must be able to access the connection's ID
-	// and in order for that to be possible the (dis)connection process must not proceed in the background.
-	Global::get().pluginManager->connect(sh.get(), &ServerHandler::connected, Global::get().pluginManager,
-										 &PluginManager::on_serverConnected, Qt::DirectConnection);
-	// We connect the plugin manager to "aboutToDisconnect" instead of "disconnect" in order for the slot to be
-	// guaranteed to be completed *before* the actual disconnect logic (e.g. MainWindow::serverDisconnected) kicks in.
-	// In order for that to work it is ESSENTIAL to use a DIRECT CONNECTION!
-	Global::get().pluginManager->connect(sh.get(), &ServerHandler::aboutToDisconnect, Global::get().pluginManager,
-										 &PluginManager::on_serverDisconnected, Qt::DirectConnection);
 }
 
 void MainWindow::openUrl(const QUrl &url) {
@@ -3410,10 +3376,6 @@ void MainWindow::on_qaAudioStats_triggered() {
 	openAudioStatsDialog();
 }
 
-void MainWindow::on_qaAudioUnlink_triggered() {
-	Global::get().pluginManager->unlinkPositionalData();
-}
-
 void MainWindow::on_qaConfigDialog_triggered() {
 	openConfigDialog();
 }
@@ -3439,16 +3401,6 @@ void MainWindow::on_qaAudioWizard_triggered() {
 
 void MainWindow::on_qaDeveloperConsole_triggered() {
 	Global::get().c->show();
-}
-
-void MainWindow::on_qaPositionalAudioViewer_triggered() {
-	if (m_paViewer) {
-		m_paViewer->raise();
-	} else {
-		m_paViewer = std::make_unique< PositionalAudioViewer >(this);
-		connect(m_paViewer.get(), &PositionalAudioViewer::finished, this, [this]() { m_paViewer.reset(); });
-		m_paViewer->show();
-	}
 }
 
 void MainWindow::on_qaHelpWhatsThis_triggered() {
@@ -3561,14 +3513,11 @@ void MainWindow::updateTarget() {
 	Global::get().iPrevTarget = Global::get().iTarget;
 
 	if (qmCurrentTargets.isEmpty()) {
-		Global::get().bCenterPosition = false;
-		Global::get().iTarget         = 0;
+		Global::get().iTarget = 0;
 	} else {
-		bool center = false;
 		QList< ShortcutTarget > ql;
 		for (const ShortcutTarget &st : qmCurrentTargets.keys()) {
 			ShortcutTarget nt;
-			center               = center || st.bForceCenter;
 			nt.bUsers            = st.bUsers;
 			nt.bCurrentSelection = st.bCurrentSelection;
 
@@ -3698,8 +3647,7 @@ void MainWindow::updateTarget() {
 			// be the one that has been assigned most recently. This trick turns qmTargetUse (or rather qm) into
 			// something similar to a RingBuffer inside this method.
 			qmTargetUse.insert(idx, iTargetCounter);
-			Global::get().bCenterPosition = center;
-			Global::get().iTarget         = idx;
+			Global::get().iTarget = idx;
 		}
 	}
 }
@@ -4018,14 +3966,6 @@ void MainWindow::on_gsHelpVersionCheck_triggered(bool down, QVariant) {
 	}
 
 	versionCheck();
-}
-
-void MainWindow::on_gsTogglePositionalAudio_triggered(bool down, QVariant) {
-	if (!down) {
-		return;
-	}
-
-	enablePositionalAudio(!Global::get().s.bPositionalAudio);
 }
 
 void MainWindow::on_gsMoveBack_triggered(bool down, QVariant) {
@@ -4862,10 +4802,6 @@ void MainWindow::versionCheck() {
 	if (Global::get().updater) {
 		Global::get().updater->checkManually();
 	}
-}
-
-void MainWindow::enablePositionalAudio(bool enable) {
-	Global::get().s.bPositionalAudio = enable;
 }
 
 void MainWindow::on_muteCuePopup_triggered() {

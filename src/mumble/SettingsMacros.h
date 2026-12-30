@@ -73,16 +73,6 @@
 	PROCESS(idle, UNDO_IDLE_ACTION_UPON_ACTIVITY, bUndoIdleActionUponActivity)
 
 
-#define POSITIONAL_AUDIO_SETTINGS                                                  \
-	PROCESS(positional_audio, ENABLE_POSITIONAL_AUDIO_KEY, bPositionalAudio)       \
-	PROCESS(positional_audio, POSITIONAL_MIN_DISTANCE_KEY, fAudioMinDistance)      \
-	PROCESS(positional_audio, POSITIONAL_MAX_DISTANCE_KEY, fAudioMaxDistance)      \
-	PROCESS(positional_audio, POSITIONAL_MIN_VOLUME_KEY, fAudioMaxDistVolume)      \
-	PROCESS(positional_audio, POSITIONAL_BLOOM_KEY, fAudioBloom)                   \
-	PROCESS(positional_audio, POSITIONAL_HEADPHONE_MODE_KEY, bPositionalHeadphone) \
-	PROCESS(positional_audio, POSITIONAL_TRANSMIT_POSITION_KEY, bTransmitPosition)
-
-
 #define NETWORK_SETTINGS                                                     \
 	PROCESS(network, JITTER_BUFFER_SIZE_KEY, iJitterBufferSize)              \
 	PROCESS(network, FRAMES_PER_PACKET_KEY, iFramesPerPacket)                \
@@ -180,11 +170,9 @@
 	PROCESS(ui, DISABLE_PUBLIC_SERVER_LIST_KEY, bDisablePublicList)
 
 
-#define UPDATE_SETTINGS                                           \
-	PROCESS(update, CHECK_FOR_UPDATES_KEY, bUpdateCheck)          \
-	PROCESS(update, AUTO_INSTALL_UPDATES_KEY, bUpdateAutoInstall) \
-	PROCESS(update, CHECK_FOR_PLUGIN_UPDATES_KEY, bPluginCheck)   \
-	PROCESS(update, AUTO_UPDATE_PLUGINS_KEY, bPluginAutoUpdate)
+#define UPDATE_SETTINGS                                  \
+	PROCESS(update, CHECK_FOR_UPDATES_KEY, bUpdateCheck) \
+	PROCESS(update, AUTO_INSTALL_UPDATES_KEY, bUpdateAutoInstall)
 
 
 #define LAST_CONNECTION_SETTINGS                            \
@@ -211,10 +199,6 @@
 
 
 #define CHANNEL_HIERARCHY_SETTINGS PROCESS(channel_hierarchy, CHANNEL_NAME_SEPARATOR_KEY, qsHierarchyChannelSeparator)
-
-
-#define MANUAL_PLUGIN_SETTINGS \
-	PROCESS(manual_plugin, MANUALPLUGIN_SILENT_USER_LIFETIME_KEY, manualPlugin_silentUserDisplaytime)
 
 
 #define PTT_WINDOW_SETTINGS                                          \
@@ -323,7 +307,6 @@
 	MISC_SETTINGS              \
 	AUDIO_SETTINGS             \
 	IDLE_SETTINGS              \
-	POSITIONAL_AUDIO_SETTINGS  \
 	NETWORK_SETTINGS           \
 	AUDIO_BACKEND_SETTINGS     \
 	TTS_SETTINGS               \
@@ -333,7 +316,6 @@
 	LAST_CONNECTION_SETTINGS   \
 	TALKINGUI_SETTINGS         \
 	CHANNEL_HIERARCHY_SETTINGS \
-	MANUAL_PLUGIN_SETTINGS     \
 	PTT_WINDOW_SETTINGS        \
 	RECORDING_SETTINGS         \
 	HIDDEN_SETTINGS            \
@@ -353,8 +335,6 @@
 	INTERMEDIATE_OPERATION                               \
 	IDLE_SETTINGS                                        \
 	INTERMEDIATE_OPERATION                               \
-	POSITIONAL_AUDIO_SETTINGS                            \
-	INTERMEDIATE_OPERATION                               \
 	NETWORK_SETTINGS                                     \
 	INTERMEDIATE_OPERATION                               \
 	AUDIO_BACKEND_SETTINGS                               \
@@ -372,8 +352,6 @@
 	TALKINGUI_SETTINGS                                   \
 	INTERMEDIATE_OPERATION                               \
 	CHANNEL_HIERARCHY_SETTINGS                           \
-	INTERMEDIATE_OPERATION                               \
-	MANUAL_PLUGIN_SETTINGS                               \
 	INTERMEDIATE_OPERATION                               \
 	PTT_WINDOW_SETTINGS                                  \
 	INTERMEDIATE_OPERATION                               \

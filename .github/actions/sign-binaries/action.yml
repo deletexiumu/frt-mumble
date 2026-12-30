@@ -125,9 +125,6 @@ runs:
         path: |
           build\**\*client*.exe
           build\**\*client*.msi
-          build\**\plugins\*.dll
-          build\**\plugins\*.pdb
-          build\**\link_tester.*
           build\**\mumble.exe
           build\**\mumble.pdb
           build\**\mumble-g15*.*

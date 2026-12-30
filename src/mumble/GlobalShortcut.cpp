@@ -174,11 +174,6 @@ ShortcutTargetDialog::ShortcutTargetDialog(const ShortcutTarget &st, QWidget *pw
 	stTarget = st;
 	setupUi(this);
 
-
-	// Load current shortcut configuration
-	qcbForceCenter->setChecked(st.bForceCenter);
-	qgbModifiers->setVisible(true);
-
 	if (st.bCurrentSelection) {
 		qcbTarget->setCurrentIndex(Target::SELECTION);
 		qswStack->setCurrentWidget(qwSelectionPage);
@@ -310,8 +305,6 @@ void ShortcutTargetDialog::accept() {
 		stTarget.bLinks    = qcbLinks->isChecked();
 		stTarget.bChildren = qcbChildren->isChecked();
 	}
-
-	stTarget.bForceCenter = qcbForceCenter->isChecked();
 
 	stTarget.qlUsers.clear();
 	stTarget.qsGroup.clear();

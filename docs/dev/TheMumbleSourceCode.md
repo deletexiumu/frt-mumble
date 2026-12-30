@@ -33,7 +33,6 @@ When cloning the repo, the source tree should look something like this:
 ├── overlay
 ├── overlay_gl
 ├── overlay_winx64
-├── plugins
 ├── samples
 ├── screenshots
 ├── scripts
@@ -67,10 +66,6 @@ it.
 
 The `overlay*` directories contain the implementation for the Mumble overlay for the various platforms. We will not go into detail for those here, as
 they aren't really part of the main Mumble source (I mean they are, but yet they aren't).
-
-If you are into plugin development or you want to mess with existing plugins, the `plugins` directory is where you want to look. It contains the
-implementation of all plugins shipped with Mumble by default and also the plugin headers needed to create new ones. For further documentation on that,
-you are referred to the dedicated plugin documentation within the `docs/dev` directory.
 
 `samples` and `screenshots` are self-describing and generally of very little interest when dealing with the Mumble source code as such. `scripts` is
 mainly occupied by various scripts used throughout various tasks surrounding Mumble. In addition to that, it also contains a few things such as a
@@ -120,9 +115,6 @@ as your changes would likely be overwritten by said service.
   system-specific audio backend (e.g. PulseAudio, CoreAudio or WASAPI) is handled by dedicated sub-classes which are implemented in the files named
   after the supported audio backend (e.g. `PulseAudio.cpp`, `CoreAudio.mm` or `WASAPI.cpp`). These typically contain an implementation for the input
   _and_ output handling.
-- `PluginManager.cpp`: Everything that is related to loading and running plugins within Mumble, is handled by the `PluginManager` class.
-- `API_v*`: These are the various implementations of the plugin API functions. These are the functions plugins may call in order to interact with
-  Mumble.
 - `Global.cpp`: The `Global` class is a singleton accessed via `Global::get()` and it holds a variety of shared data used throughout the client.
 
 For many UI elements, we use `.ui` files which are XML-files that describe the UI elements in a way that is understood by

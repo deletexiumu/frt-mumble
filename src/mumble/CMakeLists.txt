@@ -27,15 +27,10 @@ option(deepfilternet "Use DeepFilterNet3 for high-quality noise reduction (needs
 
 option(live-translate "Include the live translation of what other users say, which uses external services." ON)
 
-option(manual-plugin "Include the built-in \"manual\" positional audio plugin." ON)
-
 option(qtspeech "Use Qt's text-to-speech system (part of the Qt Speech module) instead of Mumble's own OS-specific text-to-speech implementations." OFF)
 
 option(jackaudio "Build support for JackAudio." ON)
 option(portaudio "Build support for PortAudio" ON)
-
-option(plugin-debug "Build Mumble with debug output for plugin developers." OFF)
-option(plugin-callback-debug "Build Mumble with debug output for plugin callbacks inside of Mumble." OFF)
 
 if(WIN32)
 	option(asio "Build support for ASIO audio input." OFF)
@@ -75,8 +70,6 @@ set(MUMBLE_SOURCES
 	"ACLEditor.cpp"
 	"ACLEditor.h"
 	"ACLEditor.ui"
-	"API_v_1_x_x.cpp"
-	"API.h"
 	"AudioConfigDialog.cpp"
 	"AudioConfigDialog.h"
 	"Audio.cpp"
@@ -154,8 +147,6 @@ set(MUMBLE_SOURCES
 	"LCD.cpp"
 	"LCD.h"
 	"LCD.ui"
-	"LegacyPlugin.cpp"
-	"LegacyPlugin.h"
 	"ListenerVolumeSlider.cpp"
 	"ListenerVolumeSlider.h"
 	"Log.cpp"
@@ -177,26 +168,6 @@ set(MUMBLE_SOURCES
 	"NetworkConfig.cpp"
 	"NetworkConfig.h"
 	"NetworkConfig.ui"
-	"PluginConfig.cpp"
-	"PluginConfig.h"
-	"PluginConfig.ui"
-	"Plugin.cpp"
-	"Plugin.h"
-	"PluginInstaller.cpp"
-	"PluginInstaller.h"
-	"PluginInstaller.ui"
-	"PluginManager.cpp"
-	"PluginManager.h"
-	"PluginManifest.cpp"
-	"PluginManifest.h"
-	"PluginUpdater.cpp"
-	"PluginUpdater.h"
-	"PluginUpdater.ui"
-	"PositionalAudioViewer.cpp"
-	"PositionalAudioViewer.h"
-	"PositionalAudioViewer.ui"
-	"PositionalData.cpp"
-	"PositionalData.h"
 	"PTTButtonWidget.cpp"
 	"PTTButtonWidget.h"
 	"PTTButtonWidget.ui"
@@ -418,7 +389,6 @@ target_link_libraries(mumble PRIVATE CLI11::CLI11)
 target_compile_definitions(mumble_client_lib
 	PUBLIC
 	"MUMBLE_LIBRARY_PATH=${MUMBLE_INSTALL_ABS_LIBDIR}"
-	"MUMBLE_PLUGIN_PATH=${MUMBLE_INSTALL_ABS_PLUGINDIR}"
 )
 
 set_target_properties(mumble PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
@@ -460,7 +430,6 @@ target_include_directories(mumble_client_lib
 		${CMAKE_CURRENT_SOURCE_DIR} # This is required for includes in current folder to be found by files from the shared directory.
 		"widgets"
 		${SHARED_SOURCE_DIR}
-		"${PLUGINS_DIR}"
 )
 
 find_package("Poco"
@@ -836,17 +805,6 @@ if(live-translate)
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_LIVE_TRANSLATE")
 endif()
 
-if(manual-plugin)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"ManualPlugin.cpp"
-			"ManualPlugin.h"
-			"ManualPlugin.ui"
-	)
-
-target_compile_definitions(mumble_client_lib PUBLIC "USE_MANUAL_PLUGIN")
-endif()
-
 if(NOT update)
 	target_compile_definitions(mumble_client_lib PUBLIC "NO_UPDATE_CHECK")
 endif()
@@ -937,10 +895,6 @@ if(overlay)
 	endif()
 
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_OVERLAY")
-endif()
-
-if(plugins)
-	add_dependencies(mumble plugins)
 endif()
 
 if(xboxinput)
@@ -1099,14 +1053,6 @@ if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.16.0")
 	endif()
 endif()
 
-if(plugin-debug)
-	target_compile_definitions(mumble_client_lib PUBLIC "MUMBLE_PLUGIN_DEBUG")
-endif()
-
-if(plugin-callback-debug)
-	target_compile_definitions(mumble_client_lib PUBLIC "MUMBLE_PLUGIN_CALLBACK_DEBUG")
-endif()
-
 # Workaround for a cmake bug that causes the auto-generated UI files (AutoUIC) to not be added
 # to the target's interface include directories. This can cause missing include errors in targets
 # linking to mumble_client_lib.
@@ -1125,7 +1071,6 @@ target_include_directories(${TARGET_NAME} INTERFACE
 
 if(packaging AND WIN32)
 	set(overlay ON)
-	set(plugins ON)
 
 	# Every language is a separate MSI that compresses the whole client again, which takes about 10 seconds each.
 	# Test builds that only need a working installer can turn this off and get an English one.

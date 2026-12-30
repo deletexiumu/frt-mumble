@@ -1117,12 +1117,10 @@ void WASAPIOutput::run() {
 				pwfxe = reinterpret_cast< WAVEFORMATEXTENSIBLE * >(pwfx);
 			}
 
-			if (!Global::get().s.bPositionalAudio) {
-				// Override mix format and request stereo
-				pwfx->nChannels = 2;
-				if (pwfxe) {
-					pwfxe->dwChannelMask = KSAUDIO_SPEAKER_STEREO;
-				}
+			// Override mix format and request stereo
+			pwfx->nChannels = 2;
+			if (pwfxe) {
+				pwfxe->dwChannelMask = KSAUDIO_SPEAKER_STEREO;
 			}
 
 			pwfx->cbSize = 0;
@@ -1158,34 +1156,32 @@ void WASAPIOutput::run() {
 				goto cleanup;
 			}
 
-			if (!Global::get().s.bPositionalAudio) {
-				pwfx->nChannels       = 2;
-				pwfx->nBlockAlign     = pwfx->nChannels * pwfx->wBitsPerSample / 8;
-				pwfx->nAvgBytesPerSec = pwfx->nBlockAlign * pwfx->nSamplesPerSec;
+			pwfx->nChannels       = 2;
+			pwfx->nBlockAlign     = pwfx->nChannels * pwfx->wBitsPerSample / 8;
+			pwfx->nAvgBytesPerSec = pwfx->nBlockAlign * pwfx->nSamplesPerSec;
 
-				if (pwfxe) {
-					pwfxe->dwChannelMask = KSAUDIO_SPEAKER_STEREO;
-				}
-
-				WAVEFORMATEX *closestFormat = nullptr;
-				hr = pAudioClient->IsFormatSupported(AUDCLNT_SHAREMODE_SHARED, pwfx, &closestFormat);
-				if (hr == S_FALSE) {
-					qWarning("WASAPIOutput: Driver says no to 2 channel output. Closest format: %d channels @ %lu kHz",
-							 closestFormat->nChannels, static_cast< unsigned long >(closestFormat->nSamplesPerSec));
-					CoTaskMemFree(pwfx);
-
-					// Fall back to whatever the device offers.
-
-					if (!getAndCheckMixFormat("WASAPIOutput", "Output", pAudioClient, &pwfx, &pwfxe, &eSampleFormat)) {
-						CoTaskMemFree(closestFormat);
-						goto cleanup;
-					}
-				} else if (FAILED(hr)) {
-					qWarning("WASAPIOutput: IsFormatSupported failed: hr=0x%08lx", hr);
-				}
-
-				CoTaskMemFree(closestFormat);
+			if (pwfxe) {
+				pwfxe->dwChannelMask = KSAUDIO_SPEAKER_STEREO;
 			}
+
+			WAVEFORMATEX *closestFormat = nullptr;
+			hr = pAudioClient->IsFormatSupported(AUDCLNT_SHAREMODE_SHARED, pwfx, &closestFormat);
+			if (hr == S_FALSE) {
+				qWarning("WASAPIOutput: Driver says no to 2 channel output. Closest format: %d channels @ %lu kHz",
+						 closestFormat->nChannels, static_cast< unsigned long >(closestFormat->nSamplesPerSec));
+				CoTaskMemFree(pwfx);
+
+				// Fall back to whatever the device offers.
+
+				if (!getAndCheckMixFormat("WASAPIOutput", "Output", pAudioClient, &pwfx, &pwfxe, &eSampleFormat)) {
+					CoTaskMemFree(closestFormat);
+					goto cleanup;
+				}
+			} else if (FAILED(hr)) {
+				qWarning("WASAPIOutput: IsFormatSupported failed: hr=0x%08lx", hr);
+			}
+
+			CoTaskMemFree(closestFormat);
 
 			hr = pAudioClient->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, bufferDuration,
 										  0, pwfx, nullptr);

@@ -118,15 +118,6 @@ std::size_t qHash(const QList< ShortcutTarget > &l) {
 	return h;
 }
 
-bool operator==(const PluginSetting &lhs, const PluginSetting &rhs) {
-	return lhs.enabled == rhs.enabled && lhs.positionalDataEnabled == rhs.positionalDataEnabled
-		   && lhs.allowKeyboardMonitoring == rhs.allowKeyboardMonitoring && lhs.path == rhs.path;
-}
-
-bool operator!=(const PluginSetting &lhs, const PluginSetting &rhs) {
-	return !(lhs == rhs);
-}
-
 bool operator==(const OverlaySettings &lhs, const OverlaySettings &rhs) {
 #define PROCESS(category, key, variable) \
 	if (lhs.variable != rhs.variable) {  \
@@ -533,7 +524,6 @@ Settings::Settings() {
 	qRegisterMetaType< ShortcutTarget >("ShortcutTarget");
 	qRegisterMetaType< ChannelTarget >("ChannelTarget");
 	qRegisterMetaType< QVariant >("QVariant");
-	qRegisterMetaType< PluginSetting >("PluginSetting");
 	qRegisterMetaType< Search::SearchDialog::UserAction >("SearchDialog::UserAction");
 	qRegisterMetaType< Search::SearchDialog::ChannelAction >("SearchDialog::ChannelAction");
 #ifdef Q_OS_MACOS
@@ -552,7 +542,6 @@ Settings::Settings() {
 #endif
 #ifdef NO_UPDATE_CHECK
 	bUpdateCheck = false;
-	bPluginCheck = false;
 #endif
 #if defined(AUDIO_TEST)
 	lmLoopMode = Server;
@@ -593,7 +582,6 @@ Settings::Settings() {
 	qmMessages[Log::OtherSelfMute]        = Settings::LogConsole;
 	qmMessages[Log::OtherMutedOther]      = Settings::LogConsole;
 	qmMessages[Log::UserRenamed]          = Settings::LogConsole;
-	qmMessages[Log::PluginMessage]        = Settings::LogConsole;
 	qmMessages[Log::ListenedChannelJoin]  = Settings::LogConsole;
 	qmMessages[Log::ListenedChannelLeave] = Settings::LogConsole;
 	qmMessages[Log::WelcomeMessage]       = Settings::LogConsole;
@@ -609,10 +597,6 @@ bool Settings::doEcho() const {
 		}
 	}
 	return false;
-}
-
-bool Settings::doPositionalAudio() const {
-	return bPositionalAudio;
 }
 
 void OverlaySettings::savePresets(const QString &filename) {
@@ -842,21 +826,14 @@ void Settings::legacyLoad(const QString &path) {
 	LOADENUM(iaeIdleAction, "audio/idleaction");
 	LOAD(bUndoIdleActionUponActivity, "audio/undoidleactionuponactivity");
 
-	LOAD(fAudioMinDistance, "audio/mindistance");
-	LOAD(fAudioMaxDistance, "audio/maxdistance");
-	LOAD(fAudioMaxDistVolume, "audio/maxdistancevolume");
-	LOAD(fAudioBloom, "audio/bloom");
 	DEPRECATED("audio/echo");
 	DEPRECATED("audio/echomulti");
 	LOAD(bExclusiveInput, "audio/exclusiveinput");
 	LOAD(bExclusiveOutput, "audio/exclusiveoutput");
-	LOAD(bPositionalAudio, "audio/positional");
-	LOAD(bPositionalHeadphone, "audio/headphone");
 	LOAD(qsAudioInput, "audio/input");
 	LOAD(qsAudioOutput, "audio/output");
 	LOAD(bWhisperFriends, "audio/whisperfriends");
 	LOAD(iMessageLimitUserThreshold, "audio/messagelimitusers");
-	LOAD(bTransmitPosition, "audio/postransmit");
 
 	if (settings_ptr->contains("audio/echooptionid")) {
 		// Load the new echo cancel option instead
@@ -965,8 +942,6 @@ void Settings::legacyLoad(const QString &path) {
 	LOADENUM(ssFilter, "ui/serverfilter");
 
 	LOAD(bUpdateCheck, "ui/updatecheck");
-	LOAD(bPluginCheck, "ui/plugincheck");
-	LOAD(bPluginAutoUpdate, "ui/pluginAutoUpdate");
 
 	LOAD(bHideInTray, "ui/hidetray");
 	LOAD(bStateInTray, "ui/stateintray");
@@ -1014,7 +989,6 @@ void Settings::legacyLoad(const QString &path) {
 	LOAD(qsHierarchyChannelSeparator, "ui/talkingUI_ChannelSeparator");
 	LOAD(qsHierarchyChannelSeparator, "ui/hierarchy_channelSeparator");
 
-	LOAD(manualPlugin_silentUserDisplaytime, "ui/manualPlugin_silentUserDisplaytime");
 
 	// PTT Button window
 	LOAD(bShowPTTButtonWindow, "ui/showpttbuttonwindow");
@@ -1096,31 +1070,6 @@ void Settings::legacyLoad(const QString &path) {
 	}
 	settings_ptr->endGroup();
 
-	// Plugins
-	settings_ptr->beginGroup(QLatin1String("plugins"));
-	for (const QString &pluginKey : settings_ptr->childGroups()) {
-		QString pluginHash;
-
-		if (pluginKey.contains(QLatin1String("_"))) {
-			// The key contains the filename as well as the hash
-			const auto index = pluginKey.lastIndexOf(QLatin1String("_"));
-			pluginHash       = pluginKey.right(pluginKey.size() - index - 1);
-		} else {
-			pluginHash = pluginKey;
-		}
-
-		PluginSetting pluginSettings;
-		pluginSettings.path = settings_ptr->value(pluginKey + QLatin1String("/path")).toString();
-		pluginSettings.allowKeyboardMonitoring =
-			settings_ptr->value(pluginKey + QLatin1String("/allowKeyboardMonitoring")).toBool();
-		pluginSettings.enabled = settings_ptr->value(pluginKey + QLatin1String("/enabled")).toBool();
-		pluginSettings.positionalDataEnabled =
-			settings_ptr->value(pluginKey + QLatin1String("/positionalDataEnabled")).toBool();
-
-		qhPluginSettings.insert(pluginHash, pluginSettings);
-	}
-	settings_ptr->endGroup();
-
 	settings_ptr->beginGroup(QLatin1String("overlay"));
 	os.legacyLoad(settings_ptr.get());
 	settings_ptr->endGroup();
@@ -1162,51 +1111,6 @@ void Settings::legacyLoad(const QString &path) {
 		}
 #endif
 	}
-}
-
-void Settings::migratePluginSettings(const MigratedPath &path) {
-	std::vector< PluginSetting > migratedSettings;
-
-	auto it = qhPluginSettings.begin();
-
-	while (it != qhPluginSettings.end()) {
-		if (it.value().path.startsWith(path.oldPath)) {
-			// Migrate the settings for this plugin
-			it.value().path.replace(path.oldPath, path.newPath);
-
-			// Move setting out of hash-map
-			migratedSettings.push_back(std::move(it.value()));
-
-			// Remove this entry
-			it = qhPluginSettings.erase(it);
-		} else {
-			it++;
-		}
-	}
-
-	// Back-insert all entries that have been migrated
-	for (const PluginSetting &current : migratedSettings) {
-		qhPluginSettings.insert(
-			QLatin1String(QCryptographicHash::hash(current.path.toUtf8(), QCryptographicHash::Sha1).toHex()),
-			std::move(current));
-	}
-}
-
-
-QDataStream &operator>>(QDataStream &arch, PluginSetting &setting) {
-	arch >> setting.enabled;
-	arch >> setting.positionalDataEnabled;
-	arch >> setting.allowKeyboardMonitoring;
-
-	return arch;
-}
-
-QDataStream &operator<<(QDataStream &arch, const PluginSetting &setting) {
-	arch << setting.enabled;
-	arch << setting.positionalDataEnabled;
-	arch << setting.allowKeyboardMonitoring;
-
-	return arch;
 }
 
 #undef LOAD

@@ -31,11 +31,7 @@ protected:
 	QList< QVariant > pttButtons;
 	bool bTransmitChanged;
 
-	QGraphicsScene *qgsScene;
-	QGraphicsItem *qgiSource;
 	AudioOutputToken m_chord;
-	float fAngle;
-	float fX, fY;
 
 	Settings sOldSettings;
 
@@ -54,8 +50,6 @@ protected:
 	void restartAudio(bool restartChord);
 	void playChord();
 
-	bool eventFilter(QObject *, QEvent *) Q_DECL_OVERRIDE;
-
 	OverrideTabOrderFilter *m_overrideFilter;
 public slots:
 	void on_qcbInput_activated(int);
@@ -71,8 +65,6 @@ public slots:
 	void on_qrPTT_clicked(bool);
 	void on_qpbPTT_clicked();
 	void on_qcbEcho_clicked(bool);
-	void on_qcbHeadphone_clicked(bool);
-	void on_qcbPositional_clicked(bool);
 	void on_qcbAttenuateOthers_clicked(bool);
 	void on_qcbHighContrast_clicked(bool);
 	void on_qrbQualityUltra_clicked();

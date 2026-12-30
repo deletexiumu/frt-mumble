@@ -306,17 +306,6 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 					qlFrames << QByteArray(reinterpret_cast< const char * >(cache.getAudioData().data()),
 										   static_cast< int >(cache.getAudioData().size()));
 
-					if (cache.containsPositionalInformation()) {
-						assert(cache.getPositionalInformation().size() == 3);
-						assert(fPos.size() == 3);
-
-						for (unsigned int i = 0; i < 3; ++i) {
-							fPos[i] = cache.getPositionalInformation()[i];
-						}
-					} else {
-						fPos[0] = fPos[1] = fPos[2] = 0.0f;
-					}
-
 					m_suggestedVolumeAdjustment = cache.getVolumeAdjustment();
 					m_audioContext              = cache.getContext();
 

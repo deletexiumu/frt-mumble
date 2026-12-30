@@ -332,7 +332,7 @@ void AudioInputDialog::updateBitrate() {
 	int q = qsQuality->value();
 	int p = qsFrames->value();
 
-	int audiorate, overhead, posrate;
+	int audiorate, overhead;
 
 	audiorate = q;
 
@@ -343,17 +343,9 @@ void AudioInputDialog::updateBitrate() {
 	if (NetworkConfig::TcpModeEnabled())
 		overhead += 100 * 8 * 12;
 
-	if (Global::get().s.bTransmitPosition)
-		posrate = 12;
-	else
-		posrate = 0;
-
-	posrate = posrate * 100 * 8;
-
 	overhead = overhead / p;
-	posrate  = posrate / p;
 
-	int total = audiorate + overhead + posrate;
+	int total = audiorate + overhead;
 
 	QPalette pal;
 
@@ -363,11 +355,10 @@ void AudioInputDialog::updateBitrate() {
 
 	qlBitrate->setPalette(pal);
 
-	QString v = tr("%1 kbit/s (Audio %2, Position %4, Overhead %3)")
+	QString v = tr("%1 kbit/s (Audio %2, Overhead %3)")
 					.arg(total / 1000.0, 0, 'f', 1)
 					.arg(audiorate / 1000.0, 0, 'f', 1)
-					.arg(overhead / 1000.0, 0, 'f', 1)
-					.arg(posrate / 1000.0, 0, 'f', 1);
+					.arg(overhead / 1000.0, 0, 'f', 1);
 
 	qlBitrate->setText(v);
 
@@ -626,40 +617,6 @@ AudioOutputDialog::AudioOutputDialog(Settings &st) : ConfigWidget(st) {
 	qcbLoopback->addItem(tr("Server"), Settings::Server);
 
 	qcbDevice->view()->setTextElideMode(Qt::ElideRight);
-
-	// Distance in cm
-	qsMinDistance->setRange(0, 200);
-	// Distance in m
-	qsbMinimumDistance->setRange(0.0, 1000.0);
-	// Distance in cm
-	qsMaxDistance->setRange(10, 2000);
-	// Distance in m
-	qsbMaximumDistance->setRange(1.0, 10000.0);
-	qsMinimumVolume->setRange(0, 100);
-	qsbMinimumVolume->setRange(qsMinimumVolume->minimum(), qsMinimumVolume->maximum());
-	qsBloom->setRange(0, 75);
-	qsbBloom->setRange(qsBloom->minimum(), qsBloom->maximum());
-
-	QString minDistanceTooltip = tr("Distance at which audio volume from another player starts decreasing");
-	QString maxDistanceTooltip = tr("Distance at which a player's audio volume has reached its minimum value");
-	QString minVolumeTooltip =
-		tr("The minimum volume a player's audio will fade out to with increasing distance. Set to 0% for it to fade "
-		   "into complete silence for a realistic maximum hearing distance.");
-	QString bloomTooltip = tr("If an audio source is close enough, blooming will cause the audio to be played on all "
-							  "speakers more or less regardless of their position (albeit with lower volume)");
-
-	qlMinDistance->setToolTip(minDistanceTooltip);
-	qsMinDistance->setToolTip(minDistanceTooltip);
-	qsbMinimumDistance->setToolTip(minDistanceTooltip);
-	qlMaxDistance->setToolTip(maxDistanceTooltip);
-	qsMaxDistance->setToolTip(maxDistanceTooltip);
-	qsbMaximumDistance->setToolTip(maxDistanceTooltip);
-	qlMinimumVolume->setToolTip(minVolumeTooltip);
-	qsMinimumVolume->setToolTip(minVolumeTooltip);
-	qsbMinimumVolume->setToolTip(minVolumeTooltip);
-	qlBloom->setToolTip(bloomTooltip);
-	qsBloom->setToolTip(bloomTooltip);
-	qsbBloom->setToolTip(bloomTooltip);
 }
 
 QString AudioOutputDialog::title() const {
@@ -725,12 +682,6 @@ void AudioOutputDialog::load(const Settings &r) {
 	loadComboBox(qcbLoopback, r.lmLoopMode);
 	loadSlider(qsPacketDelay, static_cast< int >(r.dMaxPacketDelay));
 	loadSlider(qsPacketLoss, static_cast< int >(r.dPacketLoss * 100.0f + 0.5f));
-	qsbMinimumDistance->setValue(r.fAudioMinDistance);
-	qsbMaximumDistance->setValue(r.fAudioMaxDistance);
-	qsbMinimumVolume->setValue(static_cast< int >(r.fAudioMaxDistVolume * 100));
-	qsbBloom->setValue(static_cast< int >(r.fAudioBloom * 100));
-	loadCheckBox(qcbHeadphones, r.bPositionalHeadphone);
-	loadCheckBox(qcbPositional, r.bPositionalAudio);
 
 	qsOtherVolume->setEnabled(r.bAttenuateOthersOnTalk || r.bAttenuateOthers);
 	qlOtherVolume->setEnabled(r.bAttenuateOthersOnTalk || r.bAttenuateOthers);
@@ -756,12 +707,6 @@ void AudioOutputDialog::save() const {
 	s.lmLoopMode                     = static_cast< Settings::LoopMode >(qcbLoopback->currentIndex());
 	s.dMaxPacketDelay                = static_cast< float >(qsPacketDelay->value());
 	s.dPacketLoss                    = static_cast< float >(qsPacketLoss->value()) / 100.0f;
-	s.fAudioMinDistance              = static_cast< float >(qsbMinimumDistance->value());
-	s.fAudioMaxDistance              = static_cast< float >(qsbMaximumDistance->value());
-	s.fAudioMaxDistVolume            = static_cast< float >(qsbMinimumVolume->value()) / 100.0f;
-	s.fAudioBloom                    = static_cast< float >(qsbBloom->value()) / 100.0f;
-	s.bPositionalAudio               = qcbPositional->isChecked();
-	s.bPositionalHeadphone           = qcbHeadphones->isChecked();
 	s.bExclusiveOutput               = qcbExclusive->isChecked();
 
 
@@ -875,61 +820,6 @@ void AudioOutputDialog::on_qcbLoopback_currentIndexChanged(int v) {
 	qlPacketDelay->setEnabled(ena);
 	qsPacketLoss->setEnabled(ena);
 	qlPacketLoss->setEnabled(ena);
-}
-
-void AudioOutputDialog::on_qsMinDistance_valueChanged(int value) {
-	QSignalBlocker blocker(qsbMinimumDistance);
-	qsbMinimumDistance->setValue(value / 10.0);
-
-	// Ensure that max distance is always a least 1m larger than min distance
-	qsbMaximumDistance->setValue(std::max(qsbMaximumDistance->value(), (value / 10.0) + 1));
-}
-
-void AudioOutputDialog::on_qsbMinimumDistance_valueChanged(double value) {
-	QSignalBlocker blocker(qsMinDistance);
-	qsMinDistance->setValue(static_cast< int >(value * 10));
-	Accessibility::setSliderSemanticValue(qsMinDistance, QString("%1 %2").arg(value * 10).arg(tr("meters")));
-
-	// Ensure that max distance is always a least 1m larger than min distance
-	qsMaxDistance->setValue(std::max(qsMaxDistance->value(), static_cast< int >(value * 10) + 10));
-}
-
-void AudioOutputDialog::on_qsMaxDistance_valueChanged(int value) {
-	QSignalBlocker blocker(qsbMaximumDistance);
-	qsbMaximumDistance->setValue(value / 10.0);
-
-	// Ensure that min distance is always a least 1m less than max distance
-	qsbMinimumDistance->setValue(std::min(qsbMinimumDistance->value(), (value / 10.0) - 1));
-}
-void AudioOutputDialog::on_qsbMaximumDistance_valueChanged(double value) {
-	QSignalBlocker blocker(qsMaxDistance);
-	qsMaxDistance->setValue(static_cast< int >(value * 10));
-	Accessibility::setSliderSemanticValue(qsMaxDistance, QString("%1 %2").arg(value * 10).arg(tr("meters")));
-
-	// Ensure that min distance is always a least 1m less than max distance
-	qsMinDistance->setValue(std::min(qsMinDistance->value(), static_cast< int >(value * 10) - 10));
-}
-
-void AudioOutputDialog::on_qsMinimumVolume_valueChanged(int value) {
-	QSignalBlocker blocker(qsbMinimumVolume);
-	qsbMinimumVolume->setValue(value);
-	Accessibility::setSliderSemanticValue(qsMinimumVolume, Accessibility::SliderMode::READ_PERCENT, "%");
-}
-
-void AudioOutputDialog::on_qsbMinimumVolume_valueChanged(int value) {
-	QSignalBlocker blocker(qsMinimumVolume);
-	qsMinimumVolume->setValue(value);
-}
-
-void AudioOutputDialog::on_qsBloom_valueChanged(int value) {
-	QSignalBlocker blocker(qsbBloom);
-	qsbBloom->setValue(value);
-	Accessibility::setSliderSemanticValue(qsBloom, Accessibility::SliderMode::READ_PERCENT, "%");
-}
-
-void AudioOutputDialog::on_qsbBloom_valueChanged(int value) {
-	QSignalBlocker blocker(qsBloom);
-	qsBloom->setValue(value);
 }
 
 void AudioOutputDialog::on_qcbAttenuateOthersOnTalk_clicked(bool checked) {

@@ -95,7 +95,11 @@ LogConfig::LogConfig(Settings &st) : ConfigWidget(st) {
 
 	QTreeWidgetItem *twi;
 	for (int i = Log::firstMsgType; i <= Log::lastMsgType; ++i) {
-		Log::MsgType t            = Log::msgOrder[i];
+		Log::MsgType t = Log::msgOrder[i];
+		if (t == Log::PluginMessage) {
+			// Kept in the enum because the saved settings name it, but nothing sends it
+			continue;
+		}
 		const QString messageName = Global::get().l->msgName(t);
 
 		twi = new QTreeWidgetItem(qtwMessages);

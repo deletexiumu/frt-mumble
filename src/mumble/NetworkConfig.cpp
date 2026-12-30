@@ -69,8 +69,6 @@ void NetworkConfig::load(const Settings &r) {
 	const QSignalBlocker blocker(qcbAutoUpdate);
 	loadCheckBox(qcbAutoUpdate, r.bUpdateCheck);
 	loadCheckBox(qcbUpdateAutoInstall, r.bUpdateAutoInstall);
-	loadCheckBox(qcbPluginUpdateCheck, r.bPluginCheck);
-	loadCheckBox(qcbPluginAutoUpdate, r.bPluginAutoUpdate);
 	loadCheckBox(qcbUsage, r.bUsage);
 	qcbUpdateAutoInstall->setEnabled(r.bUpdateCheck);
 }
@@ -92,8 +90,6 @@ void NetworkConfig::save() const {
 
 	s.bUpdateCheck       = qcbAutoUpdate->isChecked();
 	s.bUpdateAutoInstall = qcbUpdateAutoInstall->isChecked();
-	s.bPluginCheck       = qcbPluginUpdateCheck->isChecked();
-	s.bPluginAutoUpdate  = qcbPluginAutoUpdate->isChecked();
 	s.bUsage             = qcbUsage->isChecked();
 }
 

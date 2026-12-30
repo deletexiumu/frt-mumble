@@ -132,8 +132,6 @@ void to_json(nlohmann::json &j, const Shortcut &shortcut);
 void from_json(const nlohmann::json &j, Shortcut &shortcut);
 void to_json(nlohmann::json &j, const ShortcutTarget &target);
 void from_json(const nlohmann::json &j, ShortcutTarget &target);
-void to_json(nlohmann::json &j, const PluginSetting &setting);
-void from_json(const nlohmann::json &j, PluginSetting &setting);
 void to_json(nlohmann::json &j, const QByteArray &byteArray);
 void from_json(const nlohmann::json &j, QByteArray &byteArray);
 void to_json(nlohmann::json &j, const QColor &color);

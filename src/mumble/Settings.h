@@ -38,7 +38,6 @@
 enum class StyleType { Auto, Light, Dark };
 
 class QSettings;
-struct MigratedPath;
 
 // Global helper classes to spread variables around across threads
 // especially helpful to initialize things like the stored
@@ -81,7 +80,8 @@ struct ShortcutTarget {
 	QString qsGroup                  = {};
 	bool bLinks                      = false;
 	bool bChildren                   = false;
-	bool bForceCenter                = false;
+	/// Unused, kept because saved shortcuts contain it
+	bool bForceCenter = false;
 
 	ShortcutTarget() = default;
 	bool isServerSpecific() const;
@@ -92,17 +92,6 @@ Q_DECLARE_METATYPE(ShortcutTarget)
 
 std::size_t qHash(const ShortcutTarget &);
 std::size_t qHash(const QList< ShortcutTarget > &);
-
-struct PluginSetting {
-	QString path                 = {};
-	bool enabled                 = false;
-	bool positionalDataEnabled   = false;
-	bool allowKeyboardMonitoring = false;
-
-	friend bool operator==(const PluginSetting &lhs, const PluginSetting &rhs);
-	friend bool operator!=(const PluginSetting &lhs, const PluginSetting &rhs);
-};
-
 
 struct OverlaySettings {
 	enum OverlayPresets { AvatarAndName, LargeSquareAvatar };
@@ -250,7 +239,6 @@ struct Settings {
 	bool muteCueShown   = false;
 	QString qsTxMuteCue = cqsDefaultMuteCue;
 
-	bool bTransmitPosition         = false;
 	bool unmuteOnUndeaf            = false;
 	bool bMute                     = false;
 	bool bDeaf                     = false;
@@ -359,15 +347,6 @@ struct Settings {
 	bool bExclusiveInput          = false;
 	bool bExclusiveOutput         = false;
 	EchoCancelOptionID echoOption = EchoCancelOptionID::SPEEX_MIXED;
-	bool bPositionalAudio         = false;
-	bool bPositionalHeadphone     = false;
-	float fAudioMinDistance       = 1.0f;
-	float fAudioMaxDistance       = 15.0f;
-	float fAudioMaxDistVolume     = 0.0f;
-	float fAudioBloom             = 0.5f;
-	/// Contains the settings for each individual plugin. The key in this map is the Hex-represented SHA-1
-	/// hash of the plugin's UTF-8 encoded absolute file-path on the hard-drive.
-	QHash< QString, PluginSetting > qhPluginSettings = {};
 
 	OverlaySettings os = {};
 
@@ -410,8 +389,6 @@ struct Settings {
 	std::optional< QColor > talkingUI_BackgroundColor = std::nullopt;
 
 	QString qsHierarchyChannelSeparator = QStringLiteral("/");
-
-	int manualPlugin_silentUserDisplaytime = 1;
 
 	QMap< int, QString > qmMessageSounds = {};
 	QMap< int, quint32 > qmMessages      = {};
@@ -474,8 +451,6 @@ struct Settings {
 
 	bool bUpdateCheck       = true;
 	bool bUpdateAutoInstall = true;
-	bool bPluginCheck       = true;
-	bool bPluginAutoUpdate  = false;
 
 	// PTT Button window
 	bool bShowPTTButtonWindow             = false;
@@ -592,7 +567,6 @@ struct Settings {
 	bool mumbleQuitNormally = false;
 
 	bool doEcho() const;
-	bool doPositionalAudio() const;
 
 	Settings();
 
@@ -603,8 +577,6 @@ struct Settings {
 	void load(bool skipSettingsBackupPrompt = false);
 
 	void legacyLoad(const QString &path = {});
-
-	void migratePluginSettings(const MigratedPath &path);
 
 private:
 	void verifySettingsKeys() const;

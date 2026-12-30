@@ -34,8 +34,6 @@
 #include "License.h"
 #include "MumbleApplication.h"
 #include "NetworkConfig.h"
-#include "PluginInstaller.h"
-#include "PluginManager.h"
 #include "QtUtils.h"
 #include "QtWidgetUtils.h"
 #include "SSL.h"
@@ -347,20 +345,17 @@ CLIOptions parseCLI(int argc, char **argv) {
 				 "Print on stdout the echo cancellation queue state")
 		->group(CLIOptions::CLI_DEBUG_SECTION);
 
-	app.add_option(
-		   "hyperlink", options.hyperlink,
-		   "<url> specifies a URL to connect to after startup instead of showing "
-		   "the connection window, and has the following form:\n"
-		   "mumble://[<username>[:<password>]@]<host>[:<port>][/<channel>[/"
-		   "<subchannel>...]][?version=<x.y.z>]\n"
-		   "\n"
-		   "<plugin_list> is a list of plugin files that shall be installed"
-		   "\n"
-		   "The version query parameter has to be set in order to invoke the\n"
-		   "correct client version. It currently defaults to 1.2.0.\n"
-		   "\n"
-		   "This allows setup of program associations with mumble to directly connect to servers or run with plugins.")
-		->option_text("<url> | <plugin_list>")
+	app.add_option("hyperlink", options.hyperlink,
+				   "<url> specifies a URL to connect to after startup instead of showing "
+				   "the connection window, and has the following form:\n"
+				   "mumble://[<username>[:<password>]@]<host>[:<port>][/<channel>[/"
+				   "<subchannel>...]][?version=<x.y.z>]\n"
+				   "\n"
+				   "The version query parameter has to be set in order to invoke the\n"
+				   "correct client version. It currently defaults to 1.2.0.\n"
+				   "\n"
+				   "This allows setup of program associations with mumble to directly connect to servers.")
+		->option_text("<url>")
 		->group(CLIOptions::CLI_GENERAL_SECTION);
 
 	CLI::App *rpc = app.add_subcommand("rpc", "Remote control a running instance of frtble");
@@ -456,8 +451,6 @@ int main(int argc, char **argv) {
 	QStringList extraTranslationDirs;
 	QString localeOverwrite;
 
-	QStringList pluginsToBeInstalled;
-
 	if (options.suppressIdentity) {
 		Global::get().s.bSuppressIdentity = true;
 	}
@@ -516,21 +509,15 @@ int main(int argc, char **argv) {
 		qWarning("Can not start Mumble hidden in system tray on macOS");
 #endif
 	}
-	if (options.hyperlink) {
-		if (PluginInstaller::canBePluginFile(QFileInfo(QString::fromStdString(*options.hyperlink)))) {
-			pluginsToBeInstalled << QString::fromStdString(*options.hyperlink);
+	if (options.hyperlink && !options.rpcMode) {
+		QString qHyperlink = QString::fromStdString(*options.hyperlink);
+		QUrl u             = QUrl::fromEncoded(qHyperlink.toUtf8());
+		if (u.isValid() && (u.scheme() == QLatin1String("mumble"))) {
+			url = u;
 		} else {
-			if (!options.rpcMode) {
-				QString qHyperlink = QString::fromStdString(*options.hyperlink);
-				QUrl u             = QUrl::fromEncoded(qHyperlink.toUtf8());
-				if (u.isValid() && (u.scheme() == QLatin1String("mumble"))) {
-					url = u;
-				} else {
-					QFile f(qHyperlink);
-					if (f.exists()) {
-						url = QUrl::fromLocalFile(f.fileName());
-					}
-				}
+			QFile f(qHyperlink);
+			if (f.exists()) {
+				url = QUrl::fromLocalFile(f.fileName());
 			}
 		}
 	}
@@ -615,9 +602,6 @@ int main(int argc, char **argv) {
 		// crash.
 		Global::get().s.qsDatabaseLocation = Global::get().migratedDBPath;
 
-		// Also update all plugin settings that might be affected by the migration
-		Global::get().s.migratePluginSettings(Global::get().migratedPluginDirPath);
-
 		Global::get().s.save();
 	}
 
@@ -673,19 +657,6 @@ int main(int argc, char **argv) {
 		Global::get().s.qsLanguage = settingsLocale.nativeLanguageName();
 	}
 
-	if (!pluginsToBeInstalled.isEmpty()) {
-		for (const QString &currentPlugin : pluginsToBeInstalled) {
-			try {
-				PluginInstaller installer(currentPlugin);
-				installer.exec();
-			} catch (const PluginInstallException &e) {
-				qCritical() << qUtf8Printable(e.getMessage());
-			}
-		}
-
-		return 0;
-	}
-
 	qWarning("Locale is \"%s\" (System: \"%s\")", qUtf8Printable(settingsLocale.name()),
 			 qUtf8Printable(systemLocale.name()));
 
@@ -711,10 +682,6 @@ int main(int argc, char **argv) {
 	// Initialize zeroconf
 	Global::get().zeroconf = new Zeroconf();
 #endif
-
-	// PluginManager
-	Global::get().pluginManager = new PluginManager();
-	Global::get().pluginManager->rescanPlugins();
 
 #ifdef USE_OVERLAY
 	Global::get().o = new Overlay();
@@ -845,10 +812,6 @@ int main(int argc, char **argv) {
 #ifdef QT_NO_DEBUG
 	// Automatic update checks only for non-debug builds
 	Global::get().updater->start();
-
-	if (Global::get().s.bPluginCheck) {
-		Global::get().pluginManager->checkForPluginUpdates();
-	}
 #else  // QT_NO_DEBUG
 	Global::get().mw->msgBox(MainWindow::tr("Skipping version check in debug mode."));
 #endif // QT_NO_DEBUG
@@ -893,8 +856,7 @@ int main(int argc, char **argv) {
 
 		// We iteratively probe whether the ServerHandler thread has finished yet. If it did
 		// not, we execute pending events in the main loop. This is because the ServerHandler
-		// could be stuck waiting for a function to complete in the main loop (e.g. a plugin
-		// uses the API in the disconnect callback).
+		// could be stuck waiting for a function to complete in the main loop.
 		// We assume that this entire process is done in way under a second.
 		int iterations = 0;
 		while (!sh->wait(10)) {
@@ -921,7 +883,7 @@ int main(int argc, char **argv) {
 
 	delete Global::get().talkingUI;
 	// Delete the MainWindow before the ServerHandler gets reset in order to allow all callbacks
-	// trggered by this deletion to still access the ServerHandler (atm all these callbacks are in PluginManager.cpp)
+	// triggered by this deletion to still access the ServerHandler
 	delete Global::get().mw;
 	Global::get().mw = nullptr; // Make it clear to any destruction code, that MainWindow no longer exists
 
@@ -942,8 +904,6 @@ int main(int argc, char **argv) {
 	delete Global::get().db;
 	delete Global::get().l;
 	Global::get().l = nullptr; // Make it clear to any destruction code that Log no longer exists
-
-	delete Global::get().pluginManager;
 
 #ifdef USE_ZEROCONF
 	delete Global::get().zeroconf;

@@ -91,15 +91,6 @@ const SettingsKey IDLE_TIME_KEY                  = { "idle_time" };
 const SettingsKey IDLE_ACTION_KEY                = { "idle_action" };
 const SettingsKey UNDO_IDLE_ACTION_UPON_ACTIVITY = { "undo_idle_action_upon_activity" };
 
-// Positional audio
-const SettingsKey ENABLE_POSITIONAL_AUDIO_KEY      = { "enable_positional_audio" };
-const SettingsKey POSITIONAL_HEADPHONE_MODE_KEY    = { "use_headphone_mode" };
-const SettingsKey POSITIONAL_MIN_DISTANCE_KEY      = { "minimum_distance" };
-const SettingsKey POSITIONAL_MAX_DISTANCE_KEY      = { "maximum_distance" };
-const SettingsKey POSITIONAL_MIN_VOLUME_KEY        = { "minimum_volume" };
-const SettingsKey POSITIONAL_BLOOM_KEY             = { "bloom" };
-const SettingsKey POSITIONAL_TRANSMIT_POSITION_KEY = { "transmit_position" };
-
 // Network
 const SettingsKey JITTER_BUFFER_SIZE_KEY            = { "jitter_buffer_size" };
 const SettingsKey FRAMES_PER_PACKET_KEY             = { "frames_per_packet" };
@@ -210,10 +201,8 @@ const SettingsKey LAST_USERNAME_KEY    = { "username" };
 const SettingsKey LAST_SERVER_NAME_KEY = { "server_name" };
 
 // Updates
-const SettingsKey CHECK_FOR_UPDATES_KEY        = { "check_for_updates" };
-const SettingsKey AUTO_INSTALL_UPDATES_KEY     = { "auto_install_updates" };
-const SettingsKey CHECK_FOR_PLUGIN_UPDATES_KEY = { "check_for_plugin_updates" };
-const SettingsKey AUTO_UPDATE_PLUGINS_KEY      = { "auto_update_plugins" };
+const SettingsKey CHECK_FOR_UPDATES_KEY    = { "check_for_updates" };
+const SettingsKey AUTO_INSTALL_UPDATES_KEY = { "auto_install_updates" };
 
 // Misc
 const SettingsKey DATABASE_LOCATION_KEY                  = { "database_location" };
@@ -242,9 +231,6 @@ const SettingsKey TALKINGUI_BACKGROUND_COLOR_KEY           = { "background_color
 
 // Channel hierarchy
 const SettingsKey CHANNEL_NAME_SEPARATOR_KEY = { "channel_name_separator" };
-
-// Manual plugin
-const SettingsKey MANUALPLUGIN_SILENT_USER_LIFETIME_KEY = { "silent_user_lifetime" };
 
 // PTT button window
 const SettingsKey DISPLAY_PTTWINDOW_KEY  = { "display_ptt_window" };

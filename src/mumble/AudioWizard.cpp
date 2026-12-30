@@ -16,7 +16,6 @@
 #include "GlobalShortcutButtons.h"
 
 #include <QtGui/QMouseEvent>
-#include <QtWidgets/QGraphicsEllipseItem>
 
 #include <cmath>
 
@@ -116,7 +115,6 @@ AudioWizard::AudioWizard(QWidget *p) : QWizard(p) {
 	qrbQualityCustom->setVisible(qrbQualityCustom->isChecked());
 	qlQualityCustom->setVisible(qrbQualityCustom->isChecked());
 
-	qcbPositional->setChecked(Global::get().s.bPositionalAudio);
 	qcbAttenuateOthers->setChecked(Global::get().s.bAttenuateOthers);
 
 	on_qcbInput_activated(qcbInput->currentIndex());
@@ -145,17 +143,6 @@ AudioWizard::AudioWizard(QWidget *p) : QWizard(p) {
 	abVAD->qcAbove  = Qt::green;
 
 	qsVAD->setValue(static_cast< int >(Global::get().s.fVADmax * 32767.f + 0.5f));
-
-	// Positional
-	qcbHeadphone->setChecked(Global::get().s.bPositionalHeadphone);
-
-	fAngle = 0.0f;
-	fX = fY   = 0.0f;
-	qgsScene  = nullptr;
-	qgiSource = nullptr;
-	qgvView->scale(1.0f, -1.0f);
-	qgvView->viewport()->installEventFilter(this);
-	qgvView->setRenderHints(QPainter::Antialiasing);
 
 	// Volume
 	qsMaxAmp->setValue(Global::get().s.iMinLoudness);
@@ -193,20 +180,6 @@ AudioWizard::AudioWizard(QWidget *p) : QWizard(p) {
 
 	m_overrideFilter = new OverrideTabOrderFilter(this, this);
 	installEventFilter(m_overrideFilter);
-}
-
-bool AudioWizard::eventFilter(QObject *obj, QEvent *evt) {
-	if ((evt->type() == QEvent::MouseButtonPress) || (evt->type() == QEvent::MouseMove)) {
-		QMouseEvent *qme = dynamic_cast< QMouseEvent * >(evt);
-		if (qme) {
-			if (qme->buttons() & Qt::LeftButton) {
-				QPointF qpf = qgvView->mapToScene(qme->pos());
-				fX          = static_cast< float >(qpf.x());
-				fY          = static_cast< float >(qpf.y());
-			}
-		}
-	}
-	return QWizard::eventFilter(obj, evt);
 }
 
 void AudioWizard::on_qcbInput_activated(int) {
@@ -315,24 +288,12 @@ void AudioWizard::showPage(int pageid) {
 		ao->wipe();
 	m_chord = {};
 
-	Global::get().bPosTest = false;
-
 	if (cp == qwpIntro) {
 		Global::get().s.bMute = true;
 	} else if (cp == qwpDone) {
 		Global::get().s.bMute = true;
 	} else if (cp == qwpDeviceTuning) {
 		Global::get().s.bMute = true;
-		playChord();
-	} else if (cp == qwpPositional) {
-		fX = fY                = 0.0f;
-		Global::get().s.bMute  = true;
-		Global::get().bPosTest = true;
-		if (qgsScene) {
-			delete qgsScene;
-			qgiSource = nullptr;
-			qgsScene  = nullptr;
-		}
 		playChord();
 	} else {
 		Global::get().s.bMute = false;
@@ -364,9 +325,7 @@ int AudioWizard::nextId() const {
 	AudioOutputPtr ao = Global::get().ao;
 
 	int nextid = QWizard::nextId();
-	if (currentPage() == qwpSettings && !Global::get().s.bPositionalAudio)
-		nextid++;
-	else if ((currentPage() == qwpDevice) && !bDelay)
+	if ((currentPage() == qwpDevice) && !bDelay)
 		nextid++;
 	return nextid;
 }
@@ -391,17 +350,11 @@ void AudioWizard::restartAudio(bool restartChord) {
 
 	Audio::start();
 
-	if (qgsScene) {
-		delete qgsScene;
-		qgiSource = nullptr;
-		qgsScene  = nullptr;
-	}
-
 	if (!restartChord) {
 		return;
 	}
 
-	if ((currentPage() == qwpPositional) || (currentPage() == qwpDeviceTuning)) {
+	if (currentPage() == qwpDeviceTuning) {
 		playChord();
 	}
 }
@@ -417,7 +370,6 @@ void AudioWizard::reject() {
 	}
 	ao.reset();
 
-	Global::get().bPosTest = false;
 	restartAudio(false);
 	Global::get().bInAudioWizard = false;
 
@@ -452,7 +404,6 @@ void AudioWizard::accept() {
 	}
 
 	Global::get().s.bUsage = qcbUsage->isChecked();
-	Global::get().bPosTest = false;
 	restartAudio(false);
 	Global::get().bInAudioWizard = false;
 	QWizard::accept();
@@ -500,97 +451,6 @@ void AudioWizard::on_Ticker_timeout() {
 	if (active != bLastActive) {
 		bLastActive = active;
 		qlTalkIcon->setPixmap(active ? qpTalkingOn : qpTalkingOff);
-	}
-
-	if (!qgsScene) {
-		const float baseRadius = 0.5;
-
-		unsigned int nspeaker = 0;
-
-		// Note: when updating these, make sure the colors in AudioWizard.ui match up.
-		const QColor skyBlueColor(QLatin1String("#56b4e9"));
-		const QColor bluishGreenColor(QLatin1String("#009e73"));
-		const QColor vermillionColor(QLatin1String("#d55e00"));
-
-		// Get the directions of the speakers as unit vectors and also the amount of them
-		const float *spos = ao->getSpeakerPos(nspeaker);
-
-		if ((nspeaker > 0) && spos) {
-			qgsScene = new QGraphicsScene(QRectF(-4.0f, -4.0f, 8.0f, 8.0f), this);
-
-			QPen pen;
-			// A width of 0 will cause it to always use a width
-			// of exactly 1 pixel
-			pen.setWidth(0);
-
-			QGraphicsEllipseItem *ownPos = qgsScene->addEllipse(
-				QRectF(-baseRadius, -baseRadius, 2 * baseRadius, 2 * baseRadius), pen, QBrush(skyBlueColor));
-			ownPos->setPos(0, 0);
-
-			// Good for debugging: This draws a cross at the origin
-			// qgsScene->addLine(QLineF(0,-1,0,1), pen);
-			// qgsScene->addLine(QLineF(-1,0,1,0), pen);
-
-			const float speakerScale  = 0.9f;
-			const float speakerRadius = baseRadius * speakerScale;
-
-			// nspeaker is in format [x1,y1,z1, x2,y2,z2, ...]
-			for (unsigned int i = 0; i < nspeaker; ++i) {
-				if ((spos[3 * i] != 0.0f) || (spos[3 * i + 1] != 0.0f) || (spos[3 * i + 2] != 0.0f)) {
-					float x = spos[3 * i];
-					float z = spos[3 * i + 2];
-
-					const float lengthInPlane = std::sqrt(x * x + z * z);
-
-					// Scale the vector in the xz plane so that its length is at least enough for
-					// the speaker icons and the icon for the own pos don't overlap
-					if ((baseRadius + speakerRadius) < lengthInPlane) {
-						const float scaleFactor = (baseRadius + speakerRadius) / lengthInPlane;
-
-						x *= scaleFactor;
-						z *= scaleFactor;
-					}
-
-					QGraphicsEllipseItem *ellipse = qgsScene->addEllipse(
-						QRectF(-speakerRadius, -speakerRadius, 2 * speakerRadius, 2 * speakerRadius), pen,
-						QBrush(vermillionColor));
-					ellipse->setPos(x, z);
-				}
-			}
-
-			const float sourceScale  = 0.9f;
-			const float sourceRadius = baseRadius * sourceScale;
-
-			qgiSource = qgsScene->addEllipse(QRectF(-sourceRadius, -sourceRadius, 2 * sourceRadius, 2 * sourceRadius),
-											 pen, QBrush(bluishGreenColor));
-			qgiSource->setPos(0, (sourceRadius + baseRadius) * 1.5);
-
-			qgvView->setScene(qgsScene);
-			qgvView->fitInView(-4.0f, -4.0f, 8.0f, 8.0f, Qt::KeepAspectRatio);
-		}
-	} else if (currentPage() == qwpPositional) {
-		// This block here is responsible for setting the position of
-		// the audio source. Unless the user has clicked on the scene,
-		// the source will rotate around the origin at a radius of 2.
-		// Once the user has clicked on the scene, the sound source
-		// is put where (s)he clicked last.
-		float xp, yp;
-		if ((fX == 0.0f) && (fY == 0.0f)) {
-			// increase the angle of the sound source by a certain amount. he higher
-			// this value is, the faster will the source rotate.
-			fAngle += 0.02f;
-
-			xp = sinf(fAngle) * 2.0f;
-			yp = cosf(fAngle) * 2.0f;
-		} else {
-			xp = fX;
-			yp = fY;
-		}
-
-		qgiSource->setPos(xp, yp);
-		if (m_chord) {
-			ao->setBufferPosition(m_chord, xp, 0, yp);
-		}
 	}
 }
 
@@ -688,17 +548,6 @@ void AudioWizard::on_qcbEcho_clicked(bool on) {
 	} else {
 		Global::get().s.echoOption = EchoCancelOptionID::DISABLED;
 	}
-	restartAudio(true);
-}
-
-void AudioWizard::on_qcbHeadphone_clicked(bool on) {
-	Global::get().s.bPositionalHeadphone = on;
-	restartAudio(true);
-}
-
-void AudioWizard::on_qcbPositional_clicked(bool on) {
-	Global::get().s.bPositionalAudio  = on;
-	Global::get().s.bTransmitPosition = on;
 	restartAudio(true);
 }
 

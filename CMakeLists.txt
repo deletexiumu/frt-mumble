@@ -24,14 +24,13 @@ project(mumble
 	LANGUAGES "C" "CXX"
 )
 
-# The Mumble release whose protocol and plugin API the client implements. Servers and plugins decide by this
+# The Mumble release whose protocol the client implements. Servers decide by this
 # version what they can use, so it must not be derived from the client's own version.
 set(MUMBLE_COMPATIBLE_VERSION_MAJOR 1)
 set(MUMBLE_COMPATIBLE_VERSION_MINOR 7)
 set(MUMBLE_COMPATIBLE_VERSION_PATCH 0)
 
 set(3RDPARTY_DIR "${CMAKE_SOURCE_DIR}/3rdparty")
-set(PLUGINS_DIR "${CMAKE_SOURCE_DIR}/plugins")
 
 list(APPEND CMAKE_MODULE_PATH
 	"${CMAKE_SOURCE_DIR}/cmake"
@@ -67,7 +66,6 @@ option(use-timestamps "Allow using compile-time timestamps" ON)
 option(client "Build the client (Mumble)" ON)
 option(packaging "Build package." OFF)
 option(tests "Build tests." ${packaging})
-option(plugins "Build plugins." ON)
 
 if (WIN32)
 	option(skip-msi-rebuild "Prevent rebuilding installer MSI files from source. Used to be able to include signed MSI files in the bundle." OFF)
@@ -183,10 +181,6 @@ endif()
 
 if(overlay AND WIN32)
 	add_subdirectory(overlay)
-endif()
-
-if(plugins AND client)
-	add_subdirectory(plugins)
 endif()
 
 if (packaging AND WIN32)
