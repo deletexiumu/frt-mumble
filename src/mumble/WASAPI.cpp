@@ -528,6 +528,10 @@ void WASAPIInput::run() {
 		hr        = 0;
 		doecho    = Global::get().s.doEcho();
 		exclusive = false;
+		// What the previous attempt left behind must not make this one use an echo device it doesn't have
+		iEchoChannels    = 0;
+		micPacketLength  = 0;
+		echoPacketLength = 0;
 
 		hEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 
