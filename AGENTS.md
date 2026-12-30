@@ -9,6 +9,10 @@ and `docs/dev/`, which these notes do not replace.
 Only push, open a pull request, merge or create an issue when the user asks for
 it. Local commits are always fine.
 
+A pull request that deletexiumu opens from a branch of this repository merges
+by itself once its required checks pass (`.github/workflows/auto-merge.yml`).
+Open it as a draft if it must not merge yet, and mark it ready when it may.
+
 ## Branch names
 
 Name every branch `type/name/topic`, with slashes between the three parts:
