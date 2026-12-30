@@ -121,6 +121,10 @@ protected:
 	void processMsgMouse(const MsgMouse &msg);
 	void processOther();
 
+	/// Wakes the thread up to process new messages or to end
+	void wakeUp();
+
+	std::mutex m_wakeUpMutex;
 	std::condition_variable m_condVar;
 
 	moodycamel::ReaderWriterQueue< std::unique_ptr< MsgRaw > > m_msgQueue;

@@ -319,8 +319,16 @@ GlobalShortcutWin::GlobalShortcutWin()
 
 GlobalShortcutWin::~GlobalShortcutWin() {
 	requestInterruption();
-	m_condVar.notify_all();
+	wakeUp();
 	wait();
+}
+
+void GlobalShortcutWin::wakeUp() {
+	{
+		// Once the thread holds the mutex, it either sees what changed or is waiting already
+		std::lock_guard< std::mutex > lock(m_wakeUpMutex);
+	}
+	m_condVar.notify_all();
 }
 
 void GlobalShortcutWin::run() {
@@ -387,11 +395,12 @@ void GlobalShortcutWin::run() {
 		qWarning("GlobalShortcutWindows: RegisterRawInputDevices() failed with error %u!", GetLastError());
 	}
 
-	std::mutex mutex;
-	std::unique_lock< decltype(mutex) > lock(mutex);
+	std::unique_lock< std::mutex > lock(m_wakeUpMutex);
 
 	do {
-		m_condVar.wait(lock);
+		// Without checking first, a wake-up that happened while the previous messages were processed would be lost
+		m_condVar.wait(lock, [this]() { return m_msgQueue.peek() || isInterruptionRequested(); });
+		lock.unlock();
 
 		if (bNeedRemap) {
 			remap();
@@ -415,6 +424,8 @@ void GlobalShortcutWin::run() {
 
 			m_msgQueue.pop();
 		}
+
+		lock.lock();
 	} while (!isInterruptionRequested());
 }
 
@@ -519,7 +530,7 @@ void GlobalShortcutWin::injectRawInputMessage(HRAWINPUT handle) {
 			return;
 	}
 
-	m_condVar.notify_all();
+	wakeUp();
 }
 
 void GlobalShortcutWin::processMsgHid(MsgHid &msg) {
