@@ -254,6 +254,8 @@ public slots:
 	void ensureSelfVisible();
 	/// Scrolls to the given channel, expanding its parents if necessary
 	void showChannel(unsigned int id);
+	/// Selects the given user and scrolls to them, expanding their channel if necessary
+	void showUser(unsigned int session);
 	/// Scrolls to the local user (or the collapsed channel they are hidden in) without expanding any channel
 	void scrollToSelf();
 	void recheckLinks();

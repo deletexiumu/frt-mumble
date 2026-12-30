@@ -59,6 +59,7 @@
 #include "UserModel.h"
 #include "Utils.h"
 #include "ViewCert.h"
+#include "VoiceProblemBar.h"
 #include "VoiceProblemMonitor.h"
 #include "VoiceRecorderDialog.h"
 #include "Global.h"
@@ -503,6 +504,9 @@ void MainWindow::setupGui() {
 	m_channelStatusBar = new ChannelStatusBar(channelArea);
 	channelAreaLayout->addWidget(m_channelStatusBar);
 	channelAreaLayout->addWidget(qtvUsers);
+	m_voiceProblemBar = new VoiceProblemBar(channelArea);
+	// Below the channel tree, so that the tree's items don't move while the user is about to click on them
+	channelAreaLayout->addWidget(m_voiceProblemBar);
 	setCentralWidget(channelArea);
 	setAcceptDrops(true);
 
@@ -602,6 +606,8 @@ void MainWindow::setupGui() {
 	// The style sheets depend on the popup mode, so it has to be set before the button gets shown
 	qobject_cast< QToolButton * >(qtIconToolbar->widgetForAction(frequentChannels))
 		->setPopupMode(QToolButton::InstantPopup);
+
+	setupVoiceProblemBar();
 
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::channelClicked, pmModel, &UserModel::showChannel);
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::stopListeningRequested, this,
@@ -2104,6 +2110,125 @@ void MainWindow::setupTemporaryMutes() {
 	m_temporaryMuteTimer->setInterval(10000);
 	QObject::connect(m_temporaryMuteTimer, &QTimer::timeout, this, &TemporaryMute::expire);
 	m_temporaryMuteTimer->start();
+}
+
+/// @returns All users who are muted for a while, sorted by name
+static QList< ClientUser * > getTemporarilyMutedUsers() {
+	QList< ClientUser * > users;
+	{
+		QReadLocker lock(&ClientUser::c_qrwlUsers);
+		for (ClientUser *user : ClientUser::c_qmUsers) {
+			if (user->temporaryMuteEnd.isValid()) {
+				users << user;
+			}
+		}
+	}
+	std::sort(users.begin(), users.end(), [](const ClientUser *lhs, const ClientUser *rhs) {
+		return QString::localeAwareCompare(lhs->qsName, rhs->qsName) < 0;
+	});
+
+	return users;
+}
+
+void MainWindow::setupVoiceProblemBar() {
+	m_voiceProblemBarTimer.setSingleShot(true);
+	m_voiceProblemBarTimer.setInterval(0);
+	QObject::connect(&m_voiceProblemBarTimer, &QTimer::timeout, this, &MainWindow::updateVoiceProblemBar);
+
+	const auto scheduleUpdate = [this]() { m_voiceProblemBarTimer.start(); };
+	QObject::connect(pmModel, &UserModel::userAdded, this, [this, scheduleUpdate](unsigned int session) {
+		const ClientUser *user = ClientUser::get(session);
+		QObject::connect(user, &ClientUser::voiceProblemsChanged, this, scheduleUpdate);
+		QObject::connect(user, &ClientUser::muteDeafStateChanged, this, scheduleUpdate);
+		QObject::connect(user, &ClientUser::localNicknameChanged, this, scheduleUpdate);
+	});
+	QObject::connect(pmModel, &UserModel::userMoved, this, scheduleUpdate);
+	QObject::connect(pmModel, &UserModel::userRemoved, this, scheduleUpdate);
+
+	QObject::connect(m_voiceProblemBar, &VoiceProblemBar::userClicked, pmModel, &UserModel::showUser);
+	QObject::connect(
+		m_voiceProblemBar, &VoiceProblemBar::userMenuRequested, this,
+		[this](unsigned int session, const QPoint &pos) {
+			// The menu refers to the selected user
+			pmModel->setSelectedUser(session);
+			cuContextUser = ClientUser::get(session);
+			if (cuContextUser) {
+				qmUser->exec(pos);
+			}
+			cuContextUser.clear();
+		},
+		Qt::QueuedConnection);
+	QObject::connect(
+		m_voiceProblemBar, &VoiceProblemBar::muteMenuRequested, this,
+		[this](unsigned int session, const QPoint &pos) {
+			cuContextUser = ClientUser::get(session);
+			if (cuContextUser) {
+				m_temporaryMuteMenu->exec(pos);
+			}
+			cuContextUser.clear();
+		},
+		Qt::QueuedConnection);
+	QObject::connect(
+		m_voiceProblemBar, &VoiceProblemBar::unmuteMenuRequested, this,
+		[this](const QPoint &pos) {
+			QMenu menu(this);
+			for (const ClientUser *user : getTemporarilyMutedUsers()) {
+				QString name = UserModel::createDisplayString(*user, false, nullptr);
+				name.replace(QLatin1Char('&'), QLatin1String("&&"));
+				menu.addAction(
+						tr("Unmute %1 (Muted until %2)").arg(name, TemporaryMute::formatEnd(user->temporaryMuteEnd)))
+					->setData(user->uiSession);
+			}
+
+			const QAction *action = menu.exec(pos);
+			ClientUser *user      = action ? ClientUser::get(action->data().toUInt()) : nullptr;
+			if (user) {
+				TemporaryMute::stop(*user);
+			}
+		},
+		Qt::QueuedConnection);
+}
+
+void MainWindow::updateVoiceProblemBar() {
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+
+	QList< const ClientUser * > users;
+	if (self) {
+		QReadLocker lock(&ClientUser::c_qrwlUsers);
+		for (const ClientUser *user : ClientUser::c_qmUsers) {
+			// Those who are muted already don't need any attention
+			if (user != self && !user->bLocalMute && (user->voiceProblems.echo || user->voiceProblems.harsh)) {
+				users << user;
+			}
+		}
+	}
+
+	QList< VoiceProblemBar::Entry > problems;
+	for (const ClientUser *user : users) {
+		ChannelBadge::Types badges = ChannelBadge::None;
+		QStringList details;
+		if (user->cChannel && user->cChannel != self->cChannel) {
+			details << tr("in %1").arg(user->cChannel->qsName);
+		}
+		if (user->voiceProblems.echo) {
+			badges |= ChannelBadge::Echo;
+			details << tr("%1 comes back").arg(VoiceProblemMonitor::echoSource(*user));
+		}
+		if (user->voiceProblems.harsh) {
+			badges |= ChannelBadge::Harsh;
+			details << tr("loud bursts or clipping");
+		}
+
+		problems.append({ user->uiSession, badges, UserModel::createDisplayString(*user, false, nullptr),
+						  details.join(QString::fromUtf8(" \u00b7 ")) });
+	}
+
+	QStringList mutedNames;
+	for (const ClientUser *user : getTemporarilyMutedUsers()) {
+		mutedNames << UserModel::createDisplayString(*user, false, nullptr);
+	}
+
+	m_voiceProblemBar->setUsers(problems, mutedNames);
 }
 
 void MainWindow::muteFor(unsigned int session, qint64 seconds) {

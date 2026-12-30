@@ -329,6 +329,8 @@ set(MUMBLE_SOURCES
 
 	"widgets/TrayIcon.cpp"
 	"widgets/TrayIcon.h"
+	"widgets/VoiceProblemBar.cpp"
+	"widgets/VoiceProblemBar.h"
 	"widgets/ResponsiveImageDialog.cpp"
 	"widgets/ResponsiveImageDialog.h"
 

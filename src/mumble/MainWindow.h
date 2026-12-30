@@ -50,6 +50,7 @@ class SearchDialog;
 
 class AnnouncementPane;
 class ChannelStatusBar;
+class VoiceProblemBar;
 class MenuLabel;
 class ListenerVolumeSlider;
 class UserLocalVolumeSlider;
@@ -85,6 +86,9 @@ public:
 	ChannelStatusBar *m_channelStatusBar;
 	/// Used to combine multiple changes into a single update of the channel status bar
 	QTimer m_channelStatusTimer;
+	VoiceProblemBar *m_voiceProblemBar;
+	/// Used to combine multiple changes into a single update of the voice problem bar
+	QTimer m_voiceProblemBarTimer;
 	AnnouncementPane *m_announcementPane;
 	/// The hash of the currently displayed announcement
 	QByteArray m_announcementHash;
@@ -171,6 +175,7 @@ public:
 	void setShowDockTitleBars(bool doShow);
 	void updateAudioToolTips();
 	void updateChannelStatusBar();
+	void updateVoiceProblemBar();
 	/// Logs the server's announcement and displays it permanently, collapsed if the user has already collapsed this
 	/// very announcement before
 	void setAnnouncement(const QString &html);
@@ -249,6 +254,7 @@ protected:
 	void createActions();
 	void setupGui();
 	void setupTemporaryMutes();
+	void setupVoiceProblemBar();
 	/// Mutes the user with the given session locally for the given number of seconds
 	void muteFor(unsigned int session, qint64 seconds);
 	void updateWindowTitle();

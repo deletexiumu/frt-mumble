@@ -1170,6 +1170,16 @@ void UserModel::showChannel(unsigned int id) {
 	Global::get().mw->qtvUsers->scrollTo(index(c), QAbstractItemView::PositionAtCenter);
 }
 
+void UserModel::showUser(unsigned int session) {
+	ClientUser *user = ClientUser::get(session);
+	if (!user) {
+		return;
+	}
+
+	setSelectedUser(session);
+	Global::get().mw->qtvUsers->scrollTo(index(user), QAbstractItemView::PositionAtCenter);
+}
+
 void UserModel::scrollToSelf() {
 	if (!Global::get().uiSession)
 		return;
