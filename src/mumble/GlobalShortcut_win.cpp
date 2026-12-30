@@ -16,7 +16,9 @@
 
 #include "win.h"
 
+#include <algorithm>
 #include <iomanip>
+#include <limits>
 #include <mutex>
 #include <sstream>
 
@@ -535,6 +537,10 @@ void GlobalShortcutWin::processMsgHid(MsgHid &msg) {
 		return;
 	}
 #endif
+	if (device.buttons.empty()) {
+		return;
+	}
+
 	auto data = reinterpret_cast< PHIDP_PREPARSED_DATA >(&device.data[0]);
 
 	ULONG nUsages = static_cast< ULONG >(device.buttons.size());
@@ -547,7 +553,9 @@ void GlobalShortcutWin::processMsgHid(MsgHid &msg) {
 
 	device.buttons.assign(device.buttons.size(), false);
 	for (ULONG i = 0; i < nUsages; ++i) {
-		device.buttons[usages[i] - device.usageRange.first] = true;
+		if (usages[i] >= device.usageRange.first && usages[i] <= device.usageRange.second) {
+			device.buttons[usages[i] - device.usageRange.first] = true;
+		}
 	}
 
 	for (uint32_t i = 0; i < device.buttons.size(); ++i) {
@@ -702,14 +710,26 @@ GlobalShortcutWin::DeviceMap::iterator GlobalShortcutWin::addDevice(const HANDLE
 
 	USHORT nCaps = caps.NumberInputButtonCaps;
 	std::vector< HIDP_BUTTON_CAPS > buttonCaps(nCaps);
-	if (HidP_GetSpecificButtonCaps(HidP_Input, HID_USAGE_PAGE_BUTTON, 0, 0, &buttonCaps[0], &nCaps, data)
-		!= HIDP_STATUS_SUCCESS) {
+	if (nCaps > 0
+		&& HidP_GetSpecificButtonCaps(HidP_Input, HID_USAGE_PAGE_BUTTON, 0, 0, buttonCaps.data(), &nCaps, data)
+			   != HIDP_STATUS_SUCCESS) {
 		return m_devices.end();
 	}
 
-	device.usageRange.first  = buttonCaps[0].Range.UsageMin;
-	device.usageRange.second = buttonCaps[0].Range.UsageMax;
-	device.buttons.resize(device.usageRange.second - device.usageRange.first + 1);
+	// The buttons can be described in several ranges and as single usages. Devices without any (e.g. pedals that only
+	// have axes) are kept with no buttons, so that they aren't looked up again for every report.
+	USAGE usageMin = std::numeric_limits< USAGE >::max();
+	USAGE usageMax = 0;
+	for (USHORT i = 0; i < nCaps; ++i) {
+		const HIDP_BUTTON_CAPS &buttonCap = buttonCaps[i];
+		usageMin = std::min(usageMin, buttonCap.IsRange ? buttonCap.Range.UsageMin : buttonCap.NotRange.Usage);
+		usageMax = std::max(usageMax, buttonCap.IsRange ? buttonCap.Range.UsageMax : buttonCap.NotRange.Usage);
+	}
+	if (usageMin <= usageMax) {
+		device.usageRange.first  = usageMin;
+		device.usageRange.second = usageMax;
+		device.buttons.resize(static_cast< std::size_t >(usageMax - usageMin) + 1);
+	}
 
 	if (device.xinput) {
 		++m_xinputDevices;
