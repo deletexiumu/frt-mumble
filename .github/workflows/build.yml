@@ -102,11 +102,13 @@ jobs:
     # signed with the certificate in the maintainer's keychain.
     runs-on: ${{ (!inputs.release && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) || vars.CI_USE_HOSTED_RUNNERS == 'true')) && matrix.os || fromJSON(matrix.self_hosted) }}
     name: build (${{ matrix.os }}, ${{ matrix.type }}, ${{ matrix.arch }}, ${{ matrix.compiler }})
-    # A normal build takes 6-12 minutes. Don't let a stuck one hold a runner for hours.
+    # A normal build takes 2-6 minutes. Don't let a stuck one hold a runner for hours.
     timeout-minutes: 40
 
+    # The actions of this job are pinned to commits: own machines keep them in the runner's action archive cache
+    # (see cache_actions.sh), which is looked up by commit.
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       with:
           submodules: 'recursive'
           fetch-depth: 1
@@ -126,7 +128,7 @@ jobs:
       # Own machines keep the build environment and the compiler cache on disk between runs
       # (see set_environment_variables.sh), so they skip GitHub's caches.
     - if: runner.environment == 'github-hosted'
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
           path: '${{ env.MUMBLE_ENVIRONMENT_DIR }}'
           key: ${{ env.MUMBLE_ENVIRONMENT_VERSION }}
@@ -169,7 +171,7 @@ jobs:
         cargo --version
 
     - if: runner.environment == 'github-hosted'
-      uses: hendrikmuhs/ccache-action@v1.2.24
+      uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
       with:
         key: ${{ github.base_ref || github.ref_name }}_${{ matrix.os }}_${{ matrix.type }}.${{ matrix.compiler }}.${{ matrix.arch }}
         save: ${{ github.event_name != 'pull_request' && github.ref_name == 'master' && !inputs.LTO }}
@@ -185,6 +187,7 @@ jobs:
       shell: bash
       env:
           MUMBLE_BUILD_NUMBER: ${{ needs.fetch_build_number.outputs.build_number }}
+          MUMBLE_RELEASE_BUILD: ${{ inputs.release && 'ON' || 'OFF' }}
           MUMBLE_MAC_SIGN_IDENTITY: ${{ inputs.release && vars.MAC_SIGNING_IDENTITY || '' }}
 
     - if: inputs.release && startsWith(matrix.os, 'macos')
@@ -198,12 +201,23 @@ jobs:
     - name: Test
       working-directory: ${{ github.workspace }}/build
       shell: bash
-      run: ctest --output-on-failure -C $BUILD_TYPE
+      # Most of the time goes to tests that wait for real timeouts: run them side by side
+      run: ctest --output-on-failure -C $BUILD_TYPE --parallel 8
+      env:
+          # The tests are Qt applications. On macOS, Qt turns them into foreground apps, which shows each
+          # one in the Dock of the Mac that runs the job, and with several of them at once, timing-sensitive
+          # tests failed. They don't need to be in the foreground.
+          QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM: 1
 
     - if: runner.environment != 'github-hosted'
       name: ccache statistics
       shell: bash
       run: ccache -s
+
+    - if: always() && runner.environment != 'github-hosted'
+      name: Keep the actions for the next job
+      shell: bash
+      run: ./.github/workflows/cache_actions.sh
 
     - if: ${{ inputs.SIGN_WINDOWS_INSTALLER && startsWith(matrix.os, 'windows') && matrix.compiler == 'cl' }}
       uses: ./.github/actions/sign-binaries
@@ -216,7 +230,7 @@ jobs:
 
     - if: ${{ !inputs.SIGN_WINDOWS_INSTALLER && matrix.type == 'static' }}
       name: Publish
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: 'Mumble_${{ matrix.os }}.${{ matrix.compiler }}.${{ matrix.arch }}'
         compression-level: 9
@@ -237,7 +251,7 @@ jobs:
       # can't access the cache of other PRs. Hence, it is kind of a waste to save
       # the cache on a PR
     - if: ${{ matrix.type  == 'static' && github.event_name != 'pull_request' && runner.environment == 'github-hosted' }}
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
           path: '${{ env.MUMBLE_ENVIRONMENT_DIR }}'
           key: ${{ env.MUMBLE_ENVIRONMENT_VERSION }}

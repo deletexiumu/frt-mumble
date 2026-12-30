@@ -38,8 +38,19 @@ everything each time, the workflow keeps these in the runner's tool cache
 - the compiler cache (`ccache`, at most 5 GB)
 - CMake's FetchContent downloads (`fetchcontent`, e.g. the RNNoise model)
 - the ASIO and G15 SDK archives (`downloads`)
+- cargo's target directory for DeepFilterNet3 (`cargo-target`): a clean build of the crate
+  took 2-4 minutes
 
 GitHub's cache actions are skipped on these machines.
+
+The runner itself downloads the job's actions before the first step, every time: on the Windows
+machine that took 4-5 minutes. Both runners have `ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE` in the
+`.env` file of the runner directory (`~/actions-runner/action-cache` on macOS,
+`D:\gh\action-cache` on Windows; the runner reads `.env` when it starts), and the last step of
+the build job (`cache_actions.sh`) stores the job's actions there as
+`<owner>_<repo>/<commit>.zip` (Windows) or `.tar.gz` (macOS). The runner looks them up by commit,
+so the build job pins its actions to commits. After updating an action, the first job downloads
+it once more.
 
 These machines have many cores, so Ninja would start a link for every test program at once
 when the compiler cache is warm. The workflow allows at most 6 links at the same time, because

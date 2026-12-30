@@ -1104,7 +1104,10 @@ if(packaging AND WIN32)
 	set(overlay ON)
 	set(plugins ON)
 
-	if(translations)
+	# Every language is a separate MSI that compresses the whole client again, which takes about 10 seconds each.
+	# Test builds that only need a working installer can turn this off and get an English one.
+	option(installer-languages "Build the Windows installer in all languages (slow)" ${translations})
+	if(translations AND installer-languages)
 		list(APPEND installer_vars "--all-languages")
 	endif()
 
