@@ -11,7 +11,7 @@ it. Local commits are always fine.
 
 ## Branch names
 
-Name every branch `type_name_topic`, with underscores between the three parts:
+Name every branch `type/name/topic`, with slashes between the three parts:
 
 - `type`: the lowercase `TYPE` of the branch's main commit from
   `COMMIT_GUIDELINES.md`, such as `feat`, `fix`, `docs`, `refac`, `build`, `ci`
@@ -20,9 +20,10 @@ Name every branch `type_name_topic`, with underscores between the three parts:
   else. Never use the name of an assistant or tool.
 - `topic`: a few lowercase English words joined by hyphens.
 
-Examples: `feat_knowing_live-translate`, `fix_knowing_overlay-registry`,
-`docs_knowing_branch-naming`. This applies even when your harness suggests a
-different branch name. Only `master` is exempt.
+Examples: `feat/knowing/live-translate`, `fix/knowing/overlay-registry`,
+`docs/knowing/branch-naming`. This applies even when your harness suggests a
+different branch name. Only `master` is exempt. Branches created before this
+rule with underscores (`feat_knowing_…`) keep their names.
 
 ## Mark AI-assisted contributions
 
@@ -182,6 +183,15 @@ reformat anything under `3rdparty/`. CI also rejects CRLF line endings.
 | `docs/dev/` | developer documentation |
 
 `docs/dev/TheMumbleSourceCode.md` gives a more detailed introduction.
+
+## Version numbers
+
+A release with a new feature or other user-visible improvement raises the minor
+version and resets the patch version (1.0.5 → 1.1.0); a release with only bug
+fixes raises the patch version (1.1.0 → 1.1.1). The first pull request after a
+release that adds a feature raises the minor version in `CMakeLists.txt`.
+Details: `docs/dev/updates.md`. `MUMBLE_COMPATIBLE_VERSION_*` is separate and is
+not changed by this.
 
 ## Keep the list of differences from the original current
 
