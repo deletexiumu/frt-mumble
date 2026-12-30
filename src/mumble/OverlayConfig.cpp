@@ -83,7 +83,7 @@ void OverlayConfig::initDisplay() {
 		QString::fromLatin1("<ul><li>%1</li><li>%2</li><li>%3</li><li>%4</li></ul>")
 			.arg(tr("To move the users, drag the little red dot."), tr("To resize the users, mouse wheel over a user."),
 				 tr("For more options, right click a user."),
-				 tr("While playing, rest the cursor on the overlay and drag the button that appears.")));
+				 tr("While playing, rest the cursor on the overlay to get buttons for moving and resizing it.")));
 	qgtiInstructions->setOpacity(1.0f);
 	qgtiInstructions->setZValue(-5.0f);
 	qgtiInstructions->setDefaultTextColor(Qt::white);
@@ -128,7 +128,7 @@ void OverlayConfig::refreshFpsPermission() {
 
 OverlayConfig::OverlayConfig(Settings &st)
 	: ConfigWidget(st), qgpiScreen(nullptr), qgs(), qgsFpsPreview(), qgsTimePreview(), qgpiFpsDemo(nullptr),
-	  qgpiTimeDemo(nullptr), oug(nullptr), qgtiInstructions(nullptr), fViewScale(1.0f) {
+	  qgpiTimeDemo(nullptr), oug(nullptr), qgtiInstructions(nullptr) {
 	setupUi(this);
 	qlFpsPermission->hide();
 
@@ -545,8 +545,6 @@ void OverlayConfig::resizeScene(bool force) {
 	qgpiScreen->setPixmap(qpScreen.scaled(sz, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 	qgs.setSceneRect(QRectF(0, 0, qgpiScreen->pixmap().width(), qgpiScreen->pixmap().height()));
 
-	fViewScale = static_cast< float >(qgpiScreen->pixmap().height()) / static_cast< float >(qpScreen.height());
-
 	QFont f = qgtiInstructions->font();
 	f.setPointSizeF(qgs.sceneRect().height() / 20.0f);
 	qgtiInstructions->setFont(f);
@@ -555,7 +553,6 @@ void OverlayConfig::resizeScene(bool force) {
 	qgtiInstructions->setTextWidth(qgs.sceneRect().width() * 18.0f / 20.0f);
 
 	qgvView->fitInView(qgs.sceneRect(), Qt::KeepAspectRatio);
-	oug->setTextScale(fViewScale);
 	oug->updateLayout();
 	oug->updateUsers();
 }

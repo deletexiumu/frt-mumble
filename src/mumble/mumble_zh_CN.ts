@@ -8069,8 +8069,8 @@ Prevents the client from sending potentially identifying information about the o
         <translation>查看更多选项，请在用户列表上点击鼠标右键。</translation>
     </message>
     <message>
-        <source>While playing, rest the cursor on the overlay and drag the button that appears.</source>
-        <translation>在游戏里，把鼠标停在界面上，拖动出现的按钮即可移动。</translation>
+        <source>While playing, rest the cursor on the overlay to get buttons for moving and resizing it.</source>
+        <translation>在游戏里，把鼠标停在界面上，会出现用来移动和调整大小的按钮。</translation>
     </message>
     <message>
         <source>Launcher Filter</source>

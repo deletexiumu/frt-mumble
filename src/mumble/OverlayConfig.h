@@ -36,8 +36,6 @@ protected:
 	OverlayUserGroup *oug;
 	QGraphicsTextItem *qgtiInstructions;
 
-	float fViewScale;
-
 	bool eventFilter(QObject *, QEvent *) Q_DECL_OVERRIDE;
 
 	bool supportsInstallableOverlay();

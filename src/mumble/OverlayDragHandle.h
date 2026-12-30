@@ -14,6 +14,7 @@
 #include <optional>
 
 class OverlayUserGroup;
+class QPainter;
 
 /// A frame around the overlay while it can be moved. It's a window of its own because clicks have to go through
 /// it.
@@ -33,12 +34,16 @@ public:
 	void setHighlighted(bool highlighted);
 };
 
-/// A small button for moving the overlay while playing. It appears when the cursor rests on the overlay. Everything
-/// else remains click-through, such that the overlay doesn't get in the way of the game.
+/// Small buttons for moving and resizing the overlay while playing. They appear when the cursor rests on the overlay.
+/// Everything else remains click-through, such that the overlay doesn't get in the way of the game.
 class OverlayDragHandle : public QWidget {
 private:
 	Q_OBJECT
 	Q_DISABLE_COPY(OverlayDragHandle)
+
+	/// From top to bottom
+	enum class Button { Enlarge, Move, Shrink };
+	static constexpr int BUTTON_COUNT = 3;
 
 	OverlayUserGroup &m_overlay;
 
@@ -50,11 +55,15 @@ private:
 	QElapsedTimer m_hoverTimer;
 
 	OverlayDragOutline m_outline;
-	bool m_highlighted = false;
-	/// The vertical center of the button relative to the outline
+	/// The button below the cursor
+	std::optional< Button > m_hoveredButton;
+	/// The vertical center of the buttons relative to the outline
 	int m_buttonOffset = 0;
+	/// Whether the buttons stay where they are, although the overlay has a different size now. Otherwise, they could
+	/// move away from the cursor between two clicks.
+	bool m_isPinned = false;
 
-	/// Dismisses the button if refresh() isn't called anymore, e.g. because the game got stuck
+	/// Dismisses the buttons if refresh() isn't called anymore, e.g. because the game got stuck
 	QTimer m_watchdog;
 
 	bool m_dragging = false;
@@ -65,7 +74,10 @@ private:
 	/// Maps an area of the scene to the virtual desktop
 	QRect toDesktop(const QRectF &rect) const;
 	bool isOverlayAt(const QPoint &desktopPos) const;
-	/// Adjusts the button and the outline to the current position of the overlay
+	std::optional< Button > buttonAt(const QPoint &pos) const;
+	QRect buttonRect(Button button) const;
+	void paintIcon(QPainter &painter, Button button) const;
+	/// Adjusts the buttons and the outline to the current position of the overlay
 	void place();
 	void dismiss();
 	void updateHighlight();
@@ -83,16 +95,16 @@ public:
 	/// @param overlay Has to outlive this object, just like its scene
 	explicit OverlayDragHandle(OverlayUserGroup &overlay);
 
-	/// Shows, moves or hides the button depending on where the cursor is. Has to be called periodically.
+	/// Shows, moves or hides the buttons depending on where the cursor is. Has to be called periodically.
 	/// @param gameWindow The window above which the overlay is shown or std::nullopt if it can't be moved currently
 	void refresh(const std::optional< QRect > &gameWindow);
 
-	/// @returns The frame that is visible together with this button
+	/// @returns The frame that is visible together with the buttons
 	OverlayDragOutline &outline() { return m_outline; }
 
 signals:
-	/// Emitted after the overlay has been moved by the user
-	void moved();
+	/// Emitted after the overlay has been moved or resized by the user
+	void changed();
 };
 
 #endif

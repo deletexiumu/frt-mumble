@@ -40,7 +40,6 @@ private:
 	QGraphicsPixmapItem m_clock;
 	QGraphicsPixmapItem m_frameRateText;
 	std::optional< int > m_frameRate;
-	qreal m_textScale = 1.0;
 
 	/// Updates the lines with the frame rate and the clock
 	/// @returns The height of the lines or 0 if there is nothing to display in them
@@ -60,8 +59,10 @@ public:
 	void moveTo(const QPointF &topLeft);
 	/// Sets the frame rate that gets displayed after the next update if this is enabled in the settings
 	void setFrameRate(std::optional< int > frameRate);
-	/// Sets by which factor the texts deviate from the size of their font, for the use in a scaled preview
-	void setTextScale(qreal scale);
+	/// @returns Whether the overlay hasn't reached its maximum or minimum size yet
+	bool canResize(bool larger) const;
+	/// Makes everything one step larger or smaller, if possible
+	void resize(bool larger);
 public slots:
 	void reset();
 	void updateUsers();

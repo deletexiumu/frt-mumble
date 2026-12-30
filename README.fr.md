@@ -48,7 +48,7 @@ Les serveurs favoris, les certificats et les réglages du Mumble original sont r
 ### Overlay en jeu
 
 - Fonctionne de nouveau sous macOS, par-dessus les jeux en mode fenêtré ou fenêtré sans bordure.
-- Se déplace pendant le jeu : laissez le curseur dessus et faites glisser le bouton qui apparaît à côté. Les clics ailleurs vont toujours au jeu. Cela ne fonctionne pas en plein écran exclusif sous Windows.
+- Se déplace et se redimensionne pendant le jeu : laissez le curseur dessus puis, parmi les boutons qui apparaissent à côté, faites glisser celui du milieu ou cliquez sur + et −. Les clics ailleurs vont toujours au jeu. Cela ne fonctionne pas en plein écran exclusif sous Windows.
 - L'horloge et les FPS s'activent séparément, chacun avec sa police et sa couleur. Ils s'affichent au-dessus de la liste des utilisateurs et se déplacent avec elle.
 - Affiche aussi les FPS des jeux sous macOS, ce qui demande l'autorisation d'enregistrement de l'écran.
 

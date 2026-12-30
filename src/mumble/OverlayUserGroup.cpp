@@ -26,6 +26,16 @@
 #include <QtWidgets/QGraphicsSceneWheelEvent>
 #include <QtWidgets/QInputDialog>
 
+static constexpr qreal MINIMUM_ZOOM = 0.25;
+static constexpr qreal MAXIMUM_ZOOM = 4;
+static constexpr qreal ZOOM_STEP    = 0.875;
+
+/// The height of the lines with the frame rate and the clock relative to the one of the game. By default, the names of
+/// the users are equally large.
+static constexpr qreal HEADER_LINE_HEIGHT = 1.0 / 32;
+/// The size of the font that results in this height
+static constexpr qreal DEFAULT_FONT_SIZE = 20;
+
 template< typename T > QRectF OverlayGroup::boundingRect() const {
 	QRectF qr;
 	for (const QGraphicsItem *item : childItems())
@@ -189,19 +199,20 @@ void OverlayUserGroup::contextMenuEvent(QGraphicsSceneContextMenuEvent *e) {
 void OverlayUserGroup::wheelEvent(QGraphicsSceneWheelEvent *e) {
 	e->accept();
 
-	qreal scaleFactor = 0.875f;
+	if (e->delta() != 0) {
+		resize(e->delta() > 0);
+	}
+}
 
-	if (e->delta() > 0)
-		scaleFactor = 1.0f / 0.875f;
+bool OverlayUserGroup::canResize(bool larger) const {
+	return larger ? os->fZoom < MAXIMUM_ZOOM : os->fZoom > MINIMUM_ZOOM;
+}
 
-	if ((scaleFactor < 1.0f) && (os->fZoom <= (1.0f / 4.0f)))
-		return;
-	else if ((scaleFactor > 1.0f) && (os->fZoom >= 4.0f))
-		return;
-
-	os->fZoom *= scaleFactor;
-
-	updateLayout();
+void OverlayUserGroup::resize(bool larger) {
+	if (canResize(larger)) {
+		os->fZoom *= larger ? 1 / ZOOM_STEP : ZOOM_STEP;
+		updateLayout();
+	}
 }
 
 bool OverlayUserGroup::sceneEventFilter(QGraphicsItem *watched, QEvent *e) {
@@ -243,22 +254,24 @@ void OverlayUserGroup::setFrameRate(std::optional< int > frameRate) {
 	m_frameRate = frameRate;
 }
 
-void OverlayUserGroup::setTextScale(qreal scale) {
-	m_textScale = scale;
-}
-
 int OverlayUserGroup::updateHeader() {
 	const bool showFrameRate = os->bFps && m_frameRate;
 	m_frameRateText.setVisible(showFrameRate);
 	m_clock.setVisible(os->bTime);
 
-	qreal y            = 0;
-	const auto addLine = [this, &y](QGraphicsPixmapItem &item, const QString &text, const QFont &font,
-									const QColor &color) {
-		const BasepointPixmap pixmap = OverlayTextLine(text, font).createPixmap(color);
-		item.setPixmap(pixmap.scaled(pixmap.size() * m_textScale, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
-		item.setPos(0, y + (pixmap.iAscent - pixmap.qpBasePoint.y()) * m_textScale);
-		y += (pixmap.iAscent + pixmap.iDescent) * m_textScale;
+	const QSizeF sceneSize = scene()->sceneRect().size();
+
+	int y              = 0;
+	const auto addLine = [&](QGraphicsPixmapItem &item, const QString &text, const QFont &font, const QColor &color) {
+		// Like the users, the lines grow with the game's window
+		const qreal fontScale = font.pointSizeF() > 0 ? font.pointSizeF() / DEFAULT_FONT_SIZE : 1;
+		const qreal height    = sceneSize.height() * os->fZoom * HEADER_LINE_HEIGHT * fontScale;
+
+		item.setPixmap(OverlayTextLine(text, font)
+						   .createPixmap(static_cast< unsigned int >(sceneSize.width() + 0.5),
+										 static_cast< unsigned int >(height + 0.5), color));
+		item.setPos(0, y);
+		y += item.pixmap().height();
 	};
 
 	if (showFrameRate) {
@@ -268,7 +281,7 @@ int OverlayUserGroup::updateHeader() {
 		addLine(m_clock, QTime::currentTime().toString(), os->qfTime, os->qcTime);
 	}
 
-	return qRound(y);
+	return y;
 }
 
 void OverlayUserGroup::updateLayout() {
