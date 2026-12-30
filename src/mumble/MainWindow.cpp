@@ -1263,7 +1263,8 @@ bool MainWindow::handleSpecialContextMenu(const QUrl &url, const QPoint &pos_, b
 		cContextChannel            = Channel::get(id.toUInt(&ok, 10));
 		ServerHandlerPtr sh        = Global::get().sh;
 		ok                         = ok && sh && (qbaServerDigest == sh->qbaDigest);
-		if (ok) {
+		// The channel might have been removed since the link was logged
+		if (ok && cContextChannel) {
 			if (focus) {
 				pmModel->setSelectedChannel(cContextChannel->iId);
 				qteChat->setFocus();
