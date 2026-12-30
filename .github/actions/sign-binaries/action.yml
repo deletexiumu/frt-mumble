@@ -127,7 +127,6 @@ runs:
           build\**\*client*.msi
           build\**\mumble.exe
           build\**\mumble.pdb
-          build\**\mumble-g15*.*
           build\**\mumble_ol*.exe
           build\**\mumble_ol*.pdb
           build\**\rnnoise.exe

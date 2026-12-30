@@ -5,9 +5,6 @@
 
 #include "ConnectDialog.h"
 
-#ifdef USE_ZEROCONF
-#	include "Zeroconf.h"
-#endif
 
 #include "Branding.h"
 #include "Channel.h"
@@ -108,15 +105,6 @@ ServerView::ServerView(QWidget *p) : QTreeWidget(p) {
 	siFavorite->setExpanded(true);
 	siFavorite->setHidden(true);
 
-#ifdef USE_ZEROCONF
-	siLAN = new ServerItem(tr("LAN"), ServerItem::LANType);
-	addTopLevelItem(siLAN);
-	siLAN->setExpanded(true);
-	siLAN->setHidden(true);
-#else
-	siLAN         = nullptr;
-#endif
-
 	if (!Global::get().s.bDisablePublicList) {
 		siPublic = new ServerItem(tr("Public Internet"), ServerItem::PublicType);
 		siPublic->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
@@ -132,7 +120,6 @@ ServerView::ServerView(QWidget *p) : QTreeWidget(p) {
 
 ServerView::~ServerView() {
 	delete siFavorite;
-	delete siLAN;
 	delete siPublic;
 }
 
@@ -228,17 +215,8 @@ ServerItem::ServerItem(const FavoriteServer &fs) : QTreeWidgetItem(QTreeWidgetIt
 
 	qsUrl = fs.qsUrl;
 
-	bCA = false;
-#ifdef USE_ZEROCONF
-	if (fs.qsHostname.startsWith(QLatin1Char('@'))) {
-		zeroconfHost   = fs.qsHostname.mid(1);
-		zeroconfRecord = BonjourRecord(zeroconfHost, QLatin1String("_mumble._tcp."), QLatin1String("local."));
-	} else {
-		qsHostname = fs.qsHostname;
-	}
-#else
-	qsHostname    = fs.qsHostname;
-#endif
+	bCA        = false;
+	qsHostname = fs.qsHostname;
 	init();
 }
 
@@ -269,34 +247,11 @@ ServerItem::ServerItem(const QString &name, const QString &host, unsigned short 
 	qsUsername = username;
 	qsPassword = password;
 
-	bCA = false;
-#ifdef USE_ZEROCONF
-	if (host.startsWith(QLatin1Char('@'))) {
-		zeroconfHost   = host.mid(1);
-		zeroconfRecord = BonjourRecord(zeroconfHost, QLatin1String("_mumble._tcp."), QLatin1String("local."));
-	} else {
-		qsHostname = host;
-	}
-#else
-	qsHostname    = host;
-#endif
+	bCA        = false;
+	qsHostname = host;
 	init();
 }
 
-#ifdef USE_ZEROCONF
-ServerItem::ServerItem(const BonjourRecord &br) : QTreeWidgetItem(QTreeWidgetItem::UserType) {
-	siParent       = nullptr;
-	bParent        = false;
-	itType         = LANType;
-	qsName         = br.serviceName;
-	zeroconfHost   = qsName;
-	zeroconfRecord = br;
-	usPort         = 0;
-	bCA            = false;
-
-	init();
-}
-#endif
 
 ServerItem::ServerItem(const QString &name, ItemType itype) {
 	siParent = nullptr;
@@ -323,12 +278,8 @@ ServerItem::ServerItem(const ServerItem *si) {
 	qsCountryCode   = si->qsCountryCode;
 	qsContinentCode = si->qsContinentCode;
 	qsUrl           = si->qsUrl;
-#ifdef USE_ZEROCONF
-	zeroconfHost   = si->zeroconfHost;
-	zeroconfRecord = si->zeroconfRecord;
-#endif
-	qlAddresses = si->qlAddresses;
-	bCA         = si->bCA;
+	qlAddresses     = si->qlAddresses;
+	bCA             = si->bCA;
 
 	m_version   = si->m_version;
 	uiPing      = si->uiPing;
@@ -458,8 +409,6 @@ QVariant ServerItem::data(int column, int role) const {
 				case Qt::DecorationRole:
 					if (itType == FavoriteType)
 						return loadIcon(QLatin1String("skin:emblems/emblem-favorite.svg"));
-					else if (itType == LANType)
-						return loadIcon(QLatin1String("skin:places/network-workgroup.svg"));
 					else
 						return loadIcon(QLatin1String("skin:categories/applications-internet.svg"));
 			}
@@ -517,11 +466,6 @@ QVariant ServerItem::data(int column, int role) const {
 						.arg(ConnectDialog::tr("Servername"), qsName.toHtmlEscaped())
 				  + QString::fromLatin1("<tr><th align=left>%1</th><td>%2</td></tr>")
 						.arg(ConnectDialog::tr("Hostname"), qsHostname.toHtmlEscaped());
-#ifdef USE_ZEROCONF
-			if (!zeroconfHost.isEmpty())
-				qs += QString::fromLatin1("<tr><th align=left>%1</th><td>%2</td></tr>")
-						  .arg(ConnectDialog::tr("Bonjour name"), zeroconfHost.toHtmlEscaped());
-#endif
 			qs += QString::fromLatin1("<tr><th align=left>%1</th><td>%2</td></tr>")
 					  .arg(ConnectDialog::tr("Port"))
 					  .arg(usPort)
@@ -624,15 +568,8 @@ void ServerItem::setDatas(double elapsed, quint32 users, quint32 maxusers) {
 
 FavoriteServer ServerItem::toFavoriteServer() const {
 	FavoriteServer fs;
-	fs.qsName = qsName;
-#ifdef USE_ZEROCONF
-	if (!zeroconfHost.isEmpty())
-		fs.qsHostname = QLatin1Char('@') + zeroconfHost;
-	else
-		fs.qsHostname = qsHostname;
-#else
+	fs.qsName     = qsName;
 	fs.qsHostname = qsHostname;
-#endif
 	fs.usPort     = usPort;
 	fs.qsUsername = qsUsername;
 	fs.qsPassword = qsPassword;
@@ -730,14 +667,7 @@ bool ServerItem::operator<(const QTreeWidgetItem &o) const {
 
 	if (itType != other.itType) {
 		const bool inverse = w ? (w->header()->sortIndicatorOrder() == Qt::DescendingOrder) : false;
-		bool less;
-
-		if (itType == FavoriteType)
-			less = true;
-		else if ((itType == LANType) && (other.itType == PublicType))
-			less = true;
-		else
-			less = false;
+		const bool less    = itType == FavoriteType;
 		return less ^ inverse;
 	}
 
@@ -938,9 +868,6 @@ void ConnectDialogEdit::validate() {
 	qsUsername = qleUsername->text().simplified();
 	qsPassword = qlePassword->text();
 
-	// For bonjour hosts disable the port field as it's auto-detected
-	qlePort->setDisabled(!qsHostname.isEmpty() && qsHostname.startsWith(QLatin1Char('@')));
-
 	// For SuperUser show password edit
 	if (qsUsername.toLower() == QLatin1String("superuser")) {
 		qliPassword->setVisible(true);
@@ -997,7 +924,6 @@ ConnectDialog::ConnectDialog(QWidget *p, bool autoconnect) : QDialog(p), bAutoCo
 
 	bAllowPing       = Global::get().s.ptProxyType == Settings::NoProxy;
 	bAllowHostLookup = Global::get().s.ptProxyType == Settings::NoProxy;
-	bAllowZeroconf   = Global::get().s.ptProxyType == Settings::NoProxy;
 	bAllowFilters    = Global::get().s.ptProxyType == Settings::NoProxy;
 
 	if (tPublicServers.elapsed() >= std::chrono::days(1)) {
@@ -1090,16 +1016,6 @@ ConnectDialog::ConnectDialog(QWidget *p, bool autoconnect) : QDialog(p), bAutoCo
 		startDns(si);
 		qtwServers->siFavorite->addServerItem(si);
 	}
-#ifdef USE_ZEROCONF
-	if (bAllowZeroconf && Global::get().zeroconf && Global::get().zeroconf->isOk()) {
-		connect(Global::get().zeroconf, &Zeroconf::recordsChanged, this, &ConnectDialog::onUpdateLanList);
-		connect(Global::get().zeroconf, &Zeroconf::recordResolved, this, &ConnectDialog::onResolved);
-		connect(Global::get().zeroconf, &Zeroconf::resolveError, this, &ConnectDialog::onLanResolveError);
-		onUpdateLanList(Global::get().zeroconf->currentRecords());
-
-		Global::get().zeroconf->startBrowser(QLatin1String("_mumble._tcp"));
-	}
-#endif
 	qtPingTick = new QTimer(this);
 	connect(qtPingTick, SIGNAL(timeout()), this, SLOT(timeTick()));
 
@@ -1110,8 +1026,7 @@ ConnectDialog::ConnectDialog(QWidget *p, bool autoconnect) : QDialog(p), bAutoCo
 	connect(qusSocket4, SIGNAL(readyRead()), this, SLOT(udpReply()));
 	connect(qusSocket6, SIGNAL(readyRead()), this, SLOT(udpReply()));
 
-	if (qtwServers->siFavorite->isHidden() && (!qtwServers->siLAN || qtwServers->siLAN->isHidden())
-		&& qtwServers->siPublic) {
+	if (qtwServers->siFavorite->isHidden() && qtwServers->siPublic) {
 		qtwServers->siPublic->setExpanded(true);
 	}
 
@@ -1136,12 +1051,6 @@ ConnectDialog::ConnectDialog(QWidget *p, bool autoconnect) : QDialog(p), bAutoCo
 }
 
 ConnectDialog::~ConnectDialog() {
-#ifdef USE_ZEROCONF
-	if (bAllowZeroconf && Global::get().zeroconf && Global::get().zeroconf->isOk()) {
-		Global::get().zeroconf->stopBrowser();
-		Global::get().zeroconf->cleanupResolvers();
-	}
-#endif
 	ServerItem::qmIcons.clear();
 
 	QList< FavoriteServer > ql;
@@ -1232,42 +1141,21 @@ void ConnectDialog::on_qaFavoriteEdit_triggered() {
 	if (!si || (si->itType != ServerItem::FavoriteType))
 		return;
 
-	QString host;
-#ifdef USE_ZEROCONF
-	if (!si->zeroconfHost.isEmpty())
-		host = QLatin1Char('@') + si->zeroconfHost;
-	else
-		host = si->qsHostname;
-#else
-	host          = si->qsHostname;
-#endif
-	ConnectDialogEdit *cde = new ConnectDialogEdit(this, si->qsName, host, si->qsUsername, si->usPort, si->qsPassword);
+	ConnectDialogEdit *cde =
+		new ConnectDialogEdit(this, si->qsName, si->qsHostname, si->qsUsername, si->usPort, si->qsPassword);
 
 	if (cde->exec() == QDialog::Accepted) {
 		si->qsName     = cde->qsName;
 		si->qsUsername = cde->qsUsername;
 		si->qsPassword = cde->qsPassword;
-		if ((cde->qsHostname != host) || (cde->usPort != si->usPort)) {
+		if ((cde->qsHostname != si->qsHostname) || (cde->usPort != si->usPort)) {
 			stopDns(si);
 
 			si->qlAddresses.clear();
 			si->reset();
 
-			si->usPort = cde->usPort;
-#ifdef USE_ZEROCONF
-			if (cde->qsHostname.startsWith(QLatin1Char('@'))) {
-				si->qsHostname   = QString();
-				si->zeroconfHost = cde->qsHostname.mid(1);
-				si->zeroconfRecord =
-					BonjourRecord(si->zeroconfHost, QLatin1String("_mumble._tcp."), QLatin1String("local."));
-			} else {
-				si->qsHostname     = cde->qsHostname;
-				si->zeroconfHost   = QString();
-				si->zeroconfRecord = BonjourRecord();
-			}
-#else
-            si->qsHostname = cde->qsHostname;
-#endif
+			si->usPort     = cde->usPort;
+			si->qsHostname = cde->qsHostname;
 			startDns(si);
 		}
 		si->setDatas();
@@ -1427,56 +1315,6 @@ void ConnectDialog::initList() {
 	WebFetch::fetch(QLatin1String("publist"), url, this, SLOT(fetched(QByteArray, QUrl, QMap< QString, QString >)));
 }
 
-#ifdef USE_ZEROCONF
-void ConnectDialog::onResolved(const BonjourRecord record, const QString host, const uint16_t port) {
-	qlBonjourActive.removeAll(record);
-	for (ServerItem *si : qlItems) {
-		if (si->zeroconfRecord == record) {
-			unsigned short usport = static_cast< unsigned short >(port);
-			if ((host != si->qsHostname) || (usport != si->usPort)) {
-				stopDns(si);
-				si->usPort     = static_cast< unsigned short >(port);
-				si->qsHostname = host;
-				startDns(si);
-			}
-		}
-	}
-}
-
-void ConnectDialog::onUpdateLanList(const QList< BonjourRecord > &list) {
-	QSet< ServerItem * > items;
-	QSet< ServerItem * > old =
-		QSet< ServerItem * >(qtwServers->siLAN->qlChildren.begin(), qtwServers->siLAN->qlChildren.end());
-
-	for (const BonjourRecord &record : list) {
-		bool found = false;
-		for (ServerItem *si : old) {
-			if (si->zeroconfRecord == record) {
-				items.insert(si);
-				found = true;
-				break;
-			}
-		}
-		if (!found) {
-			ServerItem *si = new ServerItem(record);
-			qlItems << si;
-			Global::get().zeroconf->startResolver(record);
-			startDns(si);
-			qtwServers->siLAN->addServerItem(si);
-		}
-	}
-	QSet< ServerItem * > remove = old.subtract(items);
-	for (ServerItem *si : remove) {
-		stopDns(si);
-		qlItems.removeAll(si);
-		delete si;
-	}
-}
-
-void ConnectDialog::onLanResolveError(const BonjourRecord record) {
-	qlBonjourActive.removeAll(record);
-}
-#endif
 
 void ConnectDialog::fillList() {
 	QList< QTreeWidgetItem * > ql;
@@ -1692,15 +1530,6 @@ void ConnectDialog::startDns(ServerItem *si) {
 		}
 		return;
 	}
-#ifdef USE_ZEROCONF
-	if (bAllowZeroconf && si->qsHostname.isEmpty() && !si->zeroconfRecord.serviceName.isEmpty()) {
-		if (!qlBonjourActive.contains(si->zeroconfRecord)) {
-			Global::get().zeroconf->startResolver(si->zeroconfRecord);
-			qlBonjourActive.append(si->zeroconfRecord);
-		}
-		return;
-	}
-#endif
 	if (!qhDNSWait.contains(unresolved)) {
 		if (si->itType == ServerItem::PublicType)
 			qlDNSLookup.append(unresolved);

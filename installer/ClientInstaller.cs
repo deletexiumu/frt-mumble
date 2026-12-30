@@ -20,7 +20,6 @@ using WixSharp.CommonTasks;
 
 public struct Features {
 	public bool overlay;
-	public bool g15;
 	public bool rnnoise;
 }
 
@@ -63,10 +62,6 @@ public class ClientInstaller : MumbleInstall {
 				binaries.Add("mumble_ol_helper_x64.exe");
 				binaries.Add("mumble_ol_x64.dll");
 			}
-
-			if (features.g15) {
-				binaries.Add("mumble-g15-helper.exe");
-			}
 		} else if (arch == "x86") {
 			// 32 bit
 			this.Platform = WixSharp.Platform.x86;
@@ -82,10 +77,6 @@ public class ClientInstaller : MumbleInstall {
 			if (features.overlay) {
 				binaries.Add("mumble_ol.dll");
 				binaries.Add("mumble_ol_helper.exe");
-			}
-
-			if (features.g15) {
-				binaries.Add("mumble-g15-helper.exe");
 			}
 		}
 
@@ -173,10 +164,6 @@ class BuildInstaller
 
 			if (args[i] == "--vc-redist-required") {
 				vcRedistRequired = args[i + 1];
-			}
-
-			if (args[i] == "--g15") {
-				features.g15 = true;
 			}
 
 			if (args[i] == "--overlay") {

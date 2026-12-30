@@ -34,7 +34,6 @@ case "$os" in
 		echo "PATH=$(cygpath --windows --path "$PATH")" >> "$GITHUB_ENV"
 
 		OS_SPECIFIC_CMAKE_OPTIONS="$OS_SPECIFIC_CMAKE_OPTIONS -Dpackaging=ON"
-		OS_SPECIFIC_CMAKE_OPTIONS="$OS_SPECIFIC_CMAKE_OPTIONS -Dg15=ON"
 
 		# Only releases need the installer in every language: it took 3 of the build's minutes
 		if [[ "$MUMBLE_RELEASE_BUILD" != "ON" ]]; then

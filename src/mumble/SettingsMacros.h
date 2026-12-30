@@ -212,16 +212,9 @@
 	PROCESS(win_overlay, OVERLAY_WIN_HELPER_RESTART_COOLDOWN_TIME_KEY, iOverlayWinHelperRestartCooldownMsec)
 
 
-#define LCD_SETTINGS                                                         \
-	PROCESS(lcd, LCD_USERVIEW_MIN_COLUMN_WIDTH_KEY, iLCDUserViewMinColWidth) \
-	PROCESS(lcd, LCD_USERVIEW_SPLITTER_WIDTH_KEY, iLCDUserViewSplitterWidth)
-
-
 #define SHORTCUTS_SETTINGS                                                                    \
 	PROCESS(shortcuts, ENABLE_GLOBAL_SHORTCUTS_KEY, bShortcutEnable)                          \
 	PROCESS(shortcuts, SUPPRESS_MACOS_EVENT_TAPPING_WARNING_KEY, bSuppressMacEventTapWarning) \
-	PROCESS(shortcuts, ENABLE_GKEY_KEY, bEnableGKey)                                          \
-	PROCESS(shortcuts, ENABLE_XBOX_WIN_KEY, bEnableXboxInput)                                 \
 	PROCESS(shortcuts, WIN_UIACCESS_KEY, bEnableUIAccess)
 
 
@@ -310,7 +303,6 @@
 	RECORDING_SETTINGS         \
 	HIDDEN_SETTINGS            \
 	WIN_OVERLAY_SETTINGS       \
-	LCD_SETTINGS               \
 	SHORTCUTS_SETTINGS         \
 	SEARCH_SETTINGS
 
@@ -350,8 +342,6 @@
 	HIDDEN_SETTINGS                                      \
 	INTERMEDIATE_OPERATION                               \
 	WIN_OVERLAY_SETTINGS                                 \
-	INTERMEDIATE_OPERATION                               \
-	LCD_SETTINGS                                         \
 	INTERMEDIATE_OPERATION                               \
 	SHORTCUTS_SETTINGS                                   \
 	INTERMEDIATE_OPERATION                               \

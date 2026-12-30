@@ -20,10 +20,6 @@
 
 #include <QtNetwork/QHostInfo>
 
-#ifdef USE_ZEROCONF
-#	include "BonjourRecord.h"
-#	include <dns_sd.h>
-#endif
 
 #include "HostAddress.h"
 #include "MumbleProtocol.h"
@@ -92,7 +88,7 @@ class ServerView : public QTreeWidget {
 	Q_OBJECT
 	Q_DISABLE_COPY(ServerView)
 public:
-	ServerItem *siFavorite, *siLAN, *siPublic;
+	ServerItem *siFavorite, *siPublic;
 
 	ServerView(QWidget *);
 	~ServerView() Q_DECL_OVERRIDE;
@@ -115,7 +111,7 @@ protected:
 	void init();
 
 public:
-	enum ItemType { FavoriteType, LANType, PublicType };
+	enum ItemType { FavoriteType, PublicType };
 
 	static QMap< QString, QIcon > qmIcons;
 
@@ -137,10 +133,6 @@ public:
 	QString qsContinentCode;
 
 	QString qsUrl;
-#ifdef USE_ZEROCONF
-	QString zeroconfHost;
-	BonjourRecord zeroconfRecord;
-#endif
 	/// Contains the resolved addresses for
 	/// this ServerItem.
 	QList< ServerAddress > qlAddresses;
@@ -151,9 +143,6 @@ public:
 	ServerItem(const PublicInfo &pi);
 	ServerItem(const QString &name, const QString &host, unsigned short port, const QString &uname,
 			   const QString &password = QString());
-#ifdef USE_ZEROCONF
-	ServerItem(const BonjourRecord &br);
-#endif
 	ServerItem(const QString &name, ItemType itype);
 	ServerItem(const ServerItem *si);
 	~ServerItem();
@@ -281,11 +270,8 @@ protected:
 	/// ping latency and user count.
 	bool bAllowPing;
 	/// bAllowHostLookup determines whether ConnectDialog can
-	/// resolve hosts via DNS, Bonjour, and so on.
+	/// resolve hosts via DNS.
 	bool bAllowHostLookup;
-	/// bAllowZeroconf determines whether ConfigDialog can use
-	/// zeroconf to find nearby servers on the local network.
-	bool bAllowZeroconf;
 	/// bAllowFilters determines whether filters are available
 	/// in the ConfigDialog. If this option is disabled, the
 	/// 'Show All' filter is forced, and no other filter can
@@ -359,15 +345,6 @@ public:
 	ConnectDialog(QWidget *parent, bool autoconnect);
 	~ConnectDialog();
 
-#ifdef USE_ZEROCONF
-protected:
-	QList< BonjourRecord > qlBonjourActive;
-public slots:
-	void onUpdateLanList(const QList< BonjourRecord > &);
-
-	void onResolved(const BonjourRecord, const QString, const uint16_t);
-	void onLanResolveError(const BonjourRecord);
-#endif
 private slots:
 	void on_qleSearchServername_textChanged(const QString &searchServername);
 	void on_qcbSearchLocation_currentIndexChanged(int searchLocationIndex);

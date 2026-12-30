@@ -15,14 +15,10 @@
 #ifdef Q_OS_WIN
 #	include "GlobalShortcut_win.h"
 #endif
-#include "LCD.h"
 #include "Log.h"
 #include "Logger.h"
 #include "MainWindow.h"
 #include "ServerHandler.h"
-#ifdef USE_ZEROCONF
-#	include "Zeroconf.h"
-#endif
 #ifdef USE_VLD
 #	include "vld.h"
 #endif
@@ -671,17 +667,11 @@ int main(int argc, char **argv) {
 	Global::get().db = new Database(QLatin1String("main"));
 	Global::get().db->clearLocalMuted();
 
-#ifdef USE_ZEROCONF
-	// Initialize zeroconf
-	Global::get().zeroconf = new Zeroconf();
-#endif
 
 #ifdef USE_OVERLAY
 	Global::get().o = new Overlay();
 	Global::get().o->setActive(Global::get().s.os.bEnable);
 #endif
-
-	Global::get().lcd = new LCD();
 
 #ifdef USE_LIVE_TRANSLATE
 	LiveTranslate::Service::Environment environment;
@@ -889,7 +879,6 @@ int main(int argc, char **argv) {
 	delete Global::get().updater;
 	Global::get().updater = nullptr;
 	delete Global::get().nam;
-	delete Global::get().lcd;
 #ifdef USE_LIVE_TRANSLATE
 	delete Global::get().liveTranslate;
 #endif
@@ -898,9 +887,6 @@ int main(int argc, char **argv) {
 	delete Global::get().l;
 	Global::get().l = nullptr; // Make it clear to any destruction code that Log no longer exists
 
-#ifdef USE_ZEROCONF
-	delete Global::get().zeroconf;
-#endif
 
 #ifdef USE_OVERLAY
 	delete Global::get().o;

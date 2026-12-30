@@ -28,8 +28,6 @@ class Database;
 class Log;
 class QSettings;
 class Overlay;
-class LCD;
-class Zeroconf;
 class OverlayClient;
 class DeveloperConsole;
 class TalkingUI;
@@ -66,12 +64,10 @@ public:
 #ifdef USE_OVERLAY
 	Overlay *o;
 #endif
-	LCD *lcd;
 #ifdef USE_LIVE_TRANSLATE
 	LiveTranslate::Service *liveTranslate;
 #endif
 	Updates::Updater *updater;
-	Zeroconf *zeroconf;
 	QNetworkAccessManager *nam;
 	DeveloperConsole *c;
 	TalkingUI *talkingUI;

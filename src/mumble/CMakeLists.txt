@@ -31,14 +31,8 @@ option(qtspeech "Use Qt's text-to-speech system (part of the Qt Speech module) i
 
 if(WIN32)
 	option(wasapi "Build support for WASAPI." ON)
-	option(xboxinput "Build support for global shortcuts from Xbox controllers via the XInput DLL." ON)
-	option(gkey "Build support for Logitech G-Keys. Note: This feature does not require any build-time dependencies, and requires Logitech Gaming Software to be installed to have any effect at runtime." ON)
 elseif(APPLE)
 	option(coreaudio "Build support for CoreAudio." ON)
-endif()
-
-if(NOT APPLE)
-	option(g15 "Include support for the G15 keyboard (and compatible devices)." OFF)
 endif()
 
 if(WIN32 OR APPLE)
@@ -140,9 +134,6 @@ set(MUMBLE_SOURCES
 	"HearingProtection.h"
 	"JSONSerialization.cpp"
 	"JSONSerialization.h"
-	"LCD.cpp"
-	"LCD.h"
-	"LCD.ui"
 	"ListenerVolumeSlider.cpp"
 	"ListenerVolumeSlider.h"
 	"Log.cpp"
@@ -595,15 +586,10 @@ if(WIN32)
 	endif()
 
 	find_package("readerwriterqueue" REQUIRED)
-	add_subdirectory("${3RDPARTY_DIR}/xinputcheck-build" "${CMAKE_CURRENT_BINARY_DIR}/xinputcheck" EXCLUDE_FROM_ALL)
-
-	# Disable all warnings that the xinputcheck code may emit
-	disable_warnings_for_all_targets_in("${3RDPARTY_DIR}/xinputcheck-build")
 
 	target_link_libraries(mumble_client_lib
 		PUBLIC
 			readerwriterqueue::readerwriterqueue
-			xinputcheck
 	)
 
 	if(MSVC)
@@ -893,64 +879,6 @@ if(overlay)
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_OVERLAY")
 endif()
 
-if(xboxinput)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"XboxInput.cpp"
-			"XboxInput.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_XBOXINPUT")
-endif()
-
-if(gkey)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"GKey.cpp"
-			"GKey.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_GKEY")
-endif()
-
-if(g15)
-	if(WIN32 OR APPLE)
-		target_sources(mumble_client_lib
-			PRIVATE
-				"G15LCDEngine_helper.cpp"
-				"G15LCDEngine_helper.h"
-		)
-	target_include_directories(mumble_client_lib PUBLIC "${CMAKE_SOURCE_DIR}/helpers")
-	add_dependencies(mumble g15-helper)
-	endif()
-endif()
-
-if(zeroconf)
-	if(WIN32)
-		find_library(LIB_DNSSD "dnssd")
-		if(${LIB_DNSSD} STREQUAL "LIB_DNSSD-NOTFOUND")
-			message(FATAL_ERROR "DNS-SD library not found!")
-		endif()
-		target_link_libraries(mumble_client_lib PUBLIC ${LIB_DNSSD})
-	endif()
-
-	target_sources(mumble_client_lib
-		PRIVATE
-			"Zeroconf.cpp"
-			"Zeroconf.h"
-			# Unlike what the name implies, this 3rdparty helper is not actually related to Bonjour.
-			# It just uses the API provided by mDNSResponder, making it compatible with Avahi too.
-			"${3RDPARTY_DIR}/qqbonjour/BonjourRecord.h"
-			"${3RDPARTY_DIR}/qqbonjour/BonjourServiceBrowser.cpp"
-			"${3RDPARTY_DIR}/qqbonjour/BonjourServiceBrowser.h"
-			"${3RDPARTY_DIR}/qqbonjour/BonjourServiceResolver.cpp"
-			"${3RDPARTY_DIR}/qqbonjour/BonjourServiceResolver.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_ZEROCONF")
-	target_include_directories(mumble_client_lib PUBLIC "${3RDPARTY_DIR}/qqbonjour")
-endif()
-
 if(coreaudio)
 	find_library(LIB_AUDIOUNIT "AudioUnit")
 	find_library(LIB_COREAUDIO "CoreAudio")
@@ -1042,12 +970,6 @@ if(packaging AND WIN32)
 	if(overlay)
 		list(APPEND installer_vars
 			"--overlay"
-		)
-	endif()
-
-	if(g15)
-		list(APPEND installer_vars
-			"--g15"
 		)
 	endif()
 

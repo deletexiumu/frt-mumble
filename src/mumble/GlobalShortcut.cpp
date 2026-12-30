@@ -767,8 +767,6 @@ void GlobalShortcutConfig::load(const Settings &r) {
 	}
 
 	qcbEnableUIAccess->setChecked(r.bEnableUIAccess);
-	qcbEnableGKey->setChecked(r.bEnableGKey);
-	qcbEnableXboxInput->setChecked(r.bEnableXboxInput);
 
 	qcbEnableGlobalShortcuts->setCheckState(r.bShortcutEnable ? Qt::Checked : Qt::Unchecked);
 	on_qcbEnableGlobalShortcuts_stateChanged(qcbEnableGlobalShortcuts->checkState());
@@ -782,13 +780,7 @@ void GlobalShortcutConfig::save() const {
 	bool oldUIAccess  = s.bEnableUIAccess;
 	s.bEnableUIAccess = qcbEnableUIAccess->checkState() == Qt::Checked;
 
-	bool oldGKey  = s.bEnableGKey;
-	s.bEnableGKey = qcbEnableGKey->checkState() == Qt::Checked;
-
-	bool oldXboxInput  = s.bEnableXboxInput;
-	s.bEnableXboxInput = qcbEnableXboxInput->checkState() == Qt::Checked;
-
-	if (s.bEnableUIAccess != oldUIAccess || s.bEnableGKey != oldGKey || s.bEnableXboxInput != oldXboxInput) {
+	if (s.bEnableUIAccess != oldUIAccess) {
 		s.requireRestartToApply = true;
 	}
 

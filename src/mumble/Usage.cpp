@@ -6,7 +6,6 @@
 #include "Usage.h"
 
 #include "ClientUser.h"
-#include "LCD.h"
 #include "NetworkConfig.h"
 #include "OSInfo.h"
 #include "Version.h"
@@ -51,11 +50,6 @@ void Usage::registerUsage() {
 	tag = doc.createElement(QLatin1String("out"));
 	root.appendChild(tag);
 	t = doc.createTextNode(Global::get().s.qsAudioOutput);
-	tag.appendChild(t);
-
-	tag = doc.createElement(QLatin1String("lcd"));
-	root.appendChild(tag);
-	t = doc.createTextNode(QString::number(Global::get().lcd->hasDevices() ? 1 : 0));
 	tag.appendChild(t);
 
 	QBuffer *qb = new QBuffer();

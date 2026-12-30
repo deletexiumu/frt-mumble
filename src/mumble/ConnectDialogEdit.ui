@@ -121,7 +121,7 @@
      </property>
      <property name="whatsThis">
       <string>&lt;b&gt;Address&lt;/b&gt;&lt;br/&gt;
-Internet address of the server. This can be a normal hostname, an IPv4/IPv6 address or a Bonjour service identifier. Bonjour service identifiers have to be prefixed with a '@' to be recognized by Mumble.</string>
+Internet address of the server. This can be a normal hostname or an IPv4/IPv6 address.</string>
      </property>
      <property name="accessibleName">
       <string>Server IP address</string>
@@ -148,7 +148,7 @@ Internet address of the server. This can be a normal hostname, an IPv4/IPv6 addr
      </property>
      <property name="whatsThis">
       <string>&lt;b&gt;Port&lt;/b&gt;&lt;br/&gt;
-Port on which the server is listening. If the server is identified by a Bonjour service identifier this field will be ignored.</string>
+Port on which the server is listening.</string>
      </property>
      <property name="accessibleName">
       <string>Server port</string>

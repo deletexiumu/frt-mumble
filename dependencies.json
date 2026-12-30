@@ -11,15 +11,6 @@
 			"license": "ISC"
 		},
 		{
-			"name": "AVAHI",
-			"website": "https://avahi.org",
-			"components": [
-				"avahi-compat-libdns_sd",
-				"AvahiCompatLibDNSsd"
-			],
-			"license": "LGPL-2.1-only"
-		},
-		{
 			"name": "Boost",
 			"website": "https://www.boost.org",
 			"components": [
@@ -149,11 +140,6 @@
 			"license": "PSF-2.0"
 		},
 		{
-			"name": "QQBonjour",
-			"website": "https://doc.qt.io/archives/qq/qq23-bonjour.html",
-			"license": "BSD-3-Clause"
-		},
-		{
 			"name": "Qt-Translations",
 			"website": "https://www.virtualbox.org/ticket/2018",
 			"license": "MIT"
@@ -264,11 +250,6 @@
 			"name": "X11",
 			"website": "https://www.x.org",
 			"license": "X11"
-		},
-		{
-			"name": "XInputCheck",
-			"website": "https://www.libsdl.org",
-			"license": "Zlib"
 		},
 		{
 			"name": "ZLib",

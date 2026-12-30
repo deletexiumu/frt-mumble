@@ -109,9 +109,7 @@ Global::Global(const QString &qsConfigPath) {
 	uiMaxUsers       = 0;
 	recordingAllowed = true;
 
-	zeroconf = nullptr;
-	lcd      = nullptr;
-	l        = nullptr;
+	l = nullptr;
 
 #ifdef USE_OVERLAY
 	ocIntercept = nullptr;

@@ -9,11 +9,6 @@ An example would be `cmake -Dtests=ON ..`.
 
 ## Available options
 
-### asio
-
-Build support for ASIO audio input.
-(Default: OFF)
-
 ### benchmarks
 
 Build benchmarks
@@ -74,25 +69,10 @@ Print out base install paths during project configuration
 Set \"uiAccess=true\", required for global shortcuts to work with privileged applications. Requires the client's executable to be signed with a trusted code signing certificate.
 (Default: OFF)
 
-### g15
+### installer-languages
 
-Include support for the G15 keyboard (and compatible devices).
-(Default: OFF)
-
-### g15-emulator
-
-Build the g15helper executable in emulator mode. This will cause an emulated G15 window to appear on screen. Allows the use of Mumble's G15 support without owning the physical hardware.
-(Default: OFF)
-
-### gkey
-
-Build support for Logitech G-Keys. Note: This feature does not require any build-time dependencies, and requires Logitech Gaming Software to be installed to have any effect at runtime.
-(Default: ON)
-
-### jackaudio
-
-Build support for JackAudio.
-(Default: ON)
+Build the Windows installer in all languages (slow)
+(Default: ${translations})
 
 ### live-translate
 
@@ -103,11 +83,6 @@ Include the live translation of what other users say, which uses external servic
 
 Enables link-time optimizations for release builds
 (Default: ${LTO_DEFAULT})
-
-### manual-plugin
-
-Include the built-in \"manual\
-(Default: positional audio plugin." ON)
 
 ### online-tests
 
@@ -133,26 +108,6 @@ Build 32 bit overlay library, necessary for the overlay to work with 32 bit proc
 
 Build package.
 (Default: OFF)
-
-### plugin-callback-debug
-
-Build Mumble with debug output for plugin callbacks inside of Mumble.
-(Default: OFF)
-
-### plugin-debug
-
-Build Mumble with debug output for plugin developers.
-(Default: OFF)
-
-### plugins
-
-Build plugins.
-(Default: ON)
-
-### portaudio
-
-Build support for PortAudio
-(Default: ON)
 
 ### qssldiffiehellmanparameters
 
@@ -217,16 +172,6 @@ All warnings are treated as errors.
 ### wasapi
 
 Build support for WASAPI.
-(Default: ON)
-
-### xboxinput
-
-Build support for global shortcuts from Xbox controllers via the XInput DLL.
-(Default: ON)
-
-### zeroconf
-
-Build support for zeroconf (mDNS/DNS-SD).
 (Default: ON)
 
 
