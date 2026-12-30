@@ -11,8 +11,11 @@
 
 #include <QtCore/QDebug>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 
 #if !__has_feature(objc_arc)
 #	error "This file has to be compiled with automatic reference counting"
@@ -22,6 +25,38 @@
 static constexpr CFTimeInterval PERIOD = 1.0;
 /// The time to wait after a failure before trying again, in seconds
 static constexpr CFTimeInterval RETRY_DELAY = 5.0;
+/// The longer side of the recorded pictures in pixels. They have to be large enough for noticing small movements.
+static constexpr CGFloat PICTURE_SIZE = 640;
+/// The system delivers the same picture up to about three times. If there are more repetitions than that, the game isn't
+/// slow but shows a still picture.
+static constexpr unsigned int MAXIMUM_REPETITIONS = 4;
+
+static bool isSamePicture(CVPixelBufferRef a, CVPixelBufferRef b) {
+	const size_t height = CVPixelBufferGetHeight(a);
+	const size_t width  = CVPixelBufferGetWidth(a);
+	if (CVPixelBufferGetHeight(b) != height || CVPixelBufferGetWidth(b) != width) {
+		return false;
+	}
+
+	CVPixelBufferLockBaseAddress(a, kCVPixelBufferLock_ReadOnly);
+	CVPixelBufferLockBaseAddress(b, kCVPixelBufferLock_ReadOnly);
+
+	const auto *rowA = static_cast< const std::uint8_t * >(CVPixelBufferGetBaseAddress(a));
+	const auto *rowB = static_cast< const std::uint8_t * >(CVPixelBufferGetBaseAddress(b));
+
+	bool isSame = rowA && rowB;
+	for (size_t y = 0; isSame && y < height; ++y) {
+		// There are four bytes per pixel. The padding at the end of the rows is undefined.
+		isSame = std::memcmp(rowA, rowB, width * 4) == 0;
+		rowA += CVPixelBufferGetBytesPerRow(a);
+		rowB += CVPixelBufferGetBytesPerRow(b);
+	}
+
+	CVPixelBufferUnlockBaseAddress(b, kCVPixelBufferLock_ReadOnly);
+	CVPixelBufferUnlockBaseAddress(a, kCVPixelBufferLock_ReadOnly);
+
+	return isSame;
+}
 
 /// Counts the frames that the system delivers when recording a window. All methods have to be called on the main thread,
 /// except for the one that receives the frames.
@@ -33,7 +68,12 @@ static constexpr CFTimeInterval RETRY_DELAY = 5.0;
 @end
 
 @implementation MUFrameCounter {
+	/// All delivered frames. Depending on the game, the system delivers each of its frames more than once.
 	std::atomic< unsigned int > m_frames;
+	/// The delivered frames that differ from the one before
+	std::atomic< unsigned int > m_pictures;
+	/// Only used on m_queue
+	id m_previousPicture;
 	dispatch_queue_t m_queue;
 	SCStream *m_stream;
 	/// The window to measure or kCGNullWindowID
@@ -109,6 +149,7 @@ static constexpr CFTimeInterval RETRY_DELAY = 5.0;
 				return;
 			}
 			self->m_frames      = 0;
+			self->m_pictures    = 0;
 			self->m_periodStart = CACurrentMediaTime();
 			self->m_isCounting  = YES;
 		});
@@ -119,11 +160,17 @@ static constexpr CFTimeInterval RETRY_DELAY = 5.0;
 		return;
 	}
 
-	// Only the number of frames matters, so make them as cheap as possible
+	// The pictures are only compared with each other, so make them as cheap as possible
+	const CGSize size   = target.frame.size;
+	const CGFloat scale = PICTURE_SIZE / std::max({ size.width, size.height, 1.0 });
+
 	SCStreamConfiguration *configuration = [[SCStreamConfiguration alloc] init];
-	configuration.width                  = 16;
-	configuration.height                 = 16;
+	configuration.width                  = static_cast< size_t >(std::max(1L, std::lround(size.width * scale)));
+	configuration.height                 = static_cast< size_t >(std::max(1L, std::lround(size.height * scale)));
+	configuration.pixelFormat            = kCVPixelFormatType_32BGRA;
 	configuration.showsCursor            = NO;
+	// One of the pictures is kept for comparing it with the next one
+	configuration.queueDepth = 5;
 	// Don't limit the frame rate
 	configuration.minimumFrameInterval = kCMTimeZero;
 
@@ -164,8 +211,14 @@ static constexpr CFTimeInterval RETRY_DELAY = 5.0;
 - (double)update {
 	const CFTimeInterval elapsed = CACurrentMediaTime() - m_periodStart;
 	if (m_isCounting && elapsed >= PERIOD) {
-		m_frameRate = m_frames.exchange(0) / elapsed;
+		const unsigned int frames   = m_frames.exchange(0);
+		const unsigned int pictures = m_pictures.exchange(0);
 		m_periodStart += elapsed;
+
+		// It's impossible to tell how often a still picture is drawn, so stick to the last known frame rate meanwhile
+		if (frames <= pictures * MAXIMUM_REPETITIONS) {
+			m_frameRate = pictures / elapsed;
+		}
 	}
 
 	return m_frameRate;
@@ -178,9 +231,16 @@ static constexpr CFTimeInterval RETRY_DELAY = 5.0;
 	NSNumber *status       = [attachments.firstObject objectForKey:SCStreamFrameInfoStatus];
 
 	// The system also tells when nothing has changed
-	if (status && status.integerValue == SCFrameStatusComplete) {
-		++m_frames;
+	CVImageBufferRef picture = CMSampleBufferGetImageBuffer(sampleBuffer);
+	if (!picture || !status || status.integerValue != SCFrameStatusComplete) {
+		return;
 	}
+
+	++m_frames;
+	if (!m_previousPicture || !isSamePicture((__bridge CVImageBufferRef) m_previousPicture, picture)) {
+		++m_pictures;
+	}
+	m_previousPicture = (__bridge id) picture;
 }
 
 - (void)stream:(SCStream *)stream didStopWithError:(NSError *)error {
