@@ -167,7 +167,7 @@ bool getAndCheckMixFormat(const char *sourceName, const char *deviceName, IAudio
 	} else {
 		if ((*waveFormatEx)->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) {
 			*sampleFormat = SAMPLEFORMAT::SampleFloat;
-		} else if ((*waveFormatEx)->wFormatTag != WAVE_FORMAT_PCM) {
+		} else if ((*waveFormatEx)->wFormatTag == WAVE_FORMAT_PCM) {
 			*sampleFormat = SAMPLEFORMAT::SampleShort;
 		} else {
 			qWarning() << sourceName << ":" << deviceName
