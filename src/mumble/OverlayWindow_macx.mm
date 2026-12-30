@@ -112,6 +112,9 @@ void OverlayWindow::placeAbove(QWidget &widget, const Target &target) {
 		[window _setPreventsActivation:YES];
 	}
 
+	// The button for moving the overlay is so small that every click would count as pulling at the border of its window
+	[window setStyleMask:[window styleMask] & ~NSWindowStyleMaskResizable];
+
 	// Required for being shown next to an application that is in fullscreen mode
 	[window setCollectionBehavior:NSWindowCollectionBehaviorCanJoinAllSpaces
 								  | NSWindowCollectionBehaviorFullScreenAuxiliary
