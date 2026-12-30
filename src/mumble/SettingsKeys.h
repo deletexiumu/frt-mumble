@@ -112,30 +112,14 @@ const SettingsKey CONNECTION_TIMEOUT_KEY            = { "connection_timeout" };
 const SettingsKey FORCE_UDP_BIND_TO_TCP_ADDRESS_KEY = { "force_udp_bind_to_tcp_address" };
 const SettingsKey SSL_CIPHERS_KEY                   = { "ssl_ciphers" };
 
-// ASIO
-const SettingsKey ASIO_ENABLE_KEY     = { "enable_asio" };
-const SettingsKey ASIO_CLASS_KEY      = { "asio_class" };
-const SettingsKey ASIO_MICROPHONE_KEY = { "asio_microphone" };
-const SettingsKey ASIO_SPEAKER_KEY    = { "asio_speaker" };
-
 // WASAPI
 const SettingsKey WASAPI_INPUT_KEY  = { "wasapi_input" };
 const SettingsKey WASAPI_OUTPUT_KEY = { "wasapi_output" };
 const SettingsKey WASAPI_ROLE_KEY   = { "wasapi_role" };
 
-// Jack Audio
-const SettingsKey JACK_OUTPUT_KEY       = { "jack_output" };
-const SettingsKey JACK_START_SERVER_KEY = { "jack_start_server" };
-const SettingsKey JACK_AUTOCONNECT_KEY  = { "jack_autoconnect" };
-const SettingsKey JACK_CLIENT_NAME_KEY  = { "jack_client_name" };
-
 // CoreAudio
 const SettingsKey COREAUDIO_INPUT_KEY  = { "coreaudio_input" };
 const SettingsKey COREAUDIO_OUTPUT_KEY = { "coreaudio_output" };
-
-// PortAudio
-const SettingsKey PORTAUDIO_INPUT_KEY  = { "portaudio_input" };
-const SettingsKey PORTAUDIO_OUTPUT_KEY = { "portaudio_output" };
 
 // TTS
 const SettingsKey TTS_ENABLE_KEY        = { "enable_tts" };

@@ -133,7 +133,6 @@ public:
 	void invalidateToken(const AudioOutputToken &);
 	void removeUser(const ClientUser *);
 
-	virtual bool supportsTransportRecording() const;
 
 signals:
 	/// Signal emitted whenever an audio source has been fetched

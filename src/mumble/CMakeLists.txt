@@ -29,11 +29,7 @@ option(live-translate "Include the live translation of what other users say, whi
 
 option(qtspeech "Use Qt's text-to-speech system (part of the Qt Speech module) instead of Mumble's own OS-specific text-to-speech implementations." OFF)
 
-option(jackaudio "Build support for JackAudio." ON)
-option(portaudio "Build support for PortAudio" ON)
-
 if(WIN32)
-	option(asio "Build support for ASIO audio input." OFF)
 	option(wasapi "Build support for WASAPI." ON)
 	option(xboxinput "Build support for global shortcuts from Xbox controllers via the XInput DLL." ON)
 	option(gkey "Build support for Logitech G-Keys. Note: This feature does not require any build-time dependencies, and requires Logitech Gaming Software to be installed to have any effect at runtime." ON)
@@ -955,27 +951,6 @@ if(zeroconf)
 	target_include_directories(mumble_client_lib PUBLIC "${3RDPARTY_DIR}/qqbonjour")
 endif()
 
-if(asio)
-	if(NOT ASIO_DIR)
-		set(ASIO_DIR "${3RDPARTY_DIR}/asio")
-	endif()
-
-	target_sources(mumble_client_lib
-		PRIVATE
-			"ASIOInput.cpp"
-			"ASIOInput.h"
-			"ASIOInput.ui"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_ASIO")
-	target_include_directories(mumble_client_lib
-		SYSTEM PUBLIC
-			"${ASIO_DIR}/common"
-			"${ASIO_DIR}/host"
-			"${ASIO_DIR}/host/pc"
-	)
-endif()
-
 if(coreaudio)
 	find_library(LIB_AUDIOUNIT "AudioUnit")
 	find_library(LIB_COREAUDIO "CoreAudio")
@@ -992,28 +967,6 @@ if(coreaudio)
 			${LIB_COREAUDIO}
 			"-framework AVFoundation"
 	)
-endif()
-
-if(jackaudio)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"JackAudio.cpp"
-			"JackAudio.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_JACKAUDIO")
-	target_include_directories(mumble_client_lib SYSTEM PUBLIC "${3RDPARTY_DIR}/jack")
-endif()
-
-if(portaudio)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"PAAudio.cpp"
-			"PAAudio.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_PORTAUDIO")
-	target_include_directories(mumble_client_lib SYSTEM PUBLIC "${3RDPARTY_DIR}/portaudio")
 endif()
 
 if(wasapi)

@@ -39,7 +39,6 @@ public class ClientInstaller : MumbleInstall {
 
 		string[] licenses = {
 			"qt.txt",
-			"portaudio.txt",
 			"gpl.txt",
 			"speex.txt",
 			"lgpl.txt",

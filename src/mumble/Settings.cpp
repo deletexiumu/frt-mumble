@@ -867,24 +867,12 @@ void Settings::legacyLoad(const QString &path) {
 	LOAD(iJitterBufferSize, "net/jitterbuffer");
 	LOAD(iFramesPerPacket, "net/framesperpacket");
 
-	LOAD(bASIOEnable, "asio/enable");
-	LOAD(qsASIOclass, "asio/class");
-	LOAD(qlASIOmic, "asio/mic");
-	LOAD(qlASIOspeaker, "asio/speaker");
-
 	LOAD(qsWASAPIInput, "wasapi/input");
 	LOAD(qsWASAPIOutput, "wasapi/output");
 	LOAD(qsWASAPIRole, "wasapi/role");
 
-	LOAD(qsJackAudioOutput, "jack/output");
-	LOAD(bJackStartServer, "jack/startserver");
-	LOAD(bJackAutoConnect, "jack/autoconnect");
-
 	LOAD(qsCoreAudioInput, "coreaudio/input");
 	LOAD(qsCoreAudioOutput, "coreaudio/output");
-
-	LOAD(iPortAudioInput, "portaudio/input");
-	LOAD(iPortAudioOutput, "portaudio/output");
 
 	LOAD(bTTS, "tts/enable");
 	LOAD(iTTSVolume, "tts/volume");

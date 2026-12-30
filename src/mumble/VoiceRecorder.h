@@ -89,9 +89,6 @@ public:
 		/// True if multi channel recording is disabled.
 		bool mixDownMode;
 
-		/// True if a transport recording mode is enabled.
-		bool transportEnable;
-
 		/// The current recording format.
 		VoiceRecorderFormat::Format recordingFormat;
 	};
@@ -124,9 +121,6 @@ public:
 
 	/// Returns true if the recorder is recording mixed down data instead of multichannel.
 	bool isInMixDownMode() const;
-
-	/// Returns true if the recorder was instructed to enable an external transport.
-	bool isTransportEnabled() const;
 
 signals:
 	/// Emitted if an error is encountered

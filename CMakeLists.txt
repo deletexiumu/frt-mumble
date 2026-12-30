@@ -291,7 +291,6 @@ if(packaging)
 		${CMAKE_SOURCE_DIR}/installer/gpl.txt
 		${CMAKE_SOURCE_DIR}/installer/lgpl.txt
 		${CMAKE_SOURCE_DIR}/installer/Mumble.rtf
-		${CMAKE_SOURCE_DIR}/installer/portaudio.txt
 		${CMAKE_SOURCE_DIR}/installer/qt.txt
 		${CMAKE_SOURCE_DIR}/installer/speex.txt
 		DESTINATION

@@ -305,18 +305,6 @@ struct Settings {
 	/// The loudest the output may get, in dBFS
 	int hearingProtectionLimit = -6;
 
-	QString qsJackClientName  = QStringLiteral("mumble");
-	QString qsJackAudioOutput = QStringLiteral("1");
-	bool bJackStartServer     = false;
-	bool bJackAutoConnect     = true;
-	int iPortAudioInput       = -1; // default device
-	int iPortAudioOutput      = -1; // default device
-
-	bool bASIOEnable                = true;
-	QString qsASIOclass             = {};
-	QList< QVariant > qlASIOmic     = {};
-	QList< QVariant > qlASIOspeaker = {};
-
 	QString qsCoreAudioInput  = {};
 	QString qsCoreAudioOutput = {};
 

@@ -651,7 +651,3 @@ unsigned int AudioOutput::getMixerFreq() const {
 void AudioOutput::setBufferSize(unsigned int bufferSize) {
 	iBufferSize = bufferSize;
 }
-
-bool AudioOutput::supportsTransportRecording() const {
-	return false;
-}

@@ -237,7 +237,6 @@ struct CLIOptions {
 	bool noWindowStates           = false;
 
 	std::optional< std::string > configFile;
-	std::optional< std::string > jackClientName;
 	std::optional< std::string > windowTitleExt;
 	std::optional< std::string > hyperlink;
 	std::optional< std::string > translationDir;
@@ -292,9 +291,6 @@ CLIOptions parseCLI(int argc, char **argv) {
 	app.add_flag("--no-identity", options.suppressIdentity, "Suppress loading of identity files (i.e., certificates).")
 		->group(CLIOptions::CLI_GENERAL_SECTION);
 
-	app.add_option("--jack-name", options.jackClientName, "Set custom Jack client name.")
-		->option_text("<name>")
-		->group(CLIOptions::CLI_GENERAL_SECTION);
 
 	app.add_option("--window-title-ext", options.windowTitleExt, "Set a custom window title extension.")
 		->option_text("<extension>")
@@ -453,9 +449,6 @@ int main(int argc, char **argv) {
 
 	if (options.suppressIdentity) {
 		Global::get().s.bSuppressIdentity = true;
-	}
-	if (options.jackClientName) {
-		Global::get().s.qsJackClientName = QString::fromStdString(*options.jackClientName);
 	}
 	if (options.windowTitleExt) {
 		Global::get().windowTitlePostfix = QString::fromStdString(*options.windowTitleExt);
@@ -757,7 +750,7 @@ int main(int argc, char **argv) {
 
 #ifdef Q_OS_WIN
 	// Set mumble_mw_hwnd in os_win.cpp.
-	// Used in ASIOInput and GlobalShortcut_win by APIs that require a HWND.
+	// Used in GlobalShortcut_win by APIs that require a HWND.
 	mumble_mw_hwnd = reinterpret_cast< HWND >(Global::get().mw->winId());
 #endif
 
@@ -954,8 +947,6 @@ int main(int argc, char **argv) {
 			arguments << QLatin1String("--multiple");
 		if (options.suppressIdentity)
 			arguments << QLatin1String("--no-identity");
-		if (options.jackClientName)
-			arguments << QLatin1String("--jack-name ") + Global::get().s.qsJackClientName;
 		if (!url.isEmpty())
 			arguments << url.toString();
 
