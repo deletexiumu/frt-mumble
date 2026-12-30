@@ -19,7 +19,9 @@ public:
 protected:
 	QGraphicsPixmapItem *qgpiMuted, *qgpiDeafened;
 	QGraphicsPixmapItem *qgpiAvatar;
-	QGraphicsPixmapItem *qgpiName[4];
+	/// One for each talk state
+	static constexpr int NAME_COUNT = 5;
+	QGraphicsPixmapItem *qgpiName[NAME_COUNT];
 	QGraphicsPixmapItem *qgpiChannel;
 	QGraphicsPathItem *qgpiBox;
 
