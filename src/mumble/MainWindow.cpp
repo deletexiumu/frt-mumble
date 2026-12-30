@@ -58,6 +58,7 @@
 #include "UserModel.h"
 #include "Utils.h"
 #include "ViewCert.h"
+#include "VoiceProblemMonitor.h"
 #include "VoiceRecorderDialog.h"
 #include "Global.h"
 
@@ -184,6 +185,8 @@ MainWindow::MainWindow(QWidget *p)
 	qmListener = new QMenu(tr("&Listener"), this);
 
 	qmDeveloper = new QMenu(tr("&Developer"), this);
+
+	m_voiceProblemMonitor = new VoiceProblemMonitor(this);
 
 	m_expansionMenu = new QMenu(tr("Channels &Expanded by Default"), this);
 

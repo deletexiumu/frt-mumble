@@ -53,6 +53,7 @@ class ChannelStatusBar;
 class MenuLabel;
 class ListenerVolumeSlider;
 class UserLocalVolumeSlider;
+class VoiceProblemMonitor;
 
 struct ShortcutTarget;
 
@@ -233,6 +234,7 @@ protected:
 	Search::SearchDialog *m_searchDialog = nullptr;
 
 	qt_unique_ptr< MenuLabel > m_localVolumeLabel;
+	VoiceProblemMonitor *m_voiceProblemMonitor = nullptr;
 	qt_unique_ptr< UserLocalVolumeSlider > m_userLocalVolumeSlider;
 	qt_unique_ptr< ListenerVolumeSlider > m_listenerVolumeSlider;
 

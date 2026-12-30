@@ -37,6 +37,10 @@ QString ChannelBadge::text(Type type) {
 			return tr("Current inside");
 		case ContainsListening:
 			return tr("Listening inside");
+		case Echo:
+			return tr("Echo");
+		case Harsh:
+			return tr("Harsh");
 		case None:
 			break;
 	}
@@ -52,6 +56,10 @@ QColor ChannelBadge::color(Type type) {
 		case Listening:
 		case ContainsListening:
 			return QColor(0xb4, 0x5f, 0x06);
+		case Echo:
+			return QColor(0x7b, 0x3f, 0xb5);
+		case Harsh:
+			return QColor(0xc0, 0x39, 0x2b);
 		case None:
 			break;
 	}
@@ -69,7 +77,7 @@ void ChannelBadge::paint(QPainter &painter, const QRect &rect, Type type, const 
 	const int height      = std::min(QFontMetrics(smallFont).height() + 2 * VERTICAL_PADDING, rect.height());
 	const QRect badge     = QStyle::alignedRect(direction, Qt::AlignLeading | Qt::AlignVCenter,
                                             QSize(ChannelBadge::width(type, font), height), rect);
-	const bool filled     = type == Current || type == Listening;
+	const bool filled     = type == Current || type == Listening || type == Echo || type == Harsh;
 
 	painter.save();
 	painter.setRenderHint(QPainter::Antialiasing);

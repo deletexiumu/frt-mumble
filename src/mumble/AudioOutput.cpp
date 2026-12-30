@@ -16,6 +16,7 @@
 #include "Timer.h"
 #include "User.h"
 #include "Utils.h"
+#include "VoiceProblemDetector.h"
 #include "VoiceRecorder.h"
 #include "Global.h"
 
@@ -467,6 +468,9 @@ void AudioOutput::initializeMixer(const unsigned int *chanmasks, bool forceheadp
 
 void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutputBuffer * > &qlMix,
 									   QList< AudioOutputBuffer * > &qlDel) {
+	const bool detectProblems = Global::get().s.detectVoiceProblems;
+	const std::int64_t nowUs  = detectProblems ? VoiceProblemDetector::now() : 0;
+
 	// Get the users that are currently talking (and are thus serving as an audio source)
 	auto it = qmOutputs.constBegin();
 	for (int i = 0; i < qmOutputs.count(); i++) {
@@ -478,6 +482,10 @@ void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutp
 			qlDel.append(buffer);
 		} else if (isSample || !user->bLocalMute) {
 			qlMix.append(buffer);
+			if (detectProblems && !isSample) {
+				Global::get().voiceProblemDetector.addAudio(user->uiSession, nowUs, buffer->pfBuffer, frameCount,
+															buffer->bStereo ? 2 : 1, iMixerFreq);
+			}
 		}
 
 		++it;

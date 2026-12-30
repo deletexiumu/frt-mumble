@@ -12,6 +12,7 @@
 #include "Settings.h"
 #include "Timer.h"
 #include "User.h"
+#include "VoiceProblemDetector.h"
 
 class ClientUser : public QObject, public User {
 private:
@@ -30,6 +31,7 @@ public:
 	bool bLocalMute;
 	// Whether or not the user's effective output is inaudible due to volume settings, positional audio etc.
 	bool volumeMute;
+	VoiceProblemDetector::Problems voiceProblems;
 
 	float fPowerMin, fPowerMax;
 	float fAverageAvailable;
@@ -87,6 +89,7 @@ public slots:
 	void setRecording(bool recording);
 	void setLocalVolumeAdjustment(float adjustment);
 	void setLocalNickname(const QString &nickname);
+	void setVoiceProblems(const VoiceProblemDetector::Problems &problems);
 signals:
 	void talkingStateChanged();
 	void muteDeafStateChanged();
@@ -94,6 +97,7 @@ signals:
 	void recordingStateChanged();
 	void localVolumeAdjustmentsChanged(float newAdjustment, float oldAdjustment);
 	void localNicknameChanged();
+	void voiceProblemsChanged();
 };
 
 #endif

@@ -59,6 +59,7 @@ const SettingsKey ATTENUATE_EXTERNAL_APPLICATIONS_ON_TALK_KEY = { "attenuate_ext
 const SettingsKey ATTENUATE_USERS_ON_PRIORITY_SPEAKER_KEY     = { "attenuate_users_on_priority_speaker" };
 const SettingsKey ATTENUATE_ONLY_SAME_OUTPUT_KEY              = { "attenuate_only_same_output" };
 const SettingsKey ATTENUATE_LOOPBACK_KEY                      = { "attenuate_loopback" };
+const SettingsKey DETECT_VOICE_PROBLEMS_KEY                   = { "detect_voice_problems" };
 const SettingsKey VAD_MODE_KEY                                = { "vad_mode" };
 const SettingsKey VAD_MIN_KEY                                 = { "vad_min" };
 const SettingsKey VAD_MAX_KEY                                 = { "vad_max" };

@@ -13,6 +13,7 @@
 #include "Settings.h"
 #include "Timer.h"
 #include "Version.h"
+#include "VoiceProblemDetector.h"
 
 #include <atomic>
 #include <memory>
@@ -125,6 +126,8 @@ public:
 	bool bDebugDumpInput;
 	bool bDebugPrintQueue;
 	std::unique_ptr< ChannelListenerManager > channelListenerManager;
+	/// Fed by the audio threads, read by VoiceProblemMonitor
+	VoiceProblemDetector voiceProblemDetector;
 	bool preventWindowStatesCLI;
 
 	bool bHappyEaster;
