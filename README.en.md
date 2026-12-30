@@ -26,12 +26,15 @@ Favorite servers, certificates and settings of the original Mumble are used as t
 
 ## Differences from the original Mumble
 
+These are the main changes. See [How frtble differs from the original Mumble](docs/vs-mumble.en.md) for every improvement and fixed bug, with the version that introduced it.
+
 ### Channels and messages
 
 - **See where you are**: A bar above the channel list always names your current channel and the ones you listen to. Both are also marked in the list.
 - **Channels stay collapsed**: Only channels that concern you are expanded by default. What you expand or collapse is remembered per server.
 - **Frequent channels in one click**: Mark channels as favorites, or pick from those you often enter or listen to.
 - **Announcements stay visible**: The server's announcement is pinned above the log. Users coming and going elsewhere are hidden unless you switch to the full log.
+- **Listened channels stay**: The channels you listened to, with their volume, come back after quitting, restarting or reconnecting.
 - Search results tell channels with the same name apart.
 
 ### Voice and noise suppression
@@ -54,21 +57,7 @@ Favorite servers, certificates and settings of the original Mumble are used as t
 
 ### Bugs fixed
 
-The original has these bugs. They are fixed here.
-
-| System | Bug |
-| --- | --- |
-| All | Possible crash when a user leaves while their voice is arriving |
-| All | Possible crash on disconnecting, because the audio threads still used the deleted user |
-| All | Collapsed channels expanded on their own when the list scrolled |
-| All | The log stopped following new messages after its size changed |
-| Windows | No sound after unplugging a headset and plugging it in again, until a restart |
-| Windows | Changes to the overlay's exclusion lists had no effect |
-| macOS | Crashes or lost sound after audio devices were plugged in, removed or switched, and no fallback to the default device when the selected one is missing |
-| macOS | Push-to-talk and other shortcuts needed a restart after granting the Accessibility permission |
-| macOS | Shortcuts were shown as key codes when the client started with a Chinese input method |
-| macOS | The connect dialog opened on another screen when the main window was on a secondary one, which looked like a freeze |
-| High-DPI displays | The preview in the overlay's settings was cut off and out of place |
+13 bugs of the original are fixed, among them crashes when users leave or on disconnecting, no sound after plugging in a headset or switching audio devices, collapsed channels expanding on their own, listened channels lost after a restart, and shortcuts that needed a restart after granting the permission. See the [full list](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed).
 
 ### Performance
 
@@ -84,6 +73,7 @@ Measured in December 2026, both versions with the same settings on the same test
 ### Updates
 
 - Checks for updates and installs them on its own. Updates are signed. This can be turned off in Settings > Network.
+- The "Check for Updates" button at the right end of the toolbar checks right away.
 
 ### Removed
 

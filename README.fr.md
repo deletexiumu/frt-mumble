@@ -26,12 +26,15 @@ Les serveurs favoris, les certificats et les réglages du Mumble original sont r
 
 ## Différences avec le Mumble original
 
+Voici les principaux changements. Toutes les améliorations et les bugs corrigés, avec la version qui les a apportés, figurent dans la [liste complète des différences](docs/vs-mumble.en.md) (en anglais).
+
 ### Salons et messages
 
 - **Vous savez toujours où vous êtes** : une barre au-dessus de la liste indique votre salon actuel et ceux que vous écoutez. Ils sont aussi signalés dans la liste.
 - **Les salons ne se déplient plus tout seuls** : au départ, seuls les salons qui vous concernent sont dépliés. Ce que vous dépliez ou repliez est mémorisé pour chaque serveur.
 - **Les salons fréquents en un clic** : ajoutez des salons aux favoris ou choisissez parmi ceux que vous rejoignez ou écoutez souvent.
 - **Les annonces restent visibles** : l'annonce du serveur est épinglée au-dessus du journal. Les allées et venues qui ne vous concernent pas sont masquées tant que vous n'affichez pas le journal complet.
+- **Les salons écoutés sont conservés** : après avoir quitté, redémarré ou s'être reconnecté, les salons que vous écoutiez reviennent avec leur volume.
 - Les résultats de recherche distinguent les salons de même nom.
 
 ### Voix et réduction du bruit
@@ -54,21 +57,7 @@ Les serveurs favoris, les certificats et les réglages du Mumble original sont r
 
 ### Bugs corrigés
 
-Ces bugs existent dans l'original. Ils sont corrigés ici.
-
-| Système | Bug |
-| --- | --- |
-| Tous | Plantage possible quand une personne part alors que sa voix est en train d'arriver |
-| Tous | Plantage possible à la déconnexion, car les threads audio utilisaient encore un utilisateur supprimé |
-| Tous | Les salons repliés se dépliaient tout seuls au défilement de la liste |
-| Tous | Le journal ne suivait plus les nouveaux messages après un changement de taille |
-| Windows | Plus de son après avoir débranché puis rebranché un casque, jusqu'au redémarrage |
-| Windows | Les modifications des listes d'exclusion de l'overlay restaient sans effet |
-| macOS | Plantages ou perte de son lors du branchement, du retrait ou du changement de périphériques audio, et pas de repli sur le périphérique par défaut quand celui choisi est absent |
-| macOS | L'appuyer-pour-parler et les autres raccourcis exigeaient un redémarrage après l'octroi de l'autorisation d'accessibilité |
-| macOS | Les raccourcis s'affichaient sous forme de codes quand le client démarrait avec une méthode de saisie chinoise |
-| macOS | La fenêtre de connexion s'ouvrait sur un autre écran quand la fenêtre principale était sur un écran secondaire, ce qui ressemblait à un blocage |
-| Écrans haute densité | L'aperçu dans les réglages de l'overlay était tronqué et décalé |
+13 bugs de l'original sont corrigés, dont les plantages quand quelqu'un s'en va ou lors de la déconnexion, l'absence de son après avoir rebranché un casque ou changé de périphérique audio, les salons repliés qui se dépliaient tout seuls, la perte des salons écoutés au redémarrage et le redémarrage nécessaire pour que le push-to-talk fonctionne après l'octroi de l'autorisation. Voir la [liste complète](docs/vs-mumble.en.md#bugs-of-the-original-that-are-fixed) (en anglais).
 
 ### Performances
 
@@ -84,6 +73,7 @@ Mesuré en décembre 2026, les deux versions avec les mêmes réglages et sur le
 ### Mises à jour
 
 - Recherche et installe les mises à jour automatiquement. Elles sont signées. Cela se désactive dans Réglages > Réseau.
+- Le bouton de recherche de mises à jour, au bout de la barre d'outils, vérifie tout de suite s'il existe une nouvelle version.
 
 ### Ce qui a été retiré
 
