@@ -70,11 +70,13 @@ namespace core_audio_utils {
 class CoreAudioException : public std::exception {
 private:
 	QString msg_;
+	/// what() returns a pointer into it, so it has to live as long as the exception
+	QByteArray utf8_;
 public:
-	explicit CoreAudioException(const QString& msg) : msg_(msg) {}
+	explicit CoreAudioException(const QString& msg) : msg_(msg), utf8_(msg.toUtf8()) {}
 	~CoreAudioException() = default;
 
-	const char* what() const noexcept { return msg_.toUtf8().constData(); }
+	const char* what() const noexcept { return utf8_.constData(); }
 	QString getMessage() const noexcept { return msg_; }
 };
 
