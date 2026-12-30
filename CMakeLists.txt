@@ -191,15 +191,70 @@ endif()
 
 if (packaging AND WIN32)
 	set(VC_REDIST_PATH "${PROJECT_BINARY_DIR}/installer/VC_redist.x64.exe")
-	file(
-		DOWNLOAD "https://aka.ms/vs/17/release/vc_redist.x64.exe" "${VC_REDIST_PATH}"
-		STATUS VC_REDIST_DOWNLOAD_STATUS
-	)
+	file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/installer")
+	set(VC_REDIST_CACHE_DIR "" CACHE PATH
+		"Keeps the downloaded VC_redist.x64.exe, which builds then use for a week instead of a download")
+	# Microsoft updates the installer along with the compiler, and the installer must not be older than the compiler.
+	# Therefore each compiler version gets its own copy, and a copy is replaced after a week.
+	set(VC_REDIST_CACHE_MAX_AGE 604800)
 
-	list(GET VC_REDIST_DOWNLOAD_STATUS 0 STATUS_CODE)
-	if (NOT (STATUS_CODE EQUAL "0"))
-		list(GET VC_REDIST_DOWNLOAD_STATUS 1 ERROR_MSG)
-		message(FATAL_ERROR "Failed at downloading the VC redist installer: ${ERROR_MSG}")
+	set(VC_REDIST_CACHE "")
+	set(VC_REDIST_CACHE_IS_FRESH FALSE)
+	if(VC_REDIST_CACHE_DIR)
+		set(VC_REDIST_CACHE "${VC_REDIST_CACHE_DIR}/${CMAKE_CXX_COMPILER_VERSION}/VC_redist.x64.exe")
+		if(EXISTS "${VC_REDIST_CACHE}")
+			file(TIMESTAMP "${VC_REDIST_CACHE}" VC_REDIST_CACHE_TIME "%s" UTC)
+			string(TIMESTAMP VC_REDIST_NOW "%s" UTC)
+			math(EXPR VC_REDIST_CACHE_AGE "${VC_REDIST_NOW} - ${VC_REDIST_CACHE_TIME}")
+			if(VC_REDIST_CACHE_AGE LESS VC_REDIST_CACHE_MAX_AGE)
+				set(VC_REDIST_CACHE_IS_FRESH TRUE)
+			endif()
+		endif()
+	endif()
+
+	if(VC_REDIST_CACHE_IS_FRESH)
+		message(STATUS "Using the kept VC redist installer ${VC_REDIST_CACHE}")
+		file(COPY_FILE "${VC_REDIST_CACHE}" "${VC_REDIST_PATH}")
+	else()
+		# With an older copy to fall back to, one attempt is enough
+		if(VC_REDIST_CACHE AND EXISTS "${VC_REDIST_CACHE}")
+			set(VC_REDIST_ATTEMPTS 1)
+		else()
+			set(VC_REDIST_ATTEMPTS 3)
+		endif()
+
+		foreach(ATTEMPT RANGE 1 ${VC_REDIST_ATTEMPTS})
+			file(
+				DOWNLOAD "https://aka.ms/vs/17/release/vc_redist.x64.exe" "${VC_REDIST_PATH}.part"
+				STATUS VC_REDIST_DOWNLOAD_STATUS
+				INACTIVITY_TIMEOUT 30
+				TIMEOUT 300
+			)
+			list(GET VC_REDIST_DOWNLOAD_STATUS 0 STATUS_CODE)
+			list(GET VC_REDIST_DOWNLOAD_STATUS 1 ERROR_MSG)
+			if(STATUS_CODE EQUAL "0")
+				break()
+			endif()
+			file(REMOVE "${VC_REDIST_PATH}.part")
+			message(WARNING "Attempt ${ATTEMPT} at downloading the VC redist installer failed: ${ERROR_MSG}")
+		endforeach()
+
+		if(STATUS_CODE EQUAL "0")
+			file(RENAME "${VC_REDIST_PATH}.part" "${VC_REDIST_PATH}")
+			if(VC_REDIST_CACHE)
+				# Only a complete copy may get the name that builds look for
+				get_filename_component(VC_REDIST_CACHE_PARENT "${VC_REDIST_CACHE}" DIRECTORY)
+				file(MAKE_DIRECTORY "${VC_REDIST_CACHE_PARENT}")
+				file(COPY_FILE "${VC_REDIST_PATH}" "${VC_REDIST_CACHE}.part")
+				file(TOUCH "${VC_REDIST_CACHE}.part")
+				file(RENAME "${VC_REDIST_CACHE}.part" "${VC_REDIST_CACHE}")
+			endif()
+		elseif(VC_REDIST_CACHE AND EXISTS "${VC_REDIST_CACHE}")
+			message(WARNING "Using the kept VC redist installer ${VC_REDIST_CACHE}, which is older than a week")
+			file(COPY_FILE "${VC_REDIST_CACHE}" "${VC_REDIST_PATH}")
+		else()
+			message(FATAL_ERROR "Failed at downloading the VC redist installer: ${ERROR_MSG}")
+		endif()
 	endif()
 
 	execute_process(COMMAND

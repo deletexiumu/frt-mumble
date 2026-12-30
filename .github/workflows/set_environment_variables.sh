@@ -70,6 +70,11 @@ if [[ "$RUNNER_ENVIRONMENT" == "self-hosted" && -n "$RUNNER_TOOL_CACHE" ]]; then
 	# Cargo builds DeepFilterNet3 and its dependencies from scratch in a new build directory, which took 2-4 minutes.
 	# A target directory that stays makes that a check of a few seconds.
 	ADDITIONAL_CMAKE_OPTIONS="$ADDITIONAL_CMAKE_OPTIONS -DDEEPFILTERNET_CARGO_TARGET_DIR=${RUNNER_TOOL_CACHE//\\//}/cargo-target"
+	if [[ "$os" == "windows" ]]; then
+		# Downloading the VC redist installer on every build stalled for up to 15 minutes. A kept copy is
+		# used for a week, see CMakeLists.txt.
+		ADDITIONAL_CMAKE_OPTIONS="$ADDITIONAL_CMAKE_OPTIONS -DVC_REDIST_CACHE_DIR=${RUNNER_TOOL_CACHE//\\//}/vc_redist"
+	fi
 fi
 
 if [[ "$build_type" == "static" ]]; then
