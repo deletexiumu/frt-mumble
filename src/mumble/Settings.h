@@ -151,6 +151,11 @@ struct OverlaySettings {
 	bool bFps           = false;
 	bool bTime          = false;
 
+	/// Whether the users are listed below the names of their channels if several channels can be heard
+	bool bGroupByChannel = true;
+	/// Whether names like "ALLIANCE-CORP-Name" are displayed without the alliance
+	bool bHideAlliance = true;
+
 	qreal fUserName              = 0.0f;
 	qreal fChannel               = 0.0f;
 	qreal fMutedDeafened         = 0.5f;
@@ -180,6 +185,9 @@ struct OverlaySettings {
 
 	OverlaySettings();
 	void setPreset(const OverlayPresets preset = AvatarAndName);
+	/// Replaces the areas of the preset AvatarAndName as it was when the icon for muted and deafened users was next to
+	/// the name with the current ones. Areas that have been changed by the user stay as they are.
+	void updateOldPreset();
 
 	void load(const QString &filename);
 	void savePresets(const QString &filename);

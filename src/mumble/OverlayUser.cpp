@@ -17,11 +17,12 @@
 #include "Global.h"
 #include "GlobalShortcut.h"
 
+#include <QtCore/QRegularExpression>
 #include <QtGui/QImageReader>
 
 OverlayUserLayout::OverlayUserLayout(const OverlaySettings &settings, qreal scale, qreal nameWidth)
 	: name(OverlayUser::scaledRect(settings.qrfUserName, scale)),
-	  channel(OverlayUser::scaledRect(settings.qrfChannel, scale)),
+	  channel(settings.bChannel ? OverlayUser::scaledRect(settings.qrfChannel, scale) : QRectF()),
 	  mutedDeafened(OverlayUser::scaledRect(settings.qrfMutedDeafened, scale)),
 	  avatar(OverlayUser::scaledRect(settings.qrfAvatar, scale)), nameSpace(name.width()) {
 	const bool centered   = settings.qaUserName & Qt::AlignHCenter;
@@ -192,6 +193,11 @@ int OverlayUser::nameWidth() const {
 	return qgpiName[0]->pixmap().width();
 }
 
+QRectF OverlayUser::boxRect(const OverlayUserLayout &layout) const {
+	const qreal margin = boxPenWidth() + os->fBoxPad * uiSize * os->fZoom;
+	return layout.boundingRect().adjusted(-margin, -margin, margin, margin);
+}
+
 void OverlayUser::setLayout(const OverlayUserLayout &layout) {
 	const auto align = [](QGraphicsPixmapItem *item, const QRectF &area, Qt::Alignment alignment) {
 		item->setPos(alignedPosition(area, item->boundingRect(), alignment));
@@ -205,9 +211,9 @@ void OverlayUser::setLayout(const OverlayUserLayout &layout) {
 	align(qgpiAvatar, layout.avatar, os->qaAvatar);
 
 	const qreal pw     = boxPenWidth();
-	const qreal margin = pw / 2.0f + os->fBoxPad * uiSize * os->fZoom;
+	const qreal border = pw / 2.0f;
 	QPainterPath pp;
-	pp.addRoundedRect(layout.boundingRect().adjusted(-margin, -margin, margin, margin), 2.0f * pw, 2.0f * pw);
+	pp.addRoundedRect(boxRect(layout).adjusted(border, border, -border, -border), 2.0f * pw, 2.0f * pw);
 	qgpiBox->setPath(pp);
 }
 
@@ -218,7 +224,7 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 		if (cuUser)
 			qsName = cuUser->qsName;
 
-		OverlayTextLine tl(qsName, os->qfUserName);
+		OverlayTextLine tl(os->bHideAlliance ? withoutAlliance(qsName) : qsName, os->qfUserName);
 		for (int i = 0; i < NAME_COUNT; ++i) {
 			qgpiName[i]->setPixmap(tl.createPixmap(maxNameWidth, roundToUInt(os->qrfUserName.height() * scaleFactor),
 												   os->qcUserName[static_cast< std::size_t >(i)], Qt::ElideLeft));
@@ -265,8 +271,6 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 		qgpiAvatar->setPixmap(QPixmap::fromImage(img));
 	}
 
-	qgpiAvatar->setVisible(os->bAvatar);
-
 	if (cuUser) {
 		ClientUser *self = ClientUser::get(Global::get().uiSession);
 
@@ -292,9 +296,14 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 		tsColor = cuUser->tsState;
 	} else {
 		qgpiChannel->setVisible(os->bChannel && (tsColor != Settings::Passive) && (tsColor != Settings::Talking));
-		qgpiMuted->setVisible(os->bChannel);
+		qgpiMuted->setVisible(os->bMutedDeafened && tsColor == Settings::MutedTalking);
 		qgpiDeafened->hide();
 	}
+
+	// The icon takes the place of the avatar if it would cover it
+	const bool iconCoversAvatar = (qgpiMuted->isVisibleTo(this) || qgpiDeafened->isVisibleTo(this))
+								  && os->qrfMutedDeafened.contains(os->qrfAvatar);
+	qgpiAvatar->setVisible(os->bAvatar && !iconCoversAvatar);
 
 	if (os->bUserName)
 		for (int i = 0; i < NAME_COUNT; ++i)
@@ -305,7 +314,20 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 
 	qgpiBox->setVisible(os->bBox);
 
-	setOpacity(os->fUser[tsColor]);
+	setOpacity(talkStateOpacity());
+}
+
+QString OverlayUser::withoutAlliance(const QString &name) {
+	// The tickers of alliances and corporations have up to five characters
+	static const QRegularExpression alliance(
+		QStringLiteral("^\\s*[\\p{Lu}\\p{N}.]{1,5}\\s*-\\s*(?=[^-/\\s]{1,5}\\s*-\\s*[^-\\s])"),
+		QRegularExpression::UseUnicodePropertiesOption);
+	const QRegularExpressionMatch match = alliance.match(name);
+	return match.hasMatch() ? name.mid(match.capturedLength()) : name;
+}
+
+qreal OverlayUser::talkStateOpacity() const {
+	return os->fUser[tsColor];
 }
 
 QRectF OverlayUser::scaledRect(const QRectF &qr, qreal scale) {

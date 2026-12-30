@@ -53,6 +53,7 @@ These are the main changes. See [How frtble differs from the original Mumble](do
 
 - Works on macOS again, on top of games in windowed or borderless mode.
 - Can be moved and resized while playing: rest the cursor on it, then drag the middle one of the buttons that appear next to it, or click + and −. Clicks anywhere else still go to the game. This does not work in exclusive fullscreen mode on Windows.
+- When you listen to several channels, users are grouped by channel, so you can see at a glance where somebody is talking. The alliance in front of names is hidden to keep the overlay narrow.
 - The clock and the frame rate can be enabled separately, each with its own font and color. They are shown above the user list and move together with it.
 - Shows the frame rate of games on macOS too, which needs the Screen Recording permission.
 

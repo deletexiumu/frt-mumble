@@ -174,7 +174,10 @@ void OverlayEditorScene::moveAvatar() {
 }
 
 void OverlayEditorScene::moveBox() {
-	const QRectF childrenBounds = os.qrfAvatar | os.qrfChannel | os.qrfMutedDeafened | os.qrfUserName;
+	QRectF childrenBounds = os.qrfAvatar | os.qrfMutedDeafened | os.qrfUserName;
+	if (os.bChannel) {
+		childrenBounds |= os.qrfChannel;
+	}
 
 	const bool haspen =
 		(os.qcBoxPen != os.qcBoxFill) && (!qFuzzyCompare(static_cast< float >(os.qcBoxPen.alphaF()), 0.0f));

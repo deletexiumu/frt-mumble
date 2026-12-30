@@ -6,6 +6,8 @@
 #include "OverlayUserGroup.h"
 
 #include "Channel.h"
+#include "ChannelBadge.h"
+#include "ChannelListenerManager.h"
 #include "ClientUser.h"
 #include "Database.h"
 #include "MainWindow.h"
@@ -20,11 +22,15 @@
 #include "Global.h"
 #include "GlobalShortcut.h"
 
+#include <QtCore/QSet>
 #include <QtCore/QTime>
 #include <QtGui/QImageReader>
+#include <QtGui/QPainter>
 #include <QtWidgets/QGraphicsSceneContextMenuEvent>
 #include <QtWidgets/QGraphicsSceneWheelEvent>
 #include <QtWidgets/QInputDialog>
+
+#include <algorithm>
 
 static constexpr qreal MINIMUM_ZOOM = 0.25;
 static constexpr qreal MAXIMUM_ZOOM = 4;
@@ -37,6 +43,12 @@ static constexpr qreal HEADER_LINE_HEIGHT = 1.0 / 32;
 static constexpr qreal DEFAULT_FONT_SIZE = 20;
 
 static constexpr int COLUMN_SPACING = 4;
+static constexpr int ROW_SPACING    = 4;
+
+/// How much lighter the names of the channels are than the badges in the channel tree, in percent
+static constexpr int HEADING_LIGHTNESS = 165;
+/// The height of the names of the channels relative to the one of the names of the users
+static constexpr qreal CHANNEL_HEADING_HEIGHT = 0.75;
 
 template< typename T > QRectF OverlayGroup::boundingRect() const {
 	QRectF qr;
@@ -65,6 +77,8 @@ void OverlayUserGroup::reset() {
 		delete ou;
 	}
 	qmUsers.clear();
+
+	m_channelHeadings.clear();
 
 	delete qgeiHandle;
 	qgeiHandle = nullptr;
@@ -114,6 +128,14 @@ void OverlayUserGroup::contextMenuEvent(QGraphicsSceneContextMenuEvent *e) {
 	QAction *qaConfigureRecentlyActiveTime =
 		qmShow->addAction(OverlayClient::tr("Configure recently active time (%1 seconds)...").arg(os->uiActiveTime));
 	qaConfigureRecentlyActiveTime->setEnabled(os->osShow == OverlaySettings::Active);
+
+	QAction *qaGroupByChannel = qm.addAction(OverlayClient::tr("Group by channel"));
+	qaGroupByChannel->setCheckable(true);
+	qaGroupByChannel->setChecked(os->bGroupByChannel);
+
+	QAction *qaHideAlliance = qm.addAction(OverlayClient::tr("Hide alliance in names"));
+	qaHideAlliance->setCheckable(true);
+	qaHideAlliance->setChecked(os->bHideAlliance);
 
 	QMenu *qmColumns = qm.addMenu(OverlayClient::tr("Columns"));
 	QAction *qaColumns[6];
@@ -182,6 +204,12 @@ void OverlayUserGroup::contextMenuEvent(QGraphicsSceneContextMenuEvent *e) {
 			os->uiActiveTime = newValue;
 		}
 		updateUsers();
+	} else if (act == qaGroupByChannel) {
+		os->bGroupByChannel = !os->bGroupByChannel;
+		updateUsers();
+	} else if (act == qaHideAlliance) {
+		os->bHideAlliance = !os->bHideAlliance;
+		updateLayout();
 	} else if (act == qaSortAlphabetically) {
 		os->osSort = OverlaySettings::Alphabetical;
 		updateUsers();
@@ -286,6 +314,117 @@ int OverlayUserGroup::updateHeader() {
 	return y;
 }
 
+QList< OverlayUserGroup::UserSection > OverlayUserGroup::groupByChannel(const QList< ClientUser * > &users) const {
+	const ClientUser *self = ClientUser::get(Global::get().uiSession);
+	if (!self || users.isEmpty()) {
+		return {};
+	}
+	const Channel *home = self->cChannel;
+
+	QList< const Channel * > channels;
+	for (const ClientUser *user : users) {
+		if (!channels.contains(user->cChannel)) {
+			channels << user->cChannel;
+		}
+	}
+
+	// All channels whose names have to be distinguishable
+	QSet< const Channel * > audible(channels.cbegin(), channels.cend());
+	audible << home;
+	for (unsigned int id : Global::get().channelListenerManager->getListenedChannelsForUser(self->uiSession)) {
+		if (const Channel *channel = Channel::get(id)) {
+			audible << channel;
+		}
+	}
+
+	if (!os->bGroupByChannel || audible.size() == 1) {
+		UserSection section;
+		for (ClientUser *user : users) {
+			section.users << qmUsers.value(user);
+		}
+		return { section };
+	}
+
+	// The order must not depend on who is talking, so that the channels are always found in the same place
+	std::sort(channels.begin(), channels.end(), [home](const Channel *first, const Channel *second) {
+		if ((first == home) != (second == home)) {
+			return first == home;
+		}
+		const int order = QString::localeAwareCompare(first->getPath(), second->getPath());
+		return order != 0 ? order < 0 : first->iId < second->iId;
+	});
+
+	QList< UserSection > sections;
+	for (const Channel *channel : channels) {
+		UserSection section;
+
+		section.heading       = channel->qsName;
+		const bool isNameUsed = std::any_of(audible.cbegin(), audible.cend(), [channel](const Channel *other) {
+			return other != channel && other->qsName == channel->qsName;
+		});
+		if (isNameUsed && channel->cParent) {
+			section.heading = QString::fromLatin1("%1 / %2").arg(channel->cParent->qsName, channel->qsName);
+		}
+
+		if (channel == home) {
+			section.color = ChannelBadge::color(ChannelBadge::Current).lighter(HEADING_LIGHTNESS);
+		} else if (Global::get().channelListenerManager->isListening(self->uiSession, channel->iId)) {
+			section.color = ChannelBadge::color(ChannelBadge::Listening).lighter(HEADING_LIGHTNESS);
+		} else {
+			section.color = os->qcChannel;
+		}
+
+		for (ClientUser *user : users) {
+			if (user->cChannel == channel) {
+				section.users << qmUsers.value(user);
+			}
+		}
+		sections << section;
+	}
+
+	return sections;
+}
+
+int OverlayUserGroup::updateHeading(std::size_t index, const UserSection &section, const QPoint &pos, int width) {
+	if (index == m_channelHeadings.size()) {
+		m_channelHeadings.push_back(std::make_unique< ChannelHeading >(this));
+	}
+	ChannelHeading &heading = *m_channelHeadings[index];
+
+	const qreal scale = scene()->sceneRect().height() * os->fZoom;
+	const int height  = qMax(1, qRound(os->qrfUserName.height() * CHANNEL_HEADING_HEIGHT * scale));
+	const int pad     = qRound(os->fBoxPad * scale);
+	const QSize size(width, height + pad);
+
+	if (heading.item.pixmap().size() != size || heading.name != section.heading || heading.color != section.color) {
+		heading.name  = section.heading;
+		heading.color = section.color;
+
+		QPixmap pixmap(size);
+		pixmap.fill(os->bBox ? os->qcBoxFill : QColor(Qt::transparent));
+		// The end tells more about a channel than the middle, for example a number
+		const QPixmap text = OverlayTextLine(section.heading, os->qfChannel)
+								 .createPixmap(static_cast< unsigned int >(qMax(1, width - 2 * pad)),
+											   static_cast< unsigned int >(height), section.color, Qt::ElideMiddle);
+		QPainter painter(&pixmap);
+		painter.drawPixmap(pad, pad, text);
+		painter.end();
+
+		heading.item.setPixmap(pixmap);
+	}
+
+	// As bright as the user who is most noticeable. The heading of a channel in which somebody is talking stands out.
+	qreal opacity = 0;
+	for (const OverlayUser *user : section.users) {
+		opacity = qMax(opacity, user->talkStateOpacity());
+	}
+	heading.item.setOpacity(opacity);
+	heading.item.setPos(pos);
+	heading.item.show();
+
+	return size.height();
+}
+
 void OverlayUserGroup::updateLayout() {
 	prepareGeometryChange();
 	reset();
@@ -299,12 +438,12 @@ void OverlayUserGroup::updateUsers() {
 
 	QList< QGraphicsItem * > items;
 	for (QGraphicsItem *qgi : childItems()) {
-		items << qgi;
+		if (qgi->type() == OverlayUser::Type) {
+			items << qgi;
+		}
 	}
-	items.removeAll(&m_clock);
-	items.removeAll(&m_frameRateText);
 
-	QList< OverlayUser * > users;
+	QList< UserSection > sections;
 	if (bShowExamples) {
 		if (qlExampleUsers.isEmpty()) {
 			qlExampleUsers << new OverlayUser(Settings::Passive, uiHeight, os);
@@ -314,9 +453,18 @@ void OverlayUserGroup::updateUsers() {
 			qlExampleUsers << new OverlayUser(Settings::Shouting, uiHeight, os);
 		}
 
-		users = qlExampleUsers;
-		for (OverlayUser *ou : users) {
+		for (OverlayUser *ou : qlExampleUsers) {
 			items.removeAll(ou);
+		}
+		if (os->bGroupByChannel) {
+			sections << UserSection{ Overlay::tr("Your channel"),
+									 ChannelBadge::color(ChannelBadge::Current).lighter(HEADING_LIGHTNESS),
+									 qlExampleUsers.mid(0, 3) };
+			sections << UserSection{ Overlay::tr("Channel you listen to"),
+									 ChannelBadge::color(ChannelBadge::Listening).lighter(HEADING_LIGHTNESS),
+									 qlExampleUsers.mid(3) };
+		} else {
+			sections << UserSection{ {}, {}, qlExampleUsers };
 		}
 
 		if (!qgeiHandle) {
@@ -388,8 +536,8 @@ void OverlayUserGroup::updateUsers() {
 			} else {
 				items.removeAll(ou);
 			}
-			users << ou;
 		}
+		sections << groupByChannel(showusers);
 	}
 
 	for (QGraphicsItem *qgi : items) {
@@ -406,9 +554,11 @@ void OverlayUserGroup::updateUsers() {
 	const qreal maxNameWidth = minimumLayout.nameSpace + qMax(0.0, columnWidth - minimumLayout.boundingRect().width());
 
 	int nameWidth = 0;
-	for (OverlayUser *ou : users) {
-		ou->updateUser(static_cast< unsigned int >(maxNameWidth));
-		nameWidth = qMax(nameWidth, ou->nameWidth());
+	for (const UserSection &section : sections) {
+		for (OverlayUser *ou : section.users) {
+			ou->updateUser(static_cast< unsigned int >(maxNameWidth));
+			nameWidth = qMax(nameWidth, ou->nameWidth());
+		}
 	}
 
 	const OverlayUserLayout layout(*os, scale, nameWidth);
@@ -418,25 +568,41 @@ void OverlayUserGroup::updateUsers() {
 	int height = static_cast< int >(userBounds.height() + 0.5f) + 2 * pad;
 
 	int xOffset = -static_cast< int >(userBounds.left() + 0.5f) + pad;
-	int yOffset = updateHeader() - static_cast< int >(userBounds.top() + 0.5f) + pad;
+	int yOffset = -static_cast< int >(userBounds.top() + 0.5f) + pad;
 
-	int yPos = 0;
-	int xPos = 0;
+	int y                = updateHeader();
+	std::size_t headings = 0;
 
-	for (OverlayUser *ou : users) {
-		if (!ou->parentItem())
-			ou->setParentItem(this);
-
-		ou->setPos(xPos * (width + COLUMN_SPACING) + xOffset, yPos * (height + 4) + yOffset);
-		ou->setLayout(layout);
-		ou->show();
-
-		if (static_cast< unsigned int >(xPos) >= (os->uiColumns - 1)) {
-			xPos = 0;
-			++yPos;
-		} else {
-			++xPos;
+	for (const UserSection &section : sections) {
+		if (!section.heading.isEmpty()) {
+			// The heading and the boxes below it form a common area
+			const QRect box   = section.users.first()->boxRect(layout).translated(xOffset, yOffset).toRect();
+			const int columns = static_cast< int >(qMin< qsizetype >(qMax(1u, os->uiColumns), section.users.size()));
+			y += updateHeading(headings++, section, QPoint(box.left(), y),
+							   (columns - 1) * (width + COLUMN_SPACING) + box.width())
+				 - box.top();
 		}
+
+		unsigned int column = 0;
+		for (OverlayUser *ou : section.users) {
+			if (column > 0 && column >= os->uiColumns) {
+				column = 0;
+				y += height + ROW_SPACING;
+			}
+
+			if (!ou->parentItem())
+				ou->setParentItem(this);
+
+			ou->setPos(static_cast< int >(column) * (width + COLUMN_SPACING) + xOffset, y + yOffset);
+			ou->setLayout(layout);
+			ou->show();
+			++column;
+		}
+		y += height + ROW_SPACING;
+	}
+
+	for (std::size_t i = headings; i < m_channelHeadings.size(); ++i) {
+		m_channelHeadings[i]->item.hide();
 	}
 
 	QRectF br = boundingRect< OverlayUser >() | boundingRect< QGraphicsPixmapItem >();

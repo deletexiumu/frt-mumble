@@ -4,7 +4,9 @@
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
 #include "Channel.h"
+#include "ChannelListenerManager.h"
 #include "ClientUser.h"
+#include "JSONSerialization.h"
 #include "OverlayText.h"
 #include "OverlayUser.h"
 #include "OverlayUserGroup.h"
@@ -56,6 +58,18 @@ private:
 				width = qMax(width, user->nameWidth());
 			}
 			return width;
+		}
+
+		QList< QGraphicsPixmapItem * > headings() const {
+			QList< QGraphicsPixmapItem * > headings;
+			for (QGraphicsItem *item : overlay.childItems()) {
+				if (item->type() == QGraphicsPixmapItem::Type && item->isVisible()) {
+					headings << static_cast< QGraphicsPixmapItem * >(item);
+				}
+			}
+			std::sort(headings.begin(), headings.end(),
+					  [](const auto *first, const auto *second) { return first->y() < second->y(); });
+			return headings;
 		}
 
 		qreal scale() const { return SCENE.height() * settings.fZoom; }
@@ -197,6 +211,104 @@ private slots:
 		QVERIFY2(SCENE.adjusted(-3, -3, 3, 3).contains(overlay), QTest::toString(overlay));
 	}
 
+	void allianceIsHidden_data() {
+		QTest::addColumn< QString >("name");
+		QTest::addColumn< QString >("displayed");
+
+		QTest::newRow("alliance and corporation") << "FRT-CORP-Somebody/Main Character"
+												  << "CORP-Somebody/Main Character";
+		QTest::newRow("dots") << "FRT-.C.RP-Somebody"
+							  << ".C.RP-Somebody";
+		QTest::newRow("Chinese name") << QStringLiteral("TEST-CORP-\u6f2b\u753b/Main")
+									  << QStringLiteral("CORP-\u6f2b\u753b/Main");
+		QTest::newRow("spaces") << "FRT - CORP - Somebody"
+								<< "CORP - Somebody";
+		QTest::newRow("hyphen in the name") << "FRT-CORP-Mary-Ann"
+											<< "CORP-Mary-Ann";
+		QTest::newRow("no corporation") << "FRT-Somebody"
+										<< "FRT-Somebody";
+		QTest::newRow("no name") << "FRT-CORP-"
+								 << "FRT-CORP-";
+		QTest::newRow("no tickers") << "Ann-Marie-Smith"
+									<< "Ann-Marie-Smith";
+		QTest::newRow("no hyphen") << "Somebody"
+								   << "Somebody";
+	}
+
+	void allianceIsHidden() {
+		QFETCH(QString, name);
+		QFETCH(QString, displayed);
+
+		QCOMPARE(OverlayUser::withoutAlliance(name), displayed);
+	}
+
+	void channelsHaveHeadings() {
+		setNames({ SHORT_NAME, LONG_NAME, QStringLiteral("Bob") });
+		Channel *other = Channel::add(1, "Other");
+		m_channel->addChannel(other);
+		Fixture fixture;
+		fixture.settings.osShow = OverlaySettings::Active;
+		for (unsigned int session : { 2u, 3u }) {
+			ClientUser::get(session)->setTalking(Settings::Talking);
+		}
+
+		// Everybody is in the own channel and no other one can be heard
+		fixture.overlay.updateUsers();
+		QCOMPARE(fixture.users().size(), 3);
+		QCOMPARE(fixture.headings().size(), 0);
+		const qreal width = fixture.overlay.sceneBoundingRect().width();
+
+		// The own channel gets a heading as soon as somebody else could be heard
+		Global::get().channelListenerManager->addListener(1, 1);
+		fixture.overlay.updateUsers();
+		QCOMPARE(fixture.headings().size(), 1);
+
+		other->addClientUser(ClientUser::get(2));
+		fixture.overlay.updateUsers();
+		QCOMPARE(fixture.headings().size(), 2);
+		// Rounding and the borders of the boxes
+		QVERIFY(qAbs(fixture.overlay.sceneBoundingRect().width() - width) <= 2);
+
+		const qreal secondHeading = fixture.headings()[1]->y();
+		int above                 = 0;
+		for (const OverlayUser *user : fixture.users()) {
+			above += user->y() < secondHeading;
+		}
+		QCOMPARE(above, 2);
+
+		fixture.settings.bGroupByChannel = false;
+		fixture.overlay.updateUsers();
+		QCOMPARE(fixture.headings().size(), 0);
+		fixture.draw();
+
+		Global::get().channelListenerManager->removeListener(1, 1);
+		m_channel->addClientUser(ClientUser::get(2));
+		setNames({});
+		Channel::remove(other);
+		delete other;
+	}
+
+	void oldPresetGetsReplaced() {
+		const OverlaySettings current;
+
+		nlohmann::json json = current;
+		json.erase("group_by_channel");
+		json.erase("hide_alliance");
+		json["username_rectangle"]  = QRectF(0.015625, -0.015625, 0.25, 0.03125);
+		json["mute_deaf_rectangle"] = QRectF(0.234375, -0.015625, 0.03125, 0.03125);
+		json["mute_deaf_alignment"] = static_cast< int >(Qt::AlignRight | Qt::AlignVCenter);
+		QVERIFY(json.get< OverlaySettings >() == current);
+
+		// Areas that have been changed by the user
+		const QRectF name(0.015625, -0.015625, 0.5, 0.03125);
+		json["username_rectangle"]    = name;
+		json["show_channel"]          = true;
+		const OverlaySettings changed = json;
+		QCOMPARE(changed.qrfUserName, name);
+		QVERIFY(changed.qrfMutedDeafened != current.qrfMutedDeafened);
+		QVERIFY(!changed.bGroupByChannel);
+	}
+
 	void iconDoesNotCoverTheName_data() {
 		QTest::addColumn< int >("alignment");
 		QTest::addColumn< QRectF >("icon");
@@ -214,6 +326,7 @@ private slots:
 		QFETCH(QRectF, icon);
 
 		OverlaySettings settings;
+		settings.qrfUserName      = QRectF(0.015625, -0.015625, 0.25, 0.03125);
 		settings.qaUserName       = static_cast< Qt::Alignment >(alignment) | Qt::AlignVCenter;
 		settings.qrfMutedDeafened = icon;
 

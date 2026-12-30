@@ -8048,6 +8048,14 @@ Prevents the client from sending potentially identifying information about the o
         <source>Failed to create communication with overlay at %2: %1. No overlay will be available.</source>
         <translation>在 %2：%1 与游戏内界面建立通信失败。游戏内界面将不可用。</translation>
     </message>
+    <message>
+        <source>Your channel</source>
+        <translation>你所在的频道</translation>
+    </message>
+    <message>
+        <source>Channel you listen to</source>
+        <translation>你监听的频道</translation>
+    </message>
 </context>
 <context>
     <name>OverlayClient</name>
@@ -8110,6 +8118,14 @@ Prevents the client from sending potentially identifying information about the o
     <message>
         <source>Amount of seconds users remain active after talking:</source>
         <translation>用户停止说话后保持活跃状态的秒数：</translation>
+    </message>
+    <message>
+        <source>Group by channel</source>
+        <translation>按频道分组</translation>
+    </message>
+    <message>
+        <source>Hide alliance in names</source>
+        <translation>名字里隐藏联盟</translation>
     </message>
 </context>
 <context>
