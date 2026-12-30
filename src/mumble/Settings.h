@@ -151,6 +151,9 @@ struct OverlaySettings {
 	bool bFps           = false;
 	bool bTime          = false;
 
+	/// Whether names like "ALLIANCE-CORP-Name" are displayed without the alliance
+	bool bHideAlliance = true;
+
 	qreal fUserName              = 0.0f;
 	qreal fChannel               = 0.0f;
 	qreal fMutedDeafened         = 0.5f;

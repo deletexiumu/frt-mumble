@@ -17,6 +17,7 @@
 #include "Global.h"
 #include "GlobalShortcut.h"
 
+#include <QtCore/QRegularExpression>
 #include <QtGui/QImageReader>
 
 OverlayUserLayout::OverlayUserLayout(const OverlaySettings &settings, qreal scale, qreal nameWidth)
@@ -218,7 +219,7 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 		if (cuUser)
 			qsName = cuUser->qsName;
 
-		OverlayTextLine tl(qsName, os->qfUserName);
+		OverlayTextLine tl(os->bHideAlliance ? withoutAlliance(qsName) : qsName, os->qfUserName);
 		for (int i = 0; i < NAME_COUNT; ++i) {
 			qgpiName[i]->setPixmap(tl.createPixmap(maxNameWidth, roundToUInt(os->qrfUserName.height() * scaleFactor),
 												   os->qcUserName[static_cast< std::size_t >(i)], Qt::ElideLeft));
@@ -306,6 +307,15 @@ void OverlayUser::updateUser(unsigned int maxNameWidth) {
 	qgpiBox->setVisible(os->bBox);
 
 	setOpacity(os->fUser[tsColor]);
+}
+
+QString OverlayUser::withoutAlliance(const QString &name) {
+	// The tickers of alliances and corporations have up to five characters
+	static const QRegularExpression alliance(
+		QStringLiteral("^\\s*[\\p{Lu}\\p{N}.]{1,5}\\s*-\\s*(?=[^-/\\s]{1,5}\\s*-\\s*[^-\\s])"),
+		QRegularExpression::UseUnicodePropertiesOption);
+	const QRegularExpressionMatch match = alliance.match(name);
+	return match.hasMatch() ? name.mid(match.capturedLength()) : name;
 }
 
 QRectF OverlayUser::scaledRect(const QRectF &qr, qreal scale) {

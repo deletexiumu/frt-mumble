@@ -69,6 +69,8 @@ public:
 	void setLayout(const OverlayUserLayout &layout);
 
 	int type() const Q_DECL_OVERRIDE;
+	/// @returns The given name without the alliance if it looks like "ALLIANCE-CORP-Name", otherwise the whole name
+	static QString withoutAlliance(const QString &name);
 	static QRectF scaledRect(const QRectF &qr, qreal scale);
 	static QPointF alignedPosition(const QRectF &box, const QRectF &item, Qt::Alignment a);
 };

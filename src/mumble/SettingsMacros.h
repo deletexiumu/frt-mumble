@@ -285,6 +285,7 @@
 	PROCESS(overlay, OVERLAY_BOX_FILL_COLOR_KEY, qcBoxFill)              \
 	PROCESS(overlay, OVERLAY_SHOW_USERNAME_KEY, bUserName)               \
 	PROCESS(overlay, OVERLAY_SHOW_CHANNEL_KEY, bChannel)                 \
+	PROCESS(overlay, OVERLAY_HIDE_ALLIANCE_KEY, bHideAlliance)           \
 	PROCESS(overlay, OVERLAY_SHOW_MUTEDEAF_KEY, bMutedDeafened)          \
 	PROCESS(overlay, OVERLAY_SHOW_AVATAR_KEY, bAvatar)                   \
 	PROCESS(overlay, OVERLAY_SHOW_BOX_KEY, bBox)                         \

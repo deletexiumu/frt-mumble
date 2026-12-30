@@ -197,6 +197,37 @@ private slots:
 		QVERIFY2(SCENE.adjusted(-3, -3, 3, 3).contains(overlay), QTest::toString(overlay));
 	}
 
+	void allianceIsHidden_data() {
+		QTest::addColumn< QString >("name");
+		QTest::addColumn< QString >("displayed");
+
+		QTest::newRow("alliance and corporation") << "FRT-CORP-Somebody/Main Character"
+												  << "CORP-Somebody/Main Character";
+		QTest::newRow("dots") << "FRT-.C.RP-Somebody"
+							  << ".C.RP-Somebody";
+		QTest::newRow("Chinese name") << QStringLiteral("TEST-CORP-\u6f2b\u753b/Main")
+									  << QStringLiteral("CORP-\u6f2b\u753b/Main");
+		QTest::newRow("spaces") << "FRT - CORP - Somebody"
+								<< "CORP - Somebody";
+		QTest::newRow("hyphen in the name") << "FRT-CORP-Mary-Ann"
+											<< "CORP-Mary-Ann";
+		QTest::newRow("no corporation") << "FRT-Somebody"
+										<< "FRT-Somebody";
+		QTest::newRow("no name") << "FRT-CORP-"
+								 << "FRT-CORP-";
+		QTest::newRow("no tickers") << "Ann-Marie-Smith"
+									<< "Ann-Marie-Smith";
+		QTest::newRow("no hyphen") << "Somebody"
+								   << "Somebody";
+	}
+
+	void allianceIsHidden() {
+		QFETCH(QString, name);
+		QFETCH(QString, displayed);
+
+		QCOMPARE(OverlayUser::withoutAlliance(name), displayed);
+	}
+
 	void iconDoesNotCoverTheName_data() {
 		QTest::addColumn< int >("alignment");
 		QTest::addColumn< QRectF >("icon");

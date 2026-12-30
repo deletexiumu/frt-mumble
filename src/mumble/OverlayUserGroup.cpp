@@ -115,6 +115,10 @@ void OverlayUserGroup::contextMenuEvent(QGraphicsSceneContextMenuEvent *e) {
 		qmShow->addAction(OverlayClient::tr("Configure recently active time (%1 seconds)...").arg(os->uiActiveTime));
 	qaConfigureRecentlyActiveTime->setEnabled(os->osShow == OverlaySettings::Active);
 
+	QAction *qaHideAlliance = qm.addAction(OverlayClient::tr("Hide alliance in names"));
+	qaHideAlliance->setCheckable(true);
+	qaHideAlliance->setChecked(os->bHideAlliance);
+
 	QMenu *qmColumns = qm.addMenu(OverlayClient::tr("Columns"));
 	QAction *qaColumns[6];
 	for (unsigned int i = 1; i <= 5; ++i) {
@@ -182,6 +186,9 @@ void OverlayUserGroup::contextMenuEvent(QGraphicsSceneContextMenuEvent *e) {
 			os->uiActiveTime = newValue;
 		}
 		updateUsers();
+	} else if (act == qaHideAlliance) {
+		os->bHideAlliance = !os->bHideAlliance;
+		updateLayout();
 	} else if (act == qaSortAlphabetically) {
 		os->osSort = OverlaySettings::Alphabetical;
 		updateUsers();
