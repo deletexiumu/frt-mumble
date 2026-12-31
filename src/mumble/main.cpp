@@ -26,7 +26,6 @@
 #include "Channel.h"
 #include "ChannelListenerManager.h"
 #include "ClientUser.h"
-#include "CrashReporter.h"
 #include "License.h"
 #include "MumbleApplication.h"
 #include "NetworkConfig.h"
@@ -56,8 +55,10 @@
 #include <QLocale>
 #include <QScreen>
 #include <QSslCertificate>
+#include <QtCore/QFile>
 #include <QtCore/QProcess>
 #include <QtGui/QDesktopServices>
+#include <QtNetwork/QNetworkAccessManager>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QTextBrowser>
 
@@ -657,11 +658,8 @@ int main(int argc, char **argv) {
 
 	Global::get().nam = new QNetworkAccessManager();
 
-#ifndef NO_CRASH_REPORT
-	CrashReporter *cr = new CrashReporter();
-	cr->run();
-	delete cr;
-#endif
+	// A crash leaves a dump of the process memory, which may hold passwords and keys
+	QFile::remove(Global::get().qdBasePath.filePath(QLatin1String("mumble.dmp")));
 
 	// Initialize database
 	Global::get().db = new Database(QLatin1String("main"));

@@ -35,10 +35,6 @@ elseif(APPLE)
 	option(coreaudio "Build support for CoreAudio." ON)
 endif()
 
-if(WIN32 OR APPLE)
-	option(crash-report "Include support for reporting crashes to the Mumble developers." ON)
-endif()
-
 if(MSVC)
 	option(elevation "Set \"uiAccess=true\", required for global shortcuts to work with privileged applications. Requires the client's executable to be signed with a trusted code signing certificate." OFF)
 endif()
@@ -747,16 +743,6 @@ elseif(APPLE)
 	target_link_libraries(mumble_client_lib
 		PUBLIC "-framework AVFoundation"
 	)
-endif()
-
-if(crash-report)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"CrashReporter.cpp"
-			"CrashReporter.h"
-	)
-else()
-	target_compile_definitions(mumble_client_lib PUBLIC "NO_CRASH_REPORT")
 endif()
 
 if(live-translate)
