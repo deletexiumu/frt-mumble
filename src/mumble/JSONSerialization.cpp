@@ -134,14 +134,6 @@ void to_json(nlohmann::json &j, const Settings &settings) {
 		j["messages"]["sounds"] = settings.qmMessageSounds;
 	}
 
-	if (settings.qmLCDDevices != defaultValues.qmLCDDevices) {
-		j["lcd"]["devices"] = settings.qmLCDDevices;
-	}
-
-	if (settings.qhPluginSettings != defaultValues.qhPluginSettings) {
-		j["plugins"] = settings.qhPluginSettings;
-	}
-
 	if (settings.os != defaultValues.os) {
 		j["overlay"] = settings.os;
 	}
@@ -211,14 +203,6 @@ void from_json(const nlohmann::json &j, Settings &settings) {
 	}
 	if (json.contains("messages") && json.at("messages").contains("sounds")) {
 		settings.qmMessageSounds = json.at("messages").at("sounds");
-	}
-
-	if (json.contains("lcd") && json.at("lcd").contains("devices")) {
-		settings.qmLCDDevices = json.at("lcd").at("devices");
-	}
-
-	if (json.contains("plugins")) {
-		settings.qhPluginSettings = json.at("plugins");
 	}
 
 	if (json.contains("overlay")) {
@@ -376,20 +360,6 @@ void from_json(const nlohmann::json &j, Shortcut &shortcut) {
 	j.at("index").get_to(shortcut.iIndex);
 	j.at("buttons").get_to(shortcut.qlButtons);
 	j.at("data").get_to(shortcut.qvData);
-}
-
-void to_json(nlohmann::json &j, const PluginSetting &setting) {
-	j["path"]                        = setting.path;
-	j["enabled"]                     = setting.enabled;
-	j["positional_data_enabled"]     = setting.positionalDataEnabled;
-	j["keyboard_monitoring_allowed"] = setting.allowKeyboardMonitoring;
-}
-
-void from_json(const nlohmann::json &j, PluginSetting &setting) {
-	j.at("path").get_to(setting.path);
-	j.at("enabled").get_to(setting.enabled);
-	j.at("positional_data_enabled").get_to(setting.positionalDataEnabled);
-	j.at("keyboard_monitoring_allowed").get_to(setting.allowKeyboardMonitoring);
 }
 
 void to_json(nlohmann::json &j, const QByteArray &byteArray) {

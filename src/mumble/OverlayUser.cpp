@@ -17,6 +17,7 @@
 #include "Global.h"
 #include "GlobalShortcut.h"
 
+#include <QtCore/QBuffer>
 #include <QtCore/QRegularExpression>
 #include <QtGui/QImageReader>
 

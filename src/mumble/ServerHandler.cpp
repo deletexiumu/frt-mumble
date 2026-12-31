@@ -36,6 +36,7 @@
 #include "crypto/CryptStateOCB2.h"
 
 #include <QPainter>
+#include <QtCore/QBuffer>
 #include <QtCore/QtEndian>
 #include <QtGui/QImageReader>
 #include <QtNetwork/QSslConfiguration>
@@ -787,9 +788,6 @@ void ServerHandler::serverConnectionClosed(QAbstractSocket::SocketError err, con
 		}
 	}
 
-	// Having 2 signals here that basically fire at the same time is wanted behavior!
-	// See the documentation of "aboutToDisconnect" for an explanation.
-	emit aboutToDisconnect(err, reason);
 	emit disconnected(err, reason);
 
 	exit(0);

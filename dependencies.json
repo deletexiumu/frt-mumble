@@ -1,23 +1,9 @@
 {
 	"dependencies": [
 		{
-			"name": "ALSA",
-			"website": "https://alsa-project.org",
-			"license": "LGPL-2.1-only"
-		},
-		{
 			"name": "arc4random_uniform",
 			"website": "https://www.openbsd.org",
 			"license": "ISC"
-		},
-		{
-			"name": "AVAHI",
-			"website": "https://avahi.org",
-			"components": [
-				"avahi-compat-libdns_sd",
-				"AvahiCompatLibDNSsd"
-			],
-			"license": "LGPL-2.1-only"
 		},
 		{
 			"name": "Boost",
@@ -71,24 +57,9 @@
 			"license": "GPL-2.0-only"
 		},
 		{
-			"name": "Ice",
-			"website": "https://zeroc.com/ice",
-			"license": "GPL-2.0-only"
-		},
-		{
-			"name": "MariaDB",
-			"website": "https://mariadb.org",
-			"license": "LGPL-2.1-or-later"
-		},
-		{
 			"name": "MinHook",
 			"license": "BSD-2-Clause",
 			"source_code": "https://github.com/TsudaKageyu/minhook"
-		},
-		{
-			"name": "MySQL",
-			"website": "https://www.mysql.com",
-			"license": "GPL-1.0+"
 		},
 		{
 			"name": "nlohmann_json",
@@ -134,11 +105,6 @@
 			"license": "BSL-1.0"
 		},
 		{
-			"name": "PostgreSQL",
-			"website": "https://www.postgresql.org",
-			"license": "PostgreSQL"
-		},
-		{
 			"name": "Protobuf",
 			"website": "https://protobuf.dev",
 			"license": "BSD-3-Clause"
@@ -147,11 +113,6 @@
 			"name": "Python",
 			"website": "https://www.python.org",
 			"license": "PSF-2.0"
-		},
-		{
-			"name": "QQBonjour",
-			"website": "https://doc.qt.io/archives/qq/qq23-bonjour.html",
-			"license": "BSD-3-Clause"
 		},
 		{
 			"name": "Qt-Translations",
@@ -207,27 +168,11 @@
 			"cmake_target": "SndFile::sndfile"
 		},
 		{
-			"name": "Soci",
-			"license": "BSL-1.0",
-			"source_code": "https://github.com/SOCI/soci.git",
-			"tracked_version": "v4.1.4",
-			"cmake_target": "SOCI::SOCI"
-		},
-		{
 			"name": "spdlog",
 			"license": "MIT",
 			"source_code": "https://github.com/gabime/spdlog.git",
 			"tracked_version": "v1.17.0",
 			"cmake_target": "spdlog::spdlog"
-		},
-		{
-			"name": "speech-dispatcher",
-			"components": [
-				"speechd",
-				"SpeechDispatcher"
-			],
-			"license": "LGPL-2.1-or-later",
-			"source_code": "https://github.com/brailcom/speechd"
 		},
 		{
 			"name": "SpeexDSP",
@@ -259,16 +204,6 @@
 			"name": "Vulkan",
 			"website": "https://www.vulkan.org",
 			"license": "Apache-2.0"
-		},
-		{
-			"name": "X11",
-			"website": "https://www.x.org",
-			"license": "X11"
-		},
-		{
-			"name": "XInputCheck",
-			"website": "https://www.libsdl.org",
-			"license": "Zlib"
 		},
 		{
 			"name": "ZLib",

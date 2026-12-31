@@ -174,11 +174,6 @@ ShortcutTargetDialog::ShortcutTargetDialog(const ShortcutTarget &st, QWidget *pw
 	stTarget = st;
 	setupUi(this);
 
-
-	// Load current shortcut configuration
-	qcbForceCenter->setChecked(st.bForceCenter);
-	qgbModifiers->setVisible(true);
-
 	if (st.bCurrentSelection) {
 		qcbTarget->setCurrentIndex(Target::SELECTION);
 		qswStack->setCurrentWidget(qwSelectionPage);
@@ -310,8 +305,6 @@ void ShortcutTargetDialog::accept() {
 		stTarget.bLinks    = qcbLinks->isChecked();
 		stTarget.bChildren = qcbChildren->isChecked();
 	}
-
-	stTarget.bForceCenter = qcbForceCenter->isChecked();
 
 	stTarget.qlUsers.clear();
 	stTarget.qsGroup.clear();
@@ -632,8 +625,6 @@ GlobalShortcutConfig::GlobalShortcutConfig(Settings &st) : ConfigWidget(st) {
 
 	qcbEnableGlobalShortcuts->setVisible(canDisable);
 
-	qlWaylandNote->setVisible(false);
-
 #ifdef Q_OS_MACOS
 	// Help Mac users enable accessibility access for Mumble...
 	label->setText(tr("<b>Shortcuts don't work at the moment, including push-to-talk.</b> macOS has to allow Mumble to "
@@ -774,8 +765,6 @@ void GlobalShortcutConfig::load(const Settings &r) {
 	}
 
 	qcbEnableUIAccess->setChecked(r.bEnableUIAccess);
-	qcbEnableGKey->setChecked(r.bEnableGKey);
-	qcbEnableXboxInput->setChecked(r.bEnableXboxInput);
 
 	qcbEnableGlobalShortcuts->setCheckState(r.bShortcutEnable ? Qt::Checked : Qt::Unchecked);
 	on_qcbEnableGlobalShortcuts_stateChanged(qcbEnableGlobalShortcuts->checkState());
@@ -789,13 +778,7 @@ void GlobalShortcutConfig::save() const {
 	bool oldUIAccess  = s.bEnableUIAccess;
 	s.bEnableUIAccess = qcbEnableUIAccess->checkState() == Qt::Checked;
 
-	bool oldGKey  = s.bEnableGKey;
-	s.bEnableGKey = qcbEnableGKey->checkState() == Qt::Checked;
-
-	bool oldXboxInput  = s.bEnableXboxInput;
-	s.bEnableXboxInput = qcbEnableXboxInput->checkState() == Qt::Checked;
-
-	if (s.bEnableUIAccess != oldUIAccess || s.bEnableGKey != oldGKey || s.bEnableXboxInput != oldXboxInput) {
+	if (s.bEnableUIAccess != oldUIAccess) {
 		s.requireRestartToApply = true;
 	}
 

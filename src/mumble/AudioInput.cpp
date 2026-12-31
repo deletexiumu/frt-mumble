@@ -5,13 +5,11 @@
 
 #include "AudioInput.h"
 
-#include "API.h"
 #include "AudioOutput.h"
 #include "MainWindow.h"
 #include "MumbleProtocol.h"
 #include "NetworkConfig.h"
 #include "PacketDataStream.h"
-#include "PluginManager.h"
 #include "ServerHandler.h"
 #include "User.h"
 #include "Utils.h"
@@ -774,8 +772,7 @@ void AudioInput::setMaxBandwidth(int bitspersec) {
 }
 
 int AudioInput::getNetworkBandwidth(int bitrate, int frames) {
-	int overhead = 20 + 8 + 4 + 1 + 2 + (Global::get().s.bTransmitPosition ? 12 : 0)
-				   + (NetworkConfig::TcpModeEnabled() ? 12 : 0) + frames;
+	int overhead = 20 + 8 + 4 + 1 + 2 + (NetworkConfig::TcpModeEnabled() ? 12 : 0) + frames;
 	overhead *= (800 / frames);
 	int bw = overhead + bitrate;
 
@@ -991,8 +988,7 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 	// instance this could mean we're currently whispering
 	bool isPTT = Global::get().iPushToTalk > 0;
 
-	const bool continuous = Global::get().s.atTransmit == Settings::Continuous
-							|| API::PluginData::get().overwriteMicrophoneActivation.load();
+	const bool continuous = Global::get().s.atTransmit == Settings::Continuous;
 	if (!continuous && Global::get().s.atTransmit == Settings::PushToTalk) {
 		bool doublePush = Global::get().s.uiDoublePush > 0
 						  && ((Global::get().uiDoublePush < Global::get().s.uiDoublePush)
@@ -1240,10 +1236,6 @@ void AudioInput::encodeAudioFrame(AudioChunk chunk) {
 	EncodingOutputBuffer buffer;
 	Q_ASSERT(buffer.size() >= static_cast< size_t >(iAudioQuality / 100 * iAudioFrames / 8));
 
-	assert(iFrameSize % iMicChannels == 0);
-	const unsigned int samplesPerChannel = iFrameSize / iMicChannels;
-	emit audioInputEncountered(psSource, samplesPerChannel, iMicChannels, SAMPLE_RATE, bIsSpeech);
-
 	if (bIsSpeech && Global::get().s.detectVoiceProblems) {
 		// Others can only echo what they hear
 		std::array< float, iFrameSize > transmitted;
@@ -1343,17 +1335,6 @@ void AudioInput::flushCheck(const QByteArray &frame, bool terminator, std::int32
 	iBufferedFrames = 0;
 
 	audioData.frameNumber = static_cast< std::size_t >(iFrameCounter - frames);
-
-	if (Global::get().s.bTransmitPosition && Global::get().pluginManager && !Global::get().bCenterPosition
-		&& Global::get().pluginManager->fetchPositionalData()) {
-		Position3D currentPos = Global::get().pluginManager->getPositionalData().getPlayerPos();
-
-		audioData.position[0] = currentPos.x;
-		audioData.position[1] = currentPos.y;
-		audioData.position[2] = currentPos.z;
-
-		audioData.containsPositionalData = true;
-	}
 
 	assert(m_codec == Protocol::AudioCodec::Opus);
 	// In Opus mode we only expect a single frame per packet

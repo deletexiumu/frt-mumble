@@ -37,7 +37,6 @@ everything each time, the workflow keeps these in the runner's tool cache
 - the prebuilt dependencies (`mumble_env.<triplet>.<commit>`)
 - the compiler cache (`ccache`, at most 5 GB)
 - CMake's FetchContent downloads (`fetchcontent`, e.g. the RNNoise model)
-- the ASIO and G15 SDK archives (`downloads`)
 - cargo's target directory for DeepFilterNet3 (`cargo-target`): a clean build of the crate
   took 2-4 minutes
 - on Windows, the VC redist installer that goes into the installer (`vc_redist`, one copy per address and

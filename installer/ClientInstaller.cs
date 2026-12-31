@@ -20,7 +20,6 @@ using WixSharp.CommonTasks;
 
 public struct Features {
 	public bool overlay;
-	public bool g15;
 	public bool rnnoise;
 }
 
@@ -36,61 +35,9 @@ public class ClientInstaller : MumbleInstall {
 
 	public ClientInstaller(string version, string arch, Features features) {
 		List<string> binaries = new List<string>();
-		string[] plugins = {
-			"amongus.dll",
-			"aoc.dll",
-			"arma2.dll",
-			"bf1.dll",
-			"bf2.dll",
-			"bf3.dll",
-			"bf4.dll",
-			"bf4_x86.dll",
-			"bf1942.dll",
-			"bf2142.dll",
-			"bfbc2.dll",
-			"bfheroes.dll",
-			"blacklight.dll",
-			"borderlands.dll",
-			"borderlands2.dll",
-			"breach.dll",
-			"cod2.dll",
-			"cod4.dll",
-			"cod5.dll",
-			"codmw2.dll",
-			"codmw2so.dll",
-			"cs.dll",
-			"dys.dll",
-			"etqw.dll",
-			"ffxiv.dll",
-			"ffxiv_x64.dll",
-			"gmod.dll",
-			"grounded.dll",
-			"gtaiv.dll",
-			"gtasa.dll",
-			"gtav.dll",
-			"gw.dll",
-			"insurgency.dll",
-			"jc2.dll",
-			"link.dll",
-			"lol.dll",
-			"lotro.dll",
-			"ql.dll",
-			"remnant2.dll",
-			"rl.dll",
-			"se.dll",
-			"sr.dll",
-			"teardown.dll",
-			"ut3.dll",
-			"ut99.dll",
-			"ut2004.dll",
-			"wolfet.dll",
-			"wow.dll",
-			"wow_x64.dll"
-		};
 
 		string[] licenses = {
 			"qt.txt",
-			"portaudio.txt",
 			"gpl.txt",
 			"speex.txt",
 			"lgpl.txt",
@@ -115,10 +62,6 @@ public class ClientInstaller : MumbleInstall {
 				binaries.Add("mumble_ol_helper_x64.exe");
 				binaries.Add("mumble_ol_x64.dll");
 			}
-
-			if (features.g15) {
-				binaries.Add("mumble-g15-helper.exe");
-			}
 		} else if (arch == "x86") {
 			// 32 bit
 			this.Platform = WixSharp.Platform.x86;
@@ -135,10 +78,6 @@ public class ClientInstaller : MumbleInstall {
 				binaries.Add("mumble_ol.dll");
 				binaries.Add("mumble_ol_helper.exe");
 			}
-
-			if (features.g15) {
-				binaries.Add("mumble-g15-helper.exe");
-			}
 		}
 
 		this.Name = ClientInstaller.s_Name;
@@ -150,7 +89,6 @@ public class ClientInstaller : MumbleInstall {
 		var progsDir = new Dir(@"%ProgramFiles%");
 		var productDir = new Dir("frtble");
 		var installDir = new Dir("client");
-		var pluginDir = new Dir("plugins");
 		var licenseDir = new Dir("licenses");
 		var menuDir = new Dir(@"%ProgramMenu%");
 		var desktopDir = new Dir(@"%Desktop%");
@@ -166,11 +104,10 @@ public class ClientInstaller : MumbleInstall {
 
 		var binaryFiles = new File[binaries.Count];
 		var licenseFiles = new File[licenses.Length];
-		var pluginFiles = new File[plugins.Length];
 
 		for (int i = 0; i < binaries.Count; i++) {
 			if (binaries[i] == "mumble.exe") {
-				binaryFiles[i] = new File(new Id("mumble.exe"), @"..\..\" + binaries[i], new FileAssociation("mumble_plugin", "application/mumble", "Open", "\"%1\""));
+				binaryFiles[i] = new File(new Id("mumble.exe"), @"..\..\" + binaries[i]);
 			} else {
 				binaryFiles[i] = new File(@"..\..\" + binaries[i]);
 			}
@@ -180,16 +117,11 @@ public class ClientInstaller : MumbleInstall {
 			licenseFiles[i] = new File(@"..\..\licenses\" + licenses[i]);
 		}
 
-		for (int i = 0; i < plugins.Length; i++) {
-			pluginFiles[i] = new File(@"..\..\plugins\" + plugins[i]);
-		}
-
 		installDir.Files = binaryFiles;
 		licenseDir.Files = licenseFiles;
-		pluginDir.Files = pluginFiles;
 
 		menuDir.Dirs = new Dir[] { shortcutDir };
-		installDir.Dirs = new Dir[] { licenseDir, pluginDir };
+		installDir.Dirs = new Dir[] { licenseDir };
 		productDir.Dirs = new Dir[] { installDir };
 		progsDir.Dirs = new Dir[] { productDir};
 
@@ -232,10 +164,6 @@ class BuildInstaller
 
 			if (args[i] == "--vc-redist-required") {
 				vcRedistRequired = args[i + 1];
-			}
-
-			if (args[i] == "--g15") {
-				features.g15 = true;
 			}
 
 			if (args[i] == "--overlay") {

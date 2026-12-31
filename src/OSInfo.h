@@ -6,21 +6,13 @@
 #ifndef MUMBLE_OSINFO_H_
 #define MUMBLE_OSINFO_H_
 
-#include <QtCore/QList>
 #include <QtCore/QString>
-
-class QDomDocument;
-class QDomElement;
-class QHostAddress;
 
 class OSInfo {
 public:
 	/// If \p build is false, returns the operating system architecture.
 	/// If \p build is true, returns the build architecture.
 	static QString getArchitecture(const bool build);
-
-	/// Returns an hash generated from the primary network interface's MAC address.
-	static QString getMacHash(const QList< QHostAddress > & = QList< QHostAddress >());
 
 	/// Returns the operating system's basename.
 	/// Examples: "Windows", "Linux", "macOS", "FreeBSD", "Unknown", etc.
@@ -38,8 +30,6 @@ public:
 	/// Returns the operating system's version.
 	/// Examples: "10.0.19042.1", "10.16.0 20C69"
 	static QString getOSVersion();
-
-	static void fillXml(QDomDocument &doc, QDomElement &root, const QList< QHostAddress > & = {});
 };
 
 #endif

@@ -8,7 +8,6 @@
 
 #include "MumbleProtocol.h"
 
-#include <array>
 #include <span>
 #include <vector>
 
@@ -21,9 +20,6 @@ public:
 	bool isLastFrame() const;
 
 	float getVolumeAdjustment() const;
-
-	bool containsPositionalInformation() const;
-	const std::array< float, 3 > &getPositionalInformation() const;
 
 	mumble::Protocol::audio_context_t getContext() const;
 
@@ -42,8 +38,6 @@ private:
 	bool m_isLastFrame                               = false;
 	mumble::Protocol::audio_context_t m_audioContext = mumble::Protocol::AudioContext::INVALID;
 	float m_volumeAdjustment                         = 1.0f;
-	bool m_containsPosition                          = false;
-	std::array< float, 3 > m_position;
 };
 
 #endif // MUMBLE_MUMBLE_AUDIOCACHE_H_

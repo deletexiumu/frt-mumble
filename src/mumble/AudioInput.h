@@ -295,15 +295,6 @@ signals:
 	void doDeaf();
 	void doMute();
 	void doMuteCue();
-	/// A signal emitted if audio input is being encountered
-	///
-	/// @param inputPCM The encountered input PCM
-	/// @param sampleCount The amount of samples in the input
-	/// @param channelCount The amount of channels in the input
-	/// @param sampleRate The used sample rate in Hz
-	/// @param isSpeech Whether Mumble considers the input to be speech
-	void audioInputEncountered(short *inputPCM, unsigned int sampleCount, unsigned int channelCount,
-							   unsigned int sampleRate, bool isSpeech);
 
 public:
 	/// While at least one instance exists, the microphone input is processed even when it can't be transmitted, so

@@ -181,7 +181,6 @@ reformat anything under `3rdparty/`. CI also rejects CRLF line endings.
 | `src/mumble/` | the client |
 | `src/crypto/` | cryptography |
 | `src/tests/` | tests |
-| `plugins/` | positional-audio plugins and the plugin API headers |
 | `overlay*/` | in-game overlay |
 | `3rdparty/` | external libraries, mostly git submodules. Do not edit |
 | `docs/dev/` | developer documentation |
@@ -212,7 +211,7 @@ list. If the change is one of the main features, also update the summary in all
 
 Before finishing a change, check whether anything in `docs/` describes what
 you touched (the network protocol in `docs/dev/network-protocol/`, the Ice
-interface, the plugin API, the database layout, build options, …) and whether
+interface, the database layout, build options, …) and whether
 that description is now wrong:
 
 ```

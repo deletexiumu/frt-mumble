@@ -10,10 +10,6 @@
 
 #include "Global.h"
 
-#ifdef USE_GKEY
-#	include "GKey.h"
-#endif
-
 #include "win.h"
 
 #include <algorithm>
@@ -108,76 +104,6 @@ Q_DECLARE_METATYPE(InputKeyboard)
 enum class InputMouse { Left = 1, Right, Middle, Side_1, Side_2 };
 Q_DECLARE_METATYPE(InputMouse)
 
-#ifdef USE_XBOXINPUT
-struct InputXinput {
-	uint8_t device;
-	uint8_t code;
-
-	friend QDataStream &operator<<(QDataStream &stream, const InputXinput &output) {
-		stream << static_cast< qint8 >(output.device);
-		stream << static_cast< qint8 >(output.code);
-
-		return stream;
-	}
-
-	friend QDataStream &operator>>(QDataStream &stream, InputXinput &input) {
-		quint8 device;
-		quint8 code;
-
-		stream >> device;
-		stream >> code;
-
-		input.device = static_cast< uint8_t >(device);
-		input.code   = static_cast< uint8_t >(code);
-
-		return stream;
-	}
-
-	bool operator==(const InputXinput &rhs) const { return this->device == rhs.device && this->code == rhs.code; }
-
-	bool operator<(const InputXinput &rhs) const { return this->device < rhs.device && this->code < rhs.code; }
-};
-Q_DECLARE_METATYPE(InputXinput)
-#endif
-#ifdef USE_GKEY
-struct InputGkey {
-	bool keyboard;
-	uint8_t button;
-	uint8_t mode;
-
-	friend QDataStream &operator<<(QDataStream &stream, const InputGkey &output) {
-		stream << output.keyboard;
-		stream << static_cast< qint8 >(output.button);
-		stream << static_cast< qint8 >(output.mode);
-
-		return stream;
-	}
-
-	friend QDataStream &operator>>(QDataStream &stream, InputGkey &input) {
-		quint8 button;
-		quint8 mode;
-
-		stream >> input.keyboard;
-		stream >> button;
-		stream >> mode;
-
-		input.button = static_cast< uint8_t >(button);
-		input.mode   = static_cast< uint8_t >(mode);
-
-		return stream;
-	}
-
-	bool operator==(const InputGkey &rhs) const {
-		return this->keyboard == rhs.keyboard && this->button == rhs.button && this->mode == rhs.mode;
-	}
-
-	bool operator<(const InputGkey &rhs) const {
-		return this->keyboard < rhs.keyboard && this->button < rhs.button && this->mode < rhs.mode;
-	}
-};
-Q_DECLARE_METATYPE(InputGkey)
-#endif
-
 GlobalShortcutEngine *GlobalShortcutEngine::platformInit() {
 	return new GlobalShortcutWin();
 }
@@ -192,21 +118,12 @@ void GlobalShortcutWin::registerMetaTypes() {
 		qRegisterMetaType< InputHid >();
 		qRegisterMetaType< InputKeyboard >();
 		qRegisterMetaType< InputMouse >();
-#ifdef USE_XBOXINPUT
-		qRegisterMetaType< InputXinput >();
-#endif
-#ifdef USE_GKEY
-		qRegisterMetaType< InputGkey >();
-#endif
 	}
 }
 
 QList< Shortcut > GlobalShortcutWin::migrateSettings(const QList< Shortcut > &oldShortcuts) {
 	constexpr QUuid KEYBOARD_UUID(0x6F1D2B61, 0xD5A0, 0x11CF, 0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00);
 	constexpr QUuid MOUSE_UUID(0x6F1D2B60, 0xD5A0, 0x11CF, 0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00);
-	constexpr QUuid XINPUT_UUID(0xCA3937E3, 0x640C, 0x4D9E, 0x9E, 0xF3, 0x90, 0x3F, 0x8B, 0x4F, 0xBC, 0xAB);
-	constexpr QUuid GKEY_KEYBOARD_UUID(0x153E64E6, 0x98C8, 0x4E03, 0x80, 0xEF, 0x5F, 0xFD, 0x33, 0xD2, 0x5B, 0x8A);
-	constexpr QUuid GKEY_MOUSE_UUID(0xC41E60AF, 0x9022, 0x46CF, 0xBC, 0x39, 0x37, 0x98, 0x10, 0x82, 0xD7, 0x16);
 
 	QList< Shortcut > newShortcuts;
 
@@ -222,14 +139,7 @@ QList< Shortcut > GlobalShortcutWin::migrateSettings(const QList< Shortcut > &ol
 			}
 
 			if (button.userType() == qMetaTypeId< InputHid >() || button.userType() == qMetaTypeId< InputKeyboard >()
-				|| button.userType() == qMetaTypeId< InputMouse >()
-#ifdef USE_XBOXINPUT
-				|| button.userType() == qMetaTypeId< InputXinput >()
-#endif
-#ifdef USE_GKEY
-				|| button.userType() == qMetaTypeId< InputGkey >()
-#endif
-			) {
+				|| button.userType() == qMetaTypeId< InputMouse >()) {
 				// Already in the new format.
 				continue;
 			}
@@ -268,28 +178,6 @@ QList< Shortcut > GlobalShortcutWin::migrateSettings(const QList< Shortcut > &ol
 				}
 
 				button = QVariant::fromValue(static_cast< InputMouse >(value - 2));
-#ifdef USE_XBOXINPUT
-			} else if (uuid == XINPUT_UUID) {
-				InputXinput input;
-				input.device = (value >> 24) & 0xFF;
-				input.code   = value & 0x00FFFFFF;
-
-				button = QVariant::fromValue(input);
-#endif
-#ifdef USE_GKEY
-			} else if (uuid == GKEY_KEYBOARD_UUID) {
-				InputGkey input = {};
-				input.keyboard  = true;
-				input.mode      = value >> 16;
-				input.button    = value & 0xFFFF;
-
-				button = QVariant::fromValue(input);
-			} else if (uuid == GKEY_MOUSE_UUID) {
-				InputGkey input = {};
-				input.button    = value;
-
-				button = QVariant::fromValue(input);
-#endif
 			} else {
 				ok = false;
 				break;
@@ -304,13 +192,7 @@ QList< Shortcut > GlobalShortcutWin::migrateSettings(const QList< Shortcut > &ol
 	return newShortcuts;
 }
 
-GlobalShortcutWin::GlobalShortcutWin()
-	: m_msgQueue(GlobalShortcutWin::QUEUE_CAPACITY)
-#ifdef USE_XBOXINPUT
-	  ,
-	  m_xinputDevices(0), m_xinputLastPacket()
-#endif
-{
+GlobalShortcutWin::GlobalShortcutWin() : m_msgQueue(GlobalShortcutWin::QUEUE_CAPACITY) {
 	// Register the MetaTypes if they have not already been registered (e.g in Settings)
 	registerMetaTypes();
 
@@ -332,32 +214,6 @@ void GlobalShortcutWin::wakeUp() {
 }
 
 void GlobalShortcutWin::run() {
-#ifdef USE_XBOXINPUT
-	if (Global::get().s.bEnableXboxInput) {
-		static_assert(std::numeric_limits< uint8_t >::max() >= XBOXINPUT_MAX_DEVICES,
-					  "Higher XBOXINPUT_MAX_DEVICES than anticipated.");
-
-		m_xinput = std::make_unique< XboxInput >();
-		if (!m_xinput->isValid()) {
-			qWarning("GlobalShortcutWin: Failed to initialize XboxInput!");
-			m_xinput.reset();
-		}
-	}
-#endif
-#ifdef USE_GKEY
-	if (Global::get().s.bEnableGKey) {
-		static_assert(std::numeric_limits< uint8_t >::max() >= GKEY_MAX_KEYBOARD_MODE,
-					  "GKEY_MAX_KEYBOARD_MODE is higher than anticipated.");
-		static_assert(std::numeric_limits< uint8_t >::max() >= GKEY_MAX_MOUSE_BUTTON,
-					  "GKEY_MAX_MOUSE_BUTTON is higher than anticipated.");
-
-		m_gkey = std::make_unique< GKeyLibrary >();
-		if (!m_gkey->isValid()) {
-			qWarning("GlobalShortcutWin: Failed to initialize GKey!");
-			m_gkey.reset();
-		}
-	}
-#endif
 	// Wait for MainWindow's constructor to finish, so that we can get the window's handle.
 	while (!mumble_mw_hwnd) {
 		yieldCurrentThread();
@@ -411,7 +267,6 @@ void GlobalShortcutWin::run() {
 
 			switch (msg->type()) {
 				case MsgRaw::Hid:
-					processOther();
 					processMsgHid(static_cast< MsgHid & >(*msg));
 					break;
 				case MsgRaw::Keyboard:
@@ -566,11 +421,6 @@ bool GlobalShortcutWin::updateButtons(MsgHid &msg, std::vector< bool > &buttons,
 	}
 
 	auto &device = (*iter).second;
-#ifdef USE_XBOXINPUT
-	if (device.xinput && m_xinput) {
-		return false;
-	}
-#endif
 	if (device.buttons.empty()) {
 		return false;
 	}
@@ -690,11 +540,6 @@ GlobalShortcutWin::DeviceMap::iterator GlobalShortcutWin::addDevice(const HANDLE
 		name.resize(size);
 		// E.g. "\\?\HID#VID_045E&PID_02FF&IG_00#8&15c9c520&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}"
 		if (GetRawInputDeviceInfo(deviceHandle, RIDI_DEVICENAME, &name[0], &size) > 0) {
-#ifdef USE_XBOXINPUT
-			if (name.find(L"IG_") != name.npos) {
-				device.xinput = true;
-			}
-#endif
 			auto handle = CreateFile(name.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
 									 nullptr, OPEN_EXISTING, 0, nullptr);
 			if (handle != INVALID_HANDLE_VALUE) {
@@ -761,10 +606,6 @@ GlobalShortcutWin::DeviceMap::iterator GlobalShortcutWin::addDevice(const HANDLE
 		device.buttons.resize(static_cast< std::size_t >(usageMax - usageMin) + 1);
 	}
 
-	if (device.xinput) {
-		++m_xinputDevices;
-	}
-
 	qInfo("GlobalShortcutWin: \"%s\" added", device.name.c_str());
 
 	return m_devices.insert({ deviceHandle, device }).first;
@@ -778,97 +619,9 @@ void GlobalShortcutWin::deviceRemoved(const HANDLE deviceHandle) {
 		return;
 	}
 
-	const auto &device = (*iter).second;
-	if (device.xinput) {
-		--m_xinputDevices;
-	}
-
-	qInfo("GlobalShortcutWin: \"%s\" removed", device.name.c_str());
+	qInfo("GlobalShortcutWin: \"%s\" removed", (*iter).second.name.c_str());
 
 	m_devices.erase(iter);
-}
-#ifdef USE_XBOXINPUT
-bool GlobalShortcutWin::xinputIsPressed(const uint8_t bit, const XboxInputState &state) {
-	// The buttons field of XboxInputState contains a bit
-	// for each button on the Xbox controller. The official
-	// headers enumerate the bits via XINPUT_GAMEPAD_*.
-	// The official mapping uses all 16-bits, but leaves
-	// bit 10 and 11 (counting from 0) undocumented.
-	//
-	// It turns out that bit 10 is the guide button,
-	// which can be queried using the non-public
-	// XInputGetStateEx() function.
-	//
-	// Our mapping uses the bit number as a button index.
-	// So 0x1 -> 0, 0x2 -> 1, 0x4 -> 2, and so on...
-	//
-	// However, since the buttons field is only a 16-bit value,
-	// and we also want to use the left and right triggers as
-	// buttons, we assign them the button indexes 16 and 17.
-	switch (bit) {
-		case 16:
-			return state.leftTrigger > XBOXINPUT_TRIGGER_THRESHOLD;
-		case 17:
-			return state.rightTrigger > XBOXINPUT_TRIGGER_THRESHOLD;
-		default:
-			return state.buttons & (1 << bit);
-	}
-}
-#endif
-void GlobalShortcutWin::processOther() {
-#ifdef USE_XBOXINPUT
-	bool haveXinputDevices = false;
-	{
-		std::lock_guard< std::mutex > lock(m_devicesMutex);
-		haveXinputDevices = m_xinputDevices > 0;
-	}
-	if (m_xinput && haveXinputDevices) {
-		for (uint8_t i = 0; i < XBOXINPUT_MAX_DEVICES; ++i) {
-			XboxInputState state;
-			if (m_xinput->GetState(i, &state) != ERROR_SUCCESS) {
-				continue;
-			}
-
-			// Skip the result of GetState() if the packet number hasn't changed,
-			// or if we're at the first packet.
-			if (m_xinputLastPacket[i] != 0 && state.packetNumber == m_xinputLastPacket[i]) {
-				continue;
-			}
-
-			InputXinput input = {};
-			input.device      = i;
-
-			for (uint8_t j = 0; j < 18; ++j) {
-				input.code = j;
-				handleButton(QVariant::fromValue(input), xinputIsPressed(j, state));
-			}
-
-			m_xinputLastPacket[i] = state.packetNumber;
-		}
-	}
-#endif
-#ifdef USE_GKEY
-	if (m_gkey) {
-		InputGkey input = {};
-		input.keyboard  = false;
-
-		for (uint8_t button = GKEY_MIN_MOUSE_BUTTON; button <= GKEY_MAX_MOUSE_BUTTON; ++button) {
-			input.button = button;
-			handleButton(QVariant::fromValue(input), m_gkey->isMouseButtonPressed(button));
-		}
-
-		input.keyboard = true;
-
-		for (uint8_t mode = GKEY_MIN_KEYBOARD_MODE; mode <= GKEY_MAX_KEYBOARD_MODE; ++mode) {
-			input.mode = mode;
-
-			for (uint8_t button = GKEY_MIN_KEYBOARD_BUTTON; button <= GKEY_MAX_KEYBOARD_BUTTON; ++button) {
-				input.button = button;
-				handleButton(QVariant::fromValue(input), m_gkey->isKeyboardGkeyPressed(button, mode));
-			}
-		}
-	}
-#endif
 }
 
 GlobalShortcutWin::ButtonInfo GlobalShortcutWin::buttonInfo(const QVariant &button) {
@@ -901,86 +654,6 @@ GlobalShortcutWin::ButtonInfo GlobalShortcutWin::buttonInfo(const QVariant &butt
 		const auto input = button.value< InputMouse >();
 		info.name        = QString::number(static_cast< uint >(input));
 	}
-#ifdef USE_XBOXINPUT
-	else if (button.userType() == qMetaTypeId< InputXinput >()) {
-		const auto input  = button.value< InputXinput >();
-		info.device       = QString::fromLatin1("Xbox controller #%1").arg(input.device + 1);
-		info.devicePrefix = QString::fromLatin1("Xbox%1:").arg(input.device + 1);
-
-		// Translate from our own button index mapping to
-		// the actual Xbox controller button names.
-		// For a description of the mapping, see the state
-		// querying code in GlobalShortcutWin::timeTicked().
-		switch (input.code) {
-			case 0:
-				info.name = QStringLiteral("Up");
-				break;
-			case 1:
-				info.name = QStringLiteral("Down");
-				break;
-			case 2:
-				info.name = QStringLiteral("Left");
-				break;
-			case 3:
-				info.name = QStringLiteral("Right");
-				break;
-			case 4:
-				info.name = QStringLiteral("Start");
-				break;
-			case 5:
-				info.name = QStringLiteral("Back");
-				break;
-			case 6:
-				info.name = QStringLiteral("LeftThumb");
-				break;
-			case 7:
-				info.name = QStringLiteral("RightThumb");
-				break;
-			case 8:
-				info.name = QStringLiteral("LeftShoulder");
-				break;
-			case 9:
-				info.name = QStringLiteral("RightShoulder");
-				break;
-			case 10:
-				info.name = QStringLiteral("Guide");
-				break;
-			case 11:
-				info.name = QStringLiteral("11");
-				break;
-			case 12:
-				info.name = QStringLiteral("A");
-				break;
-			case 13:
-				info.name = QStringLiteral("B");
-				break;
-			case 14:
-				info.name = QStringLiteral("X");
-				break;
-			case 15:
-				info.name = QStringLiteral("Y");
-				break;
-			case 16:
-				info.name = QStringLiteral("LeftTrigger");
-				break;
-			case 17:
-				info.name = QStringLiteral("RightTrigger");
-		}
-	}
-#endif
-#ifdef USE_GKEY
-	else if (button.userType() == qMetaTypeId< InputGkey >()) {
-		info.device       = QStringLiteral("Logitech G-keys");
-		info.devicePrefix = QStringLiteral("GKey:");
-
-		const auto input = button.value< InputGkey >();
-		if (input.keyboard) {
-			info.name = m_gkey->getKeyboardGkeyString(input.button, input.mode);
-		} else {
-			info.name = m_gkey->getMouseButtonString(input.button);
-		}
-	}
-#endif
 
 	return info;
 }

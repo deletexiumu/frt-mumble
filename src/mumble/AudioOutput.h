@@ -12,10 +12,6 @@
 #include "HearingProtection.h"
 #include "MumbleProtocol.h"
 
-#ifdef USE_MANUAL_PLUGIN
-#	include "ManualPlugin.h"
-#endif
-
 #include <memory>
 #include <unordered_map>
 
@@ -77,9 +73,8 @@ private:
 	Q_DISABLE_COPY(AudioOutput)
 private:
 	/// Speaker positional vector
-	float *fSpeakers         = nullptr;
-	float *fSpeakerVolume    = nullptr;
-	bool *bSpeakerPositional = nullptr;
+	float *fSpeakers      = nullptr;
+	float *fSpeakerVolume = nullptr;
 	/// Used when panning stereo stream w.r.t. each speaker.
 	float *fStereoPanningFactor = nullptr;
 	/// Per session of the speaker; kept between their sentences, so that a loud noise when they start is caught too.
@@ -91,7 +86,6 @@ private:
 
 private slots:
 	void removeBuffer(const void *, bool acquireWriteLock = true);
-	void handlePositionedBuffer(const void *, float x, float y, float z);
 
 protected:
 	enum { SampleShort, SampleFloat } eSampleFormat = SampleFloat;
@@ -104,11 +98,7 @@ protected:
 	QReadWriteLock qrwlOutputs;
 	QMultiHash< const ClientUser *, AudioOutputBuffer * > qmOutputs;
 
-#ifdef USE_MANUAL_PLUGIN
-	QHash< unsigned int, Position2D > positions;
-#endif
-
-	void initializeMixer(const unsigned int *chanmasks, bool forceheadphone = false);
+	void initializeMixer(const unsigned int *chanmasks);
 	bool mix(void *output, unsigned int frameCount);
 
 	virtual void prepareOutputBuffers(unsigned int frameCount, QList< AudioOutputBuffer * > &qlMix,
@@ -138,15 +128,11 @@ public:
 	AudioOutputToken playSample(const QString &filename, float volume, bool loop = false);
 	void run() Q_DECL_OVERRIDE = 0;
 	virtual bool isAlive() const;
-	const float *getSpeakerPos(unsigned int &nspeakers);
-	static float calcGain(float dotproduct, float distance);
 	unsigned int getMixerFreq() const;
 	void setBufferSize(unsigned int bufferSize);
-	void setBufferPosition(const AudioOutputToken &, float x, float y, float z);
 	void invalidateToken(const AudioOutputToken &);
 	void removeUser(const ClientUser *);
 
-	virtual bool supportsTransportRecording() const;
 
 signals:
 	/// Signal emitted whenever an audio source has been fetched
@@ -159,18 +145,8 @@ signals:
 	/// @param A pointer to the user that this speech belongs to or nullptr if this isn't speech
 	void audioSourceFetched(float *outputPCM, unsigned int sampleCount, unsigned int channelCount,
 							unsigned int sampleRate, bool isSpeech, const ClientUser *user);
-	/// Signal emitted whenever an audio is about to be played to the user
-	///
-	/// @param outputPCM The output PCM that is to be played
-	/// @param sampleCount The amount of samples in the output
-	/// @param channelCount The amount of channels in the output
-	/// @param sampleRate The used sample rate in Hz
-	/// @param modifiedAudio Pointer to bool if audio has been modified or not and should be played
-	void audioOutputAboutToPlay(float *outputPCM, unsigned int sampleCount, unsigned int channelCount,
-								unsigned int sampleRate, bool *modifiedAudio);
 
 	void bufferInvalidated(const void *);
-	void bufferPositionChanged(const void *, float x, float y, float z);
 };
 
 #endif

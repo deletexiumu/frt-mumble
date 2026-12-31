@@ -5,7 +5,6 @@
 
 #include "AudioOutputCache.h"
 
-#include <cassert>
 #include <cstring>
 #include <span>
 
@@ -27,16 +26,6 @@ float AudioOutputCache::getVolumeAdjustment() const {
 	return m_volumeAdjustment;
 }
 
-bool AudioOutputCache::containsPositionalInformation() const {
-	return m_containsPosition;
-}
-
-const std::array< float, 3 > &AudioOutputCache::getPositionalInformation() const {
-	assert(m_containsPosition);
-
-	return m_position;
-}
-
 Protocol::audio_context_t AudioOutputCache::getContext() const {
 	return m_audioContext;
 }
@@ -55,20 +44,6 @@ void AudioOutputCache::loadFrom(const Protocol::AudioData &audioData) {
 	m_isLastFrame      = audioData.isLastFrame;
 	m_volumeAdjustment = audioData.volumeAdjustment.factor;
 	m_audioContext     = static_cast< Protocol::audio_context_t >(audioData.targetOrContext);
-
-	// And finally copy positional data, if available
-	if (audioData.containsPositionalData) {
-		m_containsPosition = true;
-
-		assert(m_position.size() == 3);
-		assert(audioData.position.size() == 3);
-
-		for (unsigned int i = 0; i < 3; ++i) {
-			m_position[i] = audioData.position[i];
-		}
-	} else {
-		m_containsPosition = false;
-	}
 }
 
 void AudioOutputCache::clear() {

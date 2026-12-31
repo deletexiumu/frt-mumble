@@ -82,6 +82,7 @@ frtble は[本家 Mumble](https://github.com/mumble-voip/mumble) のフォーク
 
 - macOS と Windows のクライアントだけを残しています。サーバーや Linux 版は[本家 Mumble](https://github.com/mumble-voip/mumble) をお使いください。
 - Speex のノイズ抑制はなくなりました。以前の設定は自動で RNNoise に切り替わります。
+- アライアンスで使わない機能を削除しました：ゲームのプラグインと位置オーディオ、JACK・PortAudio・ASIO のオーディオバックエンド、Logitech G15 のディスプレイと G キー、Xbox コントローラー専用のショートカット（コントローラーは通常のデバイスとして引き続き使えます）、LAN 内のサーバー検出、本家 Mumble に送っていた匿名の利用統計。
 
 ## ソースからのビルド
 

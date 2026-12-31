@@ -10,8 +10,6 @@ option(benchmarks "Build benchmarks" OFF)
 
 option(qssldiffiehellmanparameters "Build support for custom Diffie-Hellman parameters." ON)
 
-option(zeroconf "Build support for zeroconf (mDNS/DNS-SD)." ON)
-
 option(tracy "Enable the tracy profiler." OFF)
 
 find_package("Qt6" 6.2
@@ -70,7 +68,6 @@ set(SHARED_SOURCES
 	"PasswordGenerator.cpp"
 	"PlatformCheck.cpp"
 	"QtUtils.cpp"
-	"ProcessResolver.cpp"
 	"ProtoUtils.cpp"
 	"SelfSignedCertificate.cpp"
 	"ServerAddress.cpp"
@@ -105,7 +102,6 @@ set(SHARED_HEADERS
 	"OSInfo.h"
 	"PasswordGenerator.h"
 	"PlatformCheck.h"
-	"ProcessResolver.h"
 	"ProtoUtils.h"
 	"SelfSignedCertificate.h"
 	"ServerAddress.h"

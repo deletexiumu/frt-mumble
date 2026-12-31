@@ -10,7 +10,6 @@
 #include "Channel.h"
 #include "ClientUser.h"
 #include "Database.h"
-#include "LCD.h"
 #include "Log.h"
 #include "MainWindow.h"
 #include "MumbleConstants.h"
@@ -20,13 +19,13 @@
 #include "ChannelListenerManager.h"
 #include "ServerHandler.h"
 #include "TemporaryMute.h"
-#include "Usage.h"
 #include "User.h"
 #include "UserView.h"
 #include "VoiceProblemMonitor.h"
 #include "VolumeAdjustment.h"
 #include "Global.h"
 
+#include <QtCore/QBuffer>
 #include <QtCore/QMimeData>
 #include <QtCore/QStack>
 #include <QtGui/QImageReader>
@@ -2183,7 +2182,6 @@ void UserModel::updateOverlay() const {
 #ifdef USE_OVERLAY
 	Global::get().o->updateOverlay();
 #endif
-	Global::get().lcd->updateUserView();
 }
 
 

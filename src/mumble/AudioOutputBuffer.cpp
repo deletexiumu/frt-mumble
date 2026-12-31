@@ -7,7 +7,6 @@
 
 AudioOutputBuffer::~AudioOutputBuffer() {
 	delete[] pfBuffer;
-	delete[] pfVolume;
 }
 
 void AudioOutputBuffer::resizeBuffer(unsigned int newsize) {

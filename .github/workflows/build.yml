@@ -236,7 +236,6 @@ jobs:
           build/**/frtble*.msi
           build/**/mumble*.exe
           build/**/frtble*.exe
-          build/**/plugins/*.pdb
           build/**/mumble.pdb
           build/**/mumble_ol*.pdb
           build/**/rnnoise.pdb

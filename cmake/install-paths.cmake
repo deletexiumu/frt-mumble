@@ -23,24 +23,20 @@ endfunction()
 set(EXECUTABLEDIR_DEFAULT ".")
 if(APPLE)
 	set(LIBDIR_DEFAULT "${CMAKE_INSTALL_LIBDIR}/mumble")
-	set(PLUGINDIR_DEFAULT "${CMAKE_INSTALL_LIBDIR}/mumble/plugins")
 else()
 	# In order for the installer to produce a working version of Mumble, this
 	# path must not be changed.
 	set(LIBDIR_DEFAULT ".")
-	set(PLUGINDIR_DEFAULT "./plugins")
 endif()
 
 set(MUMBLE_INSTALL_EXECUTABLEDIR "${EXECUTABLEDIR_DEFAULT}" CACHE PATH "The directory to install the main executable(s) into")
 set(MUMBLE_INSTALL_LIBDIR "${LIBDIR_DEFAULT}" CACHE PATH "The directory to install the built libraries into")
-set(MUMBLE_INSTALL_PLUGINDIR "${PLUGINDIR_DEFAULT}" CACHE PATH "The directory to install the built plugins into")
 
 if(packaging)
 	# Using absolute install paths doesn't allow CPack to create the installer for us.
 	# Therefore we have to make sure that the paths are indeed relative.
 	assert_is_relative("${MUMBLE_INSTALL_EXECUTABLEDIR}")
 	assert_is_relative("${MUMBLE_INSTALL_LIBDIR}")
-	assert_is_relative("${MUMBLE_INSTALL_PLUGINDIR}")
 
 	if (WIN32)
 		if(NOT "${MUMBLE_INSTALL_LIBDIR}" STREQUAL "${LIBDIR_DEFAULT}")
@@ -54,7 +50,6 @@ endif()
 # the final, full installation path is required.
 make_absolute(MUMBLE_INSTALL_ABS_EXECUTABLEDIR "${MUMBLE_INSTALL_EXECUTABLEDIR}")
 make_absolute(MUMBLE_INSTALL_ABS_LIBDIR "${MUMBLE_INSTALL_LIBDIR}")
-make_absolute(MUMBLE_INSTALL_ABS_PLUGINDIR "${MUMBLE_INSTALL_PLUGINDIR}")
 
 option(display-install-paths "Print out base install paths during project configuration" OFF)
 
@@ -63,6 +58,5 @@ if(display-install-paths)
 	message(STATUS "These are the paths the different components will be installed to:")
 	message(STATUS "Executables:         \"${MUMBLE_INSTALL_ABS_EXECUTABLEDIR}\"")
 	message(STATUS "Libraries:           \"${MUMBLE_INSTALL_ABS_LIBDIR}\"")
-	message(STATUS "Plugins:             \"${MUMBLE_INSTALL_ABS_PLUGINDIR}\"")
 	message(STATUS "")
 endif()

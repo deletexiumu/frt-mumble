@@ -69,10 +69,6 @@ void Global::migrateDataDir(const QDir &toDir) {
 				if (currentInfo.fileName() == "mumble.sqlite") {
 					migratedDBPath = QDir(toDir.absoluteFilePath(currentInfo.fileName())).canonicalPath();
 				}
-				if (currentInfo.isDir() && currentInfo.fileName() == "Plugins") {
-					migratedPluginDirPath = { currentInfo.canonicalFilePath(),
-											  QDir(toDir.absoluteFilePath(currentInfo.fileName())).canonicalPath() };
-				}
 			}
 
 			// Only consider the first path in the list (which is expected to be the most recent one)
@@ -89,7 +85,6 @@ Global::Global(const QString &qsConfigPath) {
 	mw              = nullptr;
 	trayIcon        = nullptr;
 	db              = nullptr;
-	pluginManager   = nullptr;
 	nam             = nullptr;
 	c               = nullptr;
 	talkingUI       = nullptr;
@@ -99,8 +94,6 @@ Global::Global(const QString &qsConfigPath) {
 	iTarget         = 0;
 	iPrevTarget     = 0;
 	bPushToMute     = false;
-	bCenterPosition = false;
-	bPosTest        = false;
 	bInAudioWizard  = false;
 	inConfigUI      = false;
 	iAudioPathTime  = 0;
@@ -116,9 +109,7 @@ Global::Global(const QString &qsConfigPath) {
 	uiMaxUsers       = 0;
 	recordingAllowed = true;
 
-	zeroconf = nullptr;
-	lcd      = nullptr;
-	l        = nullptr;
+	l = nullptr;
 
 #ifdef USE_OVERLAY
 	ocIntercept = nullptr;
@@ -154,8 +145,6 @@ Global::Global(const QString &qsConfigPath) {
 		qdBasePath = QFileInfo(qsConfigPath).absoluteDir();
 	}
 
-	if (!qdBasePath.exists(QLatin1String("Plugins")))
-		qdBasePath.mkpath(QLatin1String("Plugins"));
 	if (!qdBasePath.exists(QLatin1String("Overlay")))
 		qdBasePath.mkpath(QLatin1String("Overlay"));
 	if (!qdBasePath.exists(QLatin1String("Themes")))

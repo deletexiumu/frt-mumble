@@ -23,11 +23,9 @@ brew update && brew install \
   protobuf \
   openssl \
   poco \
-  ice \
   utf8cpp \
   cli11 \
-  nlohmann-json \
-  soci
+  nlohmann-json
 ```
 
 Building DeepFilterNet3, one of the noise suppression options, also needs Rust 1.85 or newer. Install it with

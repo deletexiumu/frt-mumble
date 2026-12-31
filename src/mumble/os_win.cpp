@@ -12,8 +12,6 @@
 // Must be included before other Windows stuff
 #include "win.h"
 
-#include "versionhelpers.h"
-
 #include "Version.h"
 
 #include "Global.h"
@@ -49,9 +47,6 @@ static wchar_t wcComment[DUMP_BUFFER_SIZE] = L"";
 static MINIDUMP_USER_STREAM musComment;
 
 static int cpuinfo[4];
-
-bool bIsWin7     = false;
-bool bIsVistaSP1 = false;
 
 HWND mumble_mw_hwnd = 0;
 
@@ -198,20 +193,6 @@ void os_init() {
 		exit(0);
 	}
 
-	bIsWin7     = IsWindows7OrGreater();
-	bIsVistaSP1 = IsWindowsVistaSP1OrGreater();
-
-#if _MSC_VER == 1800 && defined(_M_X64)
-	// Disable MSVC 2013's FMA-optimized math routines on Windows
-	// versions earlier than Windows 8 (6.2).
-	// There are various issues on OSes that do not support the newer
-	// instructions.
-	// See issue mumble-voip/mumble#1615.
-	if (!IsWindows8OrGreater()) {
-		_set_FMA3_enable(0);
-	}
-#endif
-
 	unsigned int currentControl = 0;
 	_controlfp_s(&currentControl, _DN_FLUSH, _MCW_DN);
 
@@ -251,9 +232,7 @@ void os_init() {
 #endif
 
 	Global::get().qdBasePath.mkpath(QLatin1String("Snapshots"));
-	if (bIsWin7) {
-		SetCurrentProcessExplicitAppUserModelID(L"info.mumble.Mumble");
-	}
+	SetCurrentProcessExplicitAppUserModelID(L"info.mumble.Mumble");
 }
 
 DWORD WinVerifySslCert(const QByteArray &cert) {

@@ -26,11 +26,8 @@ class AudioInput;
 class AudioOutput;
 class Database;
 class Log;
-class PluginManager;
 class QSettings;
 class Overlay;
-class LCD;
-class Zeroconf;
 class OverlayClient;
 class DeveloperConsole;
 class TalkingUI;
@@ -45,11 +42,6 @@ class Service;
 namespace Updates {
 class Updater;
 }
-
-struct MigratedPath {
-	QString oldPath;
-	QString newPath;
-};
 
 struct Global Q_DECL_FINAL {
 private:
@@ -69,17 +61,13 @@ public:
 	 */
 	Database *db;
 	Log *l;
-	/// A pointer to the PluginManager that is used in this session
-	PluginManager *pluginManager;
 #ifdef USE_OVERLAY
 	Overlay *o;
 #endif
-	LCD *lcd;
 #ifdef USE_LIVE_TRANSLATE
 	LiveTranslate::Service *liveTranslate;
 #endif
 	Updates::Updater *updater;
-	Zeroconf *zeroconf;
 	QNetworkAccessManager *nam;
 	DeveloperConsole *c;
 	TalkingUI *talkingUI;
@@ -96,8 +84,6 @@ public:
 	/// Prevents that audio from the microphone is transmitted to the server. Independent of what the user requested, so
 	/// that neither of them undoes the other.
 	std::atomic< bool > suppressTransmission{ false };
-	bool bCenterPosition;
-	bool bPosTest;
 	bool bInAudioWizard;
 	bool inConfigUI;
 #ifdef USE_OVERLAY
@@ -134,7 +120,6 @@ public:
 	static const char ccHappyEaster[];
 
 	QString migratedDBPath;
-	MigratedPath migratedPluginDirPath;
 
 	Global(const QString &qsConfigPath = QString());
 	~Global() = default;

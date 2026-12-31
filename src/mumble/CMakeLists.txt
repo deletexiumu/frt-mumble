@@ -27,27 +27,12 @@ option(deepfilternet "Use DeepFilterNet3 for high-quality noise reduction (needs
 
 option(live-translate "Include the live translation of what other users say, which uses external services." ON)
 
-option(manual-plugin "Include the built-in \"manual\" positional audio plugin." ON)
-
 option(qtspeech "Use Qt's text-to-speech system (part of the Qt Speech module) instead of Mumble's own OS-specific text-to-speech implementations." OFF)
 
-option(jackaudio "Build support for JackAudio." ON)
-option(portaudio "Build support for PortAudio" ON)
-
-option(plugin-debug "Build Mumble with debug output for plugin developers." OFF)
-option(plugin-callback-debug "Build Mumble with debug output for plugin callbacks inside of Mumble." OFF)
-
 if(WIN32)
-	option(asio "Build support for ASIO audio input." OFF)
 	option(wasapi "Build support for WASAPI." ON)
-	option(xboxinput "Build support for global shortcuts from Xbox controllers via the XInput DLL." ON)
-	option(gkey "Build support for Logitech G-Keys. Note: This feature does not require any build-time dependencies, and requires Logitech Gaming Software to be installed to have any effect at runtime." ON)
 elseif(APPLE)
 	option(coreaudio "Build support for CoreAudio." ON)
-endif()
-
-if(NOT APPLE)
-	option(g15 "Include support for the G15 keyboard (and compatible devices)." OFF)
 endif()
 
 if(WIN32 OR APPLE)
@@ -75,8 +60,6 @@ set(MUMBLE_SOURCES
 	"ACLEditor.cpp"
 	"ACLEditor.h"
 	"ACLEditor.ui"
-	"API_v_1_x_x.cpp"
-	"API.h"
 	"AudioConfigDialog.cpp"
 	"AudioConfigDialog.h"
 	"Audio.cpp"
@@ -151,11 +134,6 @@ set(MUMBLE_SOURCES
 	"HearingProtection.h"
 	"JSONSerialization.cpp"
 	"JSONSerialization.h"
-	"LCD.cpp"
-	"LCD.h"
-	"LCD.ui"
-	"LegacyPlugin.cpp"
-	"LegacyPlugin.h"
 	"ListenerVolumeSlider.cpp"
 	"ListenerVolumeSlider.h"
 	"Log.cpp"
@@ -177,26 +155,6 @@ set(MUMBLE_SOURCES
 	"NetworkConfig.cpp"
 	"NetworkConfig.h"
 	"NetworkConfig.ui"
-	"PluginConfig.cpp"
-	"PluginConfig.h"
-	"PluginConfig.ui"
-	"Plugin.cpp"
-	"Plugin.h"
-	"PluginInstaller.cpp"
-	"PluginInstaller.h"
-	"PluginInstaller.ui"
-	"PluginManager.cpp"
-	"PluginManager.h"
-	"PluginManifest.cpp"
-	"PluginManifest.h"
-	"PluginUpdater.cpp"
-	"PluginUpdater.h"
-	"PluginUpdater.ui"
-	"PositionalAudioViewer.cpp"
-	"PositionalAudioViewer.h"
-	"PositionalAudioViewer.ui"
-	"PositionalData.cpp"
-	"PositionalData.h"
 	"PTTButtonWidget.cpp"
 	"PTTButtonWidget.h"
 	"PTTButtonWidget.ui"
@@ -249,8 +207,6 @@ set(MUMBLE_SOURCES
 	"Tokens.ui"
 	"Translations.cpp"
 	"Translations.h"
-	"Usage.cpp"
-	"Usage.h"
 	"UserEdit.cpp"
 	"UserEdit.h"
 	"UserEdit.ui"
@@ -418,7 +374,6 @@ target_link_libraries(mumble PRIVATE CLI11::CLI11)
 target_compile_definitions(mumble_client_lib
 	PUBLIC
 	"MUMBLE_LIBRARY_PATH=${MUMBLE_INSTALL_ABS_LIBDIR}"
-	"MUMBLE_PLUGIN_PATH=${MUMBLE_INSTALL_ABS_PLUGINDIR}"
 )
 
 set_target_properties(mumble PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
@@ -460,7 +415,6 @@ target_include_directories(mumble_client_lib
 		${CMAKE_CURRENT_SOURCE_DIR} # This is required for includes in current folder to be found by files from the shared directory.
 		"widgets"
 		${SHARED_SOURCE_DIR}
-		"${PLUGINS_DIR}"
 )
 
 find_package("Poco"
@@ -630,15 +584,10 @@ if(WIN32)
 	endif()
 
 	find_package("readerwriterqueue" REQUIRED)
-	add_subdirectory("${3RDPARTY_DIR}/xinputcheck-build" "${CMAKE_CURRENT_BINARY_DIR}/xinputcheck" EXCLUDE_FROM_ALL)
-
-	# Disable all warnings that the xinputcheck code may emit
-	disable_warnings_for_all_targets_in("${3RDPARTY_DIR}/xinputcheck-build")
 
 	target_link_libraries(mumble_client_lib
 		PUBLIC
 			readerwriterqueue::readerwriterqueue
-			xinputcheck
 	)
 
 	if(MSVC)
@@ -836,17 +785,6 @@ if(live-translate)
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_LIVE_TRANSLATE")
 endif()
 
-if(manual-plugin)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"ManualPlugin.cpp"
-			"ManualPlugin.h"
-			"ManualPlugin.ui"
-	)
-
-target_compile_definitions(mumble_client_lib PUBLIC "USE_MANUAL_PLUGIN")
-endif()
-
 if(NOT update)
 	target_compile_definitions(mumble_client_lib PUBLIC "NO_UPDATE_CHECK")
 endif()
@@ -939,89 +877,6 @@ if(overlay)
 	target_compile_definitions(mumble_client_lib PUBLIC "USE_OVERLAY")
 endif()
 
-if(plugins)
-	add_dependencies(mumble plugins)
-endif()
-
-if(xboxinput)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"XboxInput.cpp"
-			"XboxInput.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_XBOXINPUT")
-endif()
-
-if(gkey)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"GKey.cpp"
-			"GKey.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_GKEY")
-endif()
-
-if(g15)
-	if(WIN32 OR APPLE)
-		target_sources(mumble_client_lib
-			PRIVATE
-				"G15LCDEngine_helper.cpp"
-				"G15LCDEngine_helper.h"
-		)
-	target_include_directories(mumble_client_lib PUBLIC "${CMAKE_SOURCE_DIR}/helpers")
-	add_dependencies(mumble g15-helper)
-	endif()
-endif()
-
-if(zeroconf)
-	if(WIN32)
-		find_library(LIB_DNSSD "dnssd")
-		if(${LIB_DNSSD} STREQUAL "LIB_DNSSD-NOTFOUND")
-			message(FATAL_ERROR "DNS-SD library not found!")
-		endif()
-		target_link_libraries(mumble_client_lib PUBLIC ${LIB_DNSSD})
-	endif()
-
-	target_sources(mumble_client_lib
-		PRIVATE
-			"Zeroconf.cpp"
-			"Zeroconf.h"
-			# Unlike what the name implies, this 3rdparty helper is not actually related to Bonjour.
-			# It just uses the API provided by mDNSResponder, making it compatible with Avahi too.
-			"${3RDPARTY_DIR}/qqbonjour/BonjourRecord.h"
-			"${3RDPARTY_DIR}/qqbonjour/BonjourServiceBrowser.cpp"
-			"${3RDPARTY_DIR}/qqbonjour/BonjourServiceBrowser.h"
-			"${3RDPARTY_DIR}/qqbonjour/BonjourServiceResolver.cpp"
-			"${3RDPARTY_DIR}/qqbonjour/BonjourServiceResolver.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_ZEROCONF")
-	target_include_directories(mumble_client_lib PUBLIC "${3RDPARTY_DIR}/qqbonjour")
-endif()
-
-if(asio)
-	if(NOT ASIO_DIR)
-		set(ASIO_DIR "${3RDPARTY_DIR}/asio")
-	endif()
-
-	target_sources(mumble_client_lib
-		PRIVATE
-			"ASIOInput.cpp"
-			"ASIOInput.h"
-			"ASIOInput.ui"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_ASIO")
-	target_include_directories(mumble_client_lib
-		SYSTEM PUBLIC
-			"${ASIO_DIR}/common"
-			"${ASIO_DIR}/host"
-			"${ASIO_DIR}/host/pc"
-	)
-endif()
-
 if(coreaudio)
 	find_library(LIB_AUDIOUNIT "AudioUnit")
 	find_library(LIB_COREAUDIO "CoreAudio")
@@ -1038,28 +893,6 @@ if(coreaudio)
 			${LIB_COREAUDIO}
 			"-framework AVFoundation"
 	)
-endif()
-
-if(jackaudio)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"JackAudio.cpp"
-			"JackAudio.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_JACKAUDIO")
-	target_include_directories(mumble_client_lib SYSTEM PUBLIC "${3RDPARTY_DIR}/jack")
-endif()
-
-if(portaudio)
-	target_sources(mumble_client_lib
-		PRIVATE
-			"PAAudio.cpp"
-			"PAAudio.h"
-	)
-
-	target_compile_definitions(mumble_client_lib PUBLIC "USE_PORTAUDIO")
-	target_include_directories(mumble_client_lib SYSTEM PUBLIC "${3RDPARTY_DIR}/portaudio")
 endif()
 
 if(wasapi)
@@ -1099,14 +932,6 @@ if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.16.0")
 	endif()
 endif()
 
-if(plugin-debug)
-	target_compile_definitions(mumble_client_lib PUBLIC "MUMBLE_PLUGIN_DEBUG")
-endif()
-
-if(plugin-callback-debug)
-	target_compile_definitions(mumble_client_lib PUBLIC "MUMBLE_PLUGIN_CALLBACK_DEBUG")
-endif()
-
 # Workaround for a cmake bug that causes the auto-generated UI files (AutoUIC) to not be added
 # to the target's interface include directories. This can cause missing include errors in targets
 # linking to mumble_client_lib.
@@ -1125,7 +950,6 @@ target_include_directories(${TARGET_NAME} INTERFACE
 
 if(packaging AND WIN32)
 	set(overlay ON)
-	set(plugins ON)
 
 	# Every language is a separate MSI that compresses the whole client again, which takes about 10 seconds each.
 	# Test builds that only need a working installer can turn this off and get an English one.
@@ -1144,12 +968,6 @@ if(packaging AND WIN32)
 	if(overlay)
 		list(APPEND installer_vars
 			"--overlay"
-		)
-	endif()
-
-	if(g15)
-		list(APPEND installer_vars
-			"--g15"
 		)
 	endif()
 

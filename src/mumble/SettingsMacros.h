@@ -73,16 +73,6 @@
 	PROCESS(idle, UNDO_IDLE_ACTION_UPON_ACTIVITY, bUndoIdleActionUponActivity)
 
 
-#define POSITIONAL_AUDIO_SETTINGS                                                  \
-	PROCESS(positional_audio, ENABLE_POSITIONAL_AUDIO_KEY, bPositionalAudio)       \
-	PROCESS(positional_audio, POSITIONAL_MIN_DISTANCE_KEY, fAudioMinDistance)      \
-	PROCESS(positional_audio, POSITIONAL_MAX_DISTANCE_KEY, fAudioMaxDistance)      \
-	PROCESS(positional_audio, POSITIONAL_MIN_VOLUME_KEY, fAudioMaxDistVolume)      \
-	PROCESS(positional_audio, POSITIONAL_BLOOM_KEY, fAudioBloom)                   \
-	PROCESS(positional_audio, POSITIONAL_HEADPHONE_MODE_KEY, bPositionalHeadphone) \
-	PROCESS(positional_audio, POSITIONAL_TRANSMIT_POSITION_KEY, bTransmitPosition)
-
-
 #define NETWORK_SETTINGS                                                     \
 	PROCESS(network, JITTER_BUFFER_SIZE_KEY, iJitterBufferSize)              \
 	PROCESS(network, FRAMES_PER_PACKET_KEY, iFramesPerPacket)                \
@@ -105,22 +95,12 @@
 	PROCESS(network, SSL_CIPHERS_KEY, qsSslCiphers)
 
 
-#define AUDIO_BACKEND_SETTINGS                                      \
-	PROCESS(audio_backend, ASIO_ENABLE_KEY, bASIOEnable)            \
-	PROCESS(audio_backend, ASIO_CLASS_KEY, qsASIOclass)             \
-	PROCESS(audio_backend, ASIO_MICROPHONE_KEY, qlASIOmic)          \
-	PROCESS(audio_backend, ASIO_SPEAKER_KEY, qlASIOspeaker)         \
-	PROCESS(audio_backend, WASAPI_INPUT_KEY, qsWASAPIInput)         \
-	PROCESS(audio_backend, WASAPI_OUTPUT_KEY, qsWASAPIOutput)       \
-	PROCESS(audio_backend, WASAPI_ROLE_KEY, qsWASAPIRole)           \
-	PROCESS(audio_backend, JACK_OUTPUT_KEY, qsJackAudioOutput)      \
-	PROCESS(audio_backend, JACK_START_SERVER_KEY, bJackStartServer) \
-	PROCESS(audio_backend, JACK_AUTOCONNECT_KEY, bJackAutoConnect)  \
-	PROCESS(audio_backend, JACK_CLIENT_NAME_KEY, qsJackClientName)  \
-	PROCESS(audio_backend, COREAUDIO_INPUT_KEY, qsCoreAudioInput)   \
-	PROCESS(audio_backend, COREAUDIO_OUTPUT_KEY, qsCoreAudioOutput) \
-	PROCESS(audio_backend, PORTAUDIO_INPUT_KEY, iPortAudioInput)    \
-	PROCESS(audio_backend, PORTAUDIO_OUTPUT_KEY, iPortAudioOutput)
+#define AUDIO_BACKEND_SETTINGS                                    \
+	PROCESS(audio_backend, WASAPI_INPUT_KEY, qsWASAPIInput)       \
+	PROCESS(audio_backend, WASAPI_OUTPUT_KEY, qsWASAPIOutput)     \
+	PROCESS(audio_backend, WASAPI_ROLE_KEY, qsWASAPIRole)         \
+	PROCESS(audio_backend, COREAUDIO_INPUT_KEY, qsCoreAudioInput) \
+	PROCESS(audio_backend, COREAUDIO_OUTPUT_KEY, qsCoreAudioOutput)
 
 
 #define TTS_SETTINGS                                    \
@@ -163,7 +143,6 @@
 	PROCESS(ui, SERVER_FILTER_MODE_KEY, ssFilter)                                \
 	PROCESS(ui, HIDE_IN_TRAY_KEY, bHideInTray)                                   \
 	PROCESS(ui, DISPLAY_TALKING_STATE_IN_TRAY_KEY, bStateInTray)                 \
-	PROCESS(ui, SEND_USAGE_STATISTICS_KEY, bUsage)                               \
 	PROCESS(ui, DISPLAY_USER_COUNT_KEY, bShowUserCount)                          \
 	PROCESS(ui, DISPLAY_VOLUME_ADJUSTMENTS_KEY, bShowVolumeAdjustments)          \
 	PROCESS(ui, DISPLAY_NICKNAMES_ONLY_KEY, bShowNicknamesOnly)                  \
@@ -180,11 +159,9 @@
 	PROCESS(ui, DISABLE_PUBLIC_SERVER_LIST_KEY, bDisablePublicList)
 
 
-#define UPDATE_SETTINGS                                           \
-	PROCESS(update, CHECK_FOR_UPDATES_KEY, bUpdateCheck)          \
-	PROCESS(update, AUTO_INSTALL_UPDATES_KEY, bUpdateAutoInstall) \
-	PROCESS(update, CHECK_FOR_PLUGIN_UPDATES_KEY, bPluginCheck)   \
-	PROCESS(update, AUTO_UPDATE_PLUGINS_KEY, bPluginAutoUpdate)
+#define UPDATE_SETTINGS                                  \
+	PROCESS(update, CHECK_FOR_UPDATES_KEY, bUpdateCheck) \
+	PROCESS(update, AUTO_INSTALL_UPDATES_KEY, bUpdateAutoInstall)
 
 
 #define LAST_CONNECTION_SETTINGS                            \
@@ -213,10 +190,6 @@
 #define CHANNEL_HIERARCHY_SETTINGS PROCESS(channel_hierarchy, CHANNEL_NAME_SEPARATOR_KEY, qsHierarchyChannelSeparator)
 
 
-#define MANUAL_PLUGIN_SETTINGS \
-	PROCESS(manual_plugin, MANUALPLUGIN_SILENT_USER_LIFETIME_KEY, manualPlugin_silentUserDisplaytime)
-
-
 #define PTT_WINDOW_SETTINGS                                          \
 	PROCESS(ptt_window, DISPLAY_PTTWINDOW_KEY, bShowPTTButtonWindow) \
 	PROCESS(ptt_window, PTTWINDOW_GEOMETRY_KEY, qbaPTTButtonWindowGeometry)
@@ -238,16 +211,9 @@
 	PROCESS(win_overlay, OVERLAY_WIN_HELPER_RESTART_COOLDOWN_TIME_KEY, iOverlayWinHelperRestartCooldownMsec)
 
 
-#define LCD_SETTINGS                                                         \
-	PROCESS(lcd, LCD_USERVIEW_MIN_COLUMN_WIDTH_KEY, iLCDUserViewMinColWidth) \
-	PROCESS(lcd, LCD_USERVIEW_SPLITTER_WIDTH_KEY, iLCDUserViewSplitterWidth)
-
-
 #define SHORTCUTS_SETTINGS                                                                    \
 	PROCESS(shortcuts, ENABLE_GLOBAL_SHORTCUTS_KEY, bShortcutEnable)                          \
 	PROCESS(shortcuts, SUPPRESS_MACOS_EVENT_TAPPING_WARNING_KEY, bSuppressMacEventTapWarning) \
-	PROCESS(shortcuts, ENABLE_GKEY_KEY, bEnableGKey)                                          \
-	PROCESS(shortcuts, ENABLE_XBOX_WIN_KEY, bEnableXboxInput)                                 \
 	PROCESS(shortcuts, WIN_UIACCESS_KEY, bEnableUIAccess)
 
 
@@ -323,7 +289,6 @@
 	MISC_SETTINGS              \
 	AUDIO_SETTINGS             \
 	IDLE_SETTINGS              \
-	POSITIONAL_AUDIO_SETTINGS  \
 	NETWORK_SETTINGS           \
 	AUDIO_BACKEND_SETTINGS     \
 	TTS_SETTINGS               \
@@ -333,12 +298,10 @@
 	LAST_CONNECTION_SETTINGS   \
 	TALKINGUI_SETTINGS         \
 	CHANNEL_HIERARCHY_SETTINGS \
-	MANUAL_PLUGIN_SETTINGS     \
 	PTT_WINDOW_SETTINGS        \
 	RECORDING_SETTINGS         \
 	HIDDEN_SETTINGS            \
 	WIN_OVERLAY_SETTINGS       \
-	LCD_SETTINGS               \
 	SHORTCUTS_SETTINGS         \
 	SEARCH_SETTINGS
 
@@ -352,8 +315,6 @@
 	AUDIO_SETTINGS                                       \
 	INTERMEDIATE_OPERATION                               \
 	IDLE_SETTINGS                                        \
-	INTERMEDIATE_OPERATION                               \
-	POSITIONAL_AUDIO_SETTINGS                            \
 	INTERMEDIATE_OPERATION                               \
 	NETWORK_SETTINGS                                     \
 	INTERMEDIATE_OPERATION                               \
@@ -373,8 +334,6 @@
 	INTERMEDIATE_OPERATION                               \
 	CHANNEL_HIERARCHY_SETTINGS                           \
 	INTERMEDIATE_OPERATION                               \
-	MANUAL_PLUGIN_SETTINGS                               \
-	INTERMEDIATE_OPERATION                               \
 	PTT_WINDOW_SETTINGS                                  \
 	INTERMEDIATE_OPERATION                               \
 	RECORDING_SETTINGS                                   \
@@ -382,8 +341,6 @@
 	HIDDEN_SETTINGS                                      \
 	INTERMEDIATE_OPERATION                               \
 	WIN_OVERLAY_SETTINGS                                 \
-	INTERMEDIATE_OPERATION                               \
-	LCD_SETTINGS                                         \
 	INTERMEDIATE_OPERATION                               \
 	SHORTCUTS_SETTINGS                                   \
 	INTERMEDIATE_OPERATION                               \

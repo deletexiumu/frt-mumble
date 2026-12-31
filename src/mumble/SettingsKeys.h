@@ -91,15 +91,6 @@ const SettingsKey IDLE_TIME_KEY                  = { "idle_time" };
 const SettingsKey IDLE_ACTION_KEY                = { "idle_action" };
 const SettingsKey UNDO_IDLE_ACTION_UPON_ACTIVITY = { "undo_idle_action_upon_activity" };
 
-// Positional audio
-const SettingsKey ENABLE_POSITIONAL_AUDIO_KEY      = { "enable_positional_audio" };
-const SettingsKey POSITIONAL_HEADPHONE_MODE_KEY    = { "use_headphone_mode" };
-const SettingsKey POSITIONAL_MIN_DISTANCE_KEY      = { "minimum_distance" };
-const SettingsKey POSITIONAL_MAX_DISTANCE_KEY      = { "maximum_distance" };
-const SettingsKey POSITIONAL_MIN_VOLUME_KEY        = { "minimum_volume" };
-const SettingsKey POSITIONAL_BLOOM_KEY             = { "bloom" };
-const SettingsKey POSITIONAL_TRANSMIT_POSITION_KEY = { "transmit_position" };
-
 // Network
 const SettingsKey JITTER_BUFFER_SIZE_KEY            = { "jitter_buffer_size" };
 const SettingsKey FRAMES_PER_PACKET_KEY             = { "frames_per_packet" };
@@ -121,30 +112,14 @@ const SettingsKey CONNECTION_TIMEOUT_KEY            = { "connection_timeout" };
 const SettingsKey FORCE_UDP_BIND_TO_TCP_ADDRESS_KEY = { "force_udp_bind_to_tcp_address" };
 const SettingsKey SSL_CIPHERS_KEY                   = { "ssl_ciphers" };
 
-// ASIO
-const SettingsKey ASIO_ENABLE_KEY     = { "enable_asio" };
-const SettingsKey ASIO_CLASS_KEY      = { "asio_class" };
-const SettingsKey ASIO_MICROPHONE_KEY = { "asio_microphone" };
-const SettingsKey ASIO_SPEAKER_KEY    = { "asio_speaker" };
-
 // WASAPI
 const SettingsKey WASAPI_INPUT_KEY  = { "wasapi_input" };
 const SettingsKey WASAPI_OUTPUT_KEY = { "wasapi_output" };
 const SettingsKey WASAPI_ROLE_KEY   = { "wasapi_role" };
 
-// Jack Audio
-const SettingsKey JACK_OUTPUT_KEY       = { "jack_output" };
-const SettingsKey JACK_START_SERVER_KEY = { "jack_start_server" };
-const SettingsKey JACK_AUTOCONNECT_KEY  = { "jack_autoconnect" };
-const SettingsKey JACK_CLIENT_NAME_KEY  = { "jack_client_name" };
-
 // CoreAudio
 const SettingsKey COREAUDIO_INPUT_KEY  = { "coreaudio_input" };
 const SettingsKey COREAUDIO_OUTPUT_KEY = { "coreaudio_output" };
-
-// PortAudio
-const SettingsKey PORTAUDIO_INPUT_KEY  = { "portaudio_input" };
-const SettingsKey PORTAUDIO_OUTPUT_KEY = { "portaudio_output" };
 
 // TTS
 const SettingsKey TTS_ENABLE_KEY        = { "enable_tts" };
@@ -187,7 +162,6 @@ const SettingsKey OVERLAY_HEADER_STATE                    = { "overlay_header_st
 const SettingsKey SERVER_FILTER_MODE_KEY                  = { "server_filter_mode" };
 const SettingsKey HIDE_IN_TRAY_KEY                        = { "hide_in_tray" };
 const SettingsKey DISPLAY_TALKING_STATE_IN_TRAY_KEY       = { "display_talking_state_in_tray" };
-const SettingsKey SEND_USAGE_STATISTICS_KEY               = { "send_usage_statistics" };
 const SettingsKey DISPLAY_USER_COUNT_KEY                  = { "display_user_count" };
 const SettingsKey DISPLAY_VOLUME_ADJUSTMENTS_KEY          = { "display_volume_adjustments" };
 const SettingsKey DISPLAY_NICKNAMES_ONLY_KEY              = { "display_nicknames_only" };
@@ -210,10 +184,8 @@ const SettingsKey LAST_USERNAME_KEY    = { "username" };
 const SettingsKey LAST_SERVER_NAME_KEY = { "server_name" };
 
 // Updates
-const SettingsKey CHECK_FOR_UPDATES_KEY        = { "check_for_updates" };
-const SettingsKey AUTO_INSTALL_UPDATES_KEY     = { "auto_install_updates" };
-const SettingsKey CHECK_FOR_PLUGIN_UPDATES_KEY = { "check_for_plugin_updates" };
-const SettingsKey AUTO_UPDATE_PLUGINS_KEY      = { "auto_update_plugins" };
+const SettingsKey CHECK_FOR_UPDATES_KEY    = { "check_for_updates" };
+const SettingsKey AUTO_INSTALL_UPDATES_KEY = { "auto_install_updates" };
 
 // Misc
 const SettingsKey DATABASE_LOCATION_KEY                  = { "database_location" };
@@ -243,9 +215,6 @@ const SettingsKey TALKINGUI_BACKGROUND_COLOR_KEY           = { "background_color
 // Channel hierarchy
 const SettingsKey CHANNEL_NAME_SEPARATOR_KEY = { "channel_name_separator" };
 
-// Manual plugin
-const SettingsKey MANUALPLUGIN_SILENT_USER_LIFETIME_KEY = { "silent_user_lifetime" };
-
 // PTT button window
 const SettingsKey DISPLAY_PTTWINDOW_KEY  = { "display_ptt_window" };
 const SettingsKey PTTWINDOW_GEOMETRY_KEY = { "ptt_window_geometry" };
@@ -264,15 +233,9 @@ const SettingsKey OVERLAY_WIN_HELPER_ENABLE_x86_KEY            = { "enable_win_o
 const SettingsKey OVERLAY_WIN_HELPER_ENABLE_x64_KEY            = { "enable_win_overlay_helper_x64" };
 const SettingsKey OVERLAY_WIN_HELPER_RESTART_COOLDOWN_TIME_KEY = { "win_overlay_helper_restart_cooldown_time" };
 
-// LCD
-const SettingsKey LCD_USERVIEW_MIN_COLUMN_WIDTH_KEY = { "lcd_userview_min_column_width" };
-const SettingsKey LCD_USERVIEW_SPLITTER_WIDTH_KEY   = { "lcd_userview_splitter_width" };
-
 // Shortcuts
 const SettingsKey ENABLE_GLOBAL_SHORTCUTS_KEY              = { "enable_global_shortcuts" };
 const SettingsKey SUPPRESS_MACOS_EVENT_TAPPING_WARNING_KEY = { "suppress_macos_event_tapping_message" };
-const SettingsKey ENABLE_GKEY_KEY                          = { "enable_gkey" };
-const SettingsKey ENABLE_XBOX_WIN_KEY                      = { "enable_xbox_win" };
 const SettingsKey WIN_UIACCESS_KEY                         = { "win_uiaccess" };
 
 // Search

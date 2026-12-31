@@ -18,5 +18,3 @@ Use the cmake generate option `-Dpackaging=ON` to enable building the installer.
 
 Use the additional cmake generate option `-Dtranslations=OFF` to build a single-language installer instead.
 
-Note that the installers expect some components to be built. For example, the client installer expects the `g15` component to be built too. Without it packaging will fail on the missing expected file.
-

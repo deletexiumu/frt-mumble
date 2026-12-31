@@ -13,6 +13,7 @@
 
 #include "IPCUtils.h"
 
+#include <QtCore/QBuffer>
 #include <QtCore/QUrlQuery>
 #include <QtNetwork/QLocalServer>
 #include <QtXml/QDomDocument>

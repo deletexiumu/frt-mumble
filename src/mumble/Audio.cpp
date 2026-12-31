@@ -9,7 +9,6 @@
 #include "AudioOutput.h"
 #include "Log.h"
 #include "PacketDataStream.h"
-#include "PluginManager.h"
 #ifdef USE_LIVE_TRANSLATE
 #	include "livetranslate/Service.h"
 #endif
@@ -131,27 +130,10 @@ void RecordUser::addFrame(const Protocol::AudioData &audioData) {
 }
 
 namespace {
-void connectInput(const AudioInputPtr &ai) {
-	if (!ai) {
-		return;
-	}
-
-	// The plugins might want to change the audio before it gets further processed, so the connection has to be direct
-	QObject::connect(ai.get(), &AudioInput::audioInputEncountered, Global::get().pluginManager,
-					 &PluginManager::on_audioInput, Qt::DirectConnection);
-}
-
 void connectOutput(const AudioOutputPtr &ao) {
 	if (!ao) {
 		return;
 	}
-
-	// The plugins might want to change the audio before it gets further processed, so the connections have to be
-	// direct
-	QObject::connect(ao.get(), &AudioOutput::audioSourceFetched, Global::get().pluginManager,
-					 &PluginManager::on_audioSourceFetched, Qt::DirectConnection);
-	QObject::connect(ao.get(), &AudioOutput::audioOutputAboutToPlay, Global::get().pluginManager,
-					 &PluginManager::on_audioOutputAboutToPlay, Qt::DirectConnection);
 
 #ifdef USE_LIVE_TRANSLATE
 	// The buffers of the sources use the frequency of the mixer regardless of the reported one
@@ -199,7 +181,6 @@ void Audio::stopOutput() {
 
 void Audio::startInput(const QString &input) {
 	Global::get().ai = AudioInputRegistrar::newFromChoice(input);
-	connectInput(Global::get().ai);
 	if (Global::get().ai)
 		Global::get().ai->start(QThread::HighestPriority);
 }

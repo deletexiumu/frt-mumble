@@ -24,12 +24,7 @@
 #include <propvarutil.h>
 // clang-format on
 
-extern bool bIsWin7;
-
 void TaskList::addToRecentList(QString name, QString user, QString host, int port) {
-	if (!bIsWin7)
-		return;
-
 	HRESULT hr;
 	IShellLink *link   = nullptr;
 	IPropertyStore *ps = nullptr;

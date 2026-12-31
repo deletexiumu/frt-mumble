@@ -22,22 +22,6 @@
 #include <algorithm>
 #include <iterator>
 
-// Now that Win7 is published, which includes public versions of these
-// interfaces, we simply inherit from those but use the "old" IIDs.
-
-// Note that the DEFINE_GUID macro here only declares the existence of the respective variables
-// as extern variables. The actual initialization of these variables happens in WinGUIDs.cpp
-DEFINE_GUID(IID_IVistaAudioSessionControl2, 0x33969B1DL, 0xD06F, 0x4281, 0xB8, 0x37, 0x7E, 0xAA, 0xFD, 0x21, 0xA9,
-			0xC0);
-MIDL_INTERFACE("33969B1D-D06F-4281-B837-7EAAFD21A9C0")
-IVistaAudioSessionControl2 : public IAudioSessionControl2{};
-
-DEFINE_GUID(IID_IAudioSessionQuery, 0x94BE9D30L, 0x53AC, 0x4802, 0x82, 0x9C, 0xF1, 0x3E, 0x5A, 0xD3, 0x47, 0x75);
-MIDL_INTERFACE("94BE9D30-53AC-4802-829C-F13E5AD34775")
-IAudioSessionQuery : public IUnknown {
-	virtual HRESULT STDMETHODCALLTYPE GetQueryInterface(IAudioSessionEnumerator **) = 0;
-};
-
 /// Convert the configured 'wasapi/role' to an ERole.
 static ERole WASAPIRoleFromSettings() {
 	QString role = Global::get().s.qsWASAPIRole.toLower().trimmed();
@@ -94,16 +78,9 @@ public:
 
 static WASAPIInit wasapiinit;
 
-extern bool bIsWin7, bIsVistaSP1;
-
 void WASAPIInit::initialize() {
 	wirReg = nullptr;
 	worReg = nullptr;
-
-	if (!bIsVistaSP1) {
-		qWarning("WASAPIInit: Requires Vista SP1");
-		return;
-	}
 
 	HMODULE hLib = LoadLibrary(L"AVRT.DLL");
 	if (!hLib) {
@@ -898,17 +875,10 @@ void WASAPIOutput::setVolumes(IMMDevice *pDevice, bool talking) {
 
 	// FIXME: Try to keep the session object around when returning volume.
 
-	if (SUCCEEDED(hr = pDevice->Activate(bIsWin7 ? __uuidof(IAudioSessionManager2) : __uuidof(IAudioSessionManager),
-										 CLSCTX_ALL, nullptr, (void **) &pAudioSessionManager))) {
+	if (SUCCEEDED(hr = pDevice->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr,
+										 (void **) &pAudioSessionManager))) {
 		IAudioSessionEnumerator *pEnumerator = nullptr;
-		IAudioSessionQuery *pMysticQuery     = nullptr;
-		if (!bIsWin7) {
-			if (SUCCEEDED(hr = pAudioSessionManager->QueryInterface(IID_IAudioSessionQuery, (void **) &pMysticQuery))) {
-				hr = pMysticQuery->GetQueryInterface(&pEnumerator);
-			}
-		} else {
-			hr = pAudioSessionManager->GetSessionEnumerator(&pEnumerator);
-		}
+		hr                                   = pAudioSessionManager->GetSessionEnumerator(&pEnumerator);
 
 		QSet< QUuid > seen;
 
@@ -924,8 +894,6 @@ void WASAPIOutput::setVolumes(IMMDevice *pDevice, bool talking) {
 			}
 			pEnumerator->Release();
 		}
-		if (pMysticQuery)
-			pMysticQuery->Release();
 		pAudioSessionManager->Release();
 	}
 }
@@ -985,9 +953,7 @@ bool WASAPIOutput::setVolumeForSessionControl(IAudioSessionControl *control, con
 	HRESULT hr;
 	IAudioSessionControl2 *pControl2 = nullptr;
 
-	if (!SUCCEEDED(
-			hr = control->QueryInterface(bIsWin7 ? __uuidof(IAudioSessionControl2) : IID_IVistaAudioSessionControl2,
-										 (void **) &pControl2)))
+	if (!SUCCEEDED(hr = control->QueryInterface(__uuidof(IAudioSessionControl2), (void **) &pControl2)))
 		return false;
 
 	bool result = setVolumeForSessionControl2(pControl2, mumblePID, seen);
@@ -997,9 +963,6 @@ bool WASAPIOutput::setVolumeForSessionControl(IAudioSessionControl *control, con
 }
 
 static void SetDuckingOptOut(IMMDevice *pDevice) {
-	if (!bIsWin7)
-		return;
-
 	HRESULT hr;
 	IAudioSessionManager2 *pSessionManager2 = nullptr;
 	IAudioSessionControl *pSessionControl   = nullptr;
@@ -1117,12 +1080,10 @@ void WASAPIOutput::run() {
 				pwfxe = reinterpret_cast< WAVEFORMATEXTENSIBLE * >(pwfx);
 			}
 
-			if (!Global::get().s.bPositionalAudio) {
-				// Override mix format and request stereo
-				pwfx->nChannels = 2;
-				if (pwfxe) {
-					pwfxe->dwChannelMask = KSAUDIO_SPEAKER_STEREO;
-				}
+			// Override mix format and request stereo
+			pwfx->nChannels = 2;
+			if (pwfxe) {
+				pwfxe->dwChannelMask = KSAUDIO_SPEAKER_STEREO;
 			}
 
 			pwfx->cbSize = 0;
@@ -1158,34 +1119,32 @@ void WASAPIOutput::run() {
 				goto cleanup;
 			}
 
-			if (!Global::get().s.bPositionalAudio) {
-				pwfx->nChannels       = 2;
-				pwfx->nBlockAlign     = pwfx->nChannels * pwfx->wBitsPerSample / 8;
-				pwfx->nAvgBytesPerSec = pwfx->nBlockAlign * pwfx->nSamplesPerSec;
+			pwfx->nChannels       = 2;
+			pwfx->nBlockAlign     = pwfx->nChannels * pwfx->wBitsPerSample / 8;
+			pwfx->nAvgBytesPerSec = pwfx->nBlockAlign * pwfx->nSamplesPerSec;
 
-				if (pwfxe) {
-					pwfxe->dwChannelMask = KSAUDIO_SPEAKER_STEREO;
-				}
-
-				WAVEFORMATEX *closestFormat = nullptr;
-				hr = pAudioClient->IsFormatSupported(AUDCLNT_SHAREMODE_SHARED, pwfx, &closestFormat);
-				if (hr == S_FALSE) {
-					qWarning("WASAPIOutput: Driver says no to 2 channel output. Closest format: %d channels @ %lu kHz",
-							 closestFormat->nChannels, static_cast< unsigned long >(closestFormat->nSamplesPerSec));
-					CoTaskMemFree(pwfx);
-
-					// Fall back to whatever the device offers.
-
-					if (!getAndCheckMixFormat("WASAPIOutput", "Output", pAudioClient, &pwfx, &pwfxe, &eSampleFormat)) {
-						CoTaskMemFree(closestFormat);
-						goto cleanup;
-					}
-				} else if (FAILED(hr)) {
-					qWarning("WASAPIOutput: IsFormatSupported failed: hr=0x%08lx", hr);
-				}
-
-				CoTaskMemFree(closestFormat);
+			if (pwfxe) {
+				pwfxe->dwChannelMask = KSAUDIO_SPEAKER_STEREO;
 			}
+
+			WAVEFORMATEX *closestFormat = nullptr;
+			hr = pAudioClient->IsFormatSupported(AUDCLNT_SHAREMODE_SHARED, pwfx, &closestFormat);
+			if (hr == S_FALSE) {
+				qWarning("WASAPIOutput: Driver says no to 2 channel output. Closest format: %d channels @ %lu kHz",
+						 closestFormat->nChannels, static_cast< unsigned long >(closestFormat->nSamplesPerSec));
+				CoTaskMemFree(pwfx);
+
+				// Fall back to whatever the device offers.
+
+				if (!getAndCheckMixFormat("WASAPIOutput", "Output", pAudioClient, &pwfx, &pwfxe, &eSampleFormat)) {
+					CoTaskMemFree(closestFormat);
+					goto cleanup;
+				}
+			} else if (FAILED(hr)) {
+				qWarning("WASAPIOutput: IsFormatSupported failed: hr=0x%08lx", hr);
+			}
+
+			CoTaskMemFree(closestFormat);
 
 			hr = pAudioClient->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, bufferDuration,
 										  0, pwfx, nullptr);

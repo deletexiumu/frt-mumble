@@ -26,7 +26,6 @@
 #	include "Overlay.h"
 #endif
 #include "ChannelListenerManager.h"
-#include "PluginManager.h"
 #include "ProtoUtils.h"
 #include "ServerHandler.h"
 #include "TalkingUI.h"
@@ -1382,12 +1381,6 @@ void MainWindow::msgSuggestConfig(const MumbleProto::SuggestConfig &msg) {
 		Global::get().l->log(
 			Log::Warning, tr("The server requests minimum client version %1").arg(Version::toString(requestedVersion)));
 	}
-	if (msg.has_positional() && (msg.positional() != Global::get().s.doPositionalAudio())) {
-		if (msg.positional())
-			Global::get().l->log(Log::Warning, tr("The server requests positional audio be enabled."));
-		else
-			Global::get().l->log(Log::Warning, tr("The server requests positional audio be disabled."));
-	}
 	if (msg.has_push_to_talk() && (msg.push_to_talk() != (Global::get().s.atTransmit == Settings::PushToTalk))) {
 		if (msg.push_to_talk())
 			Global::get().l->log(Log::Warning, tr("The server requests Push-to-Talk be enabled."));
@@ -1396,25 +1389,8 @@ void MainWindow::msgSuggestConfig(const MumbleProto::SuggestConfig &msg) {
 	}
 }
 
-void MainWindow::msgPluginDataTransmission(const MumbleProto::PluginDataTransmission &msg) {
-	// Another client's plugin has sent us some data. Verify the necessary parts are there and delegate it to the
-	// PluginManager
-
-	if (!msg.has_sendersession() || !msg.has_data() || !msg.has_dataid()) {
-		// if the message contains no sender session, no data or no ID for the data, it is of no use to us and we
-		// discard it
-		return;
-	}
-
-	const ClientUser *sender   = ClientUser::get(msg.sendersession());
-	const std::string &msgData = msg.data();
-
-	if (sender) {
-		static_assert(sizeof(unsigned char) == sizeof(uint8_t), "Unsigned char does not have expected 8bit size");
-		// As long as above assertion is true, we are only casting away the sign, which is fine
-		Global::get().pluginManager->on_receiveData(sender, reinterpret_cast< const uint8_t * >(msgData.c_str()),
-													msgData.size(), msg.dataid().c_str());
-	}
+void MainWindow::msgPluginDataTransmission(const MumbleProto::PluginDataTransmission &) {
+	// Data that other users' plugins send, which this client has no plugins for
 }
 
 #undef ACTOR_INIT

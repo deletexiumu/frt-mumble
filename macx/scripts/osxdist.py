@@ -13,7 +13,7 @@
 # by Thomas Keller).
 #
 
-import sys, os, string, shutil, plistlib, tempfile, glob
+import sys, os, string, shutil, plistlib, tempfile
 from subprocess import Popen, PIPE
 import argparse
 
@@ -97,16 +97,6 @@ def identitysign(path, identity):
 	return Popen(('codesign', '--verify', '--deep', '--strict', path)).wait()
 
 class AppBundle(object):
-	def copy_helper(self, fn):
-		'''
-			Copy a helper binary into the Mumble app bundle.
-		'''
-		if os.path.exists(os.path.join(self.bundle, '..', fn)):
-			print(' * Copying helper binary: %s' % fn)
-			src = os.path.join(self.bundle, '..', fn)
-			dst = os.path.join(self.bundle, 'Contents', 'MacOS', fn)
-			shutil.copy(src, dst)
-
 	def copy_resources(self, rsrcs):
 		'''
 			Copy needed resources into our bundle.
@@ -132,21 +122,10 @@ class AppBundle(object):
 		dst = os.path.join(self.bundle, 'Contents', 'Codecs')
 		if not os.path.exists(dst):
 			os.makedirs(dst)
-		codecs = (os.path.join(options.binary_dir, 'libcelt0.0.7.0.dylib'), os.path.join(options.binary_dir, 'libopus.dylib'))
+		codecs = (os.path.join(options.binary_dir, 'libopus.dylib'),)
 		for codec in codecs:
 			if os.path.exists(codec):
 				shutil.copy(codec, dst)
-
-	def copy_plugins(self):
-		'''
-			Copy over any built Mumble plugins.
-		'''
-		print(' * Copying (positional audio) plugins')
-		dst = os.path.join(self.bundle, 'Contents', 'Plugins')
-		if not os.path.exists(dst):
-			os.makedirs(dst)
-		for plugin in glob.glob(os.path.join(options.binary_dir, 'plugins') + '/*.dylib'):
-			shutil.copy(plugin, dst)
 
 	def update_plist(self):
 		'''
@@ -271,9 +250,7 @@ def package_client():
 
 	# Do the finishing touches to our Application bundle before release
 	a = AppBundle(os.path.join(options.binary_dir, 'frtble.app'), ver)
-	a.copy_helper('mumble-g15-helper')
 	a.copy_codecs()
-	a.copy_plugins()
 	a.copy_resources([os.path.join(options.source_dir, 'icons/mumble.icns')])
 	a.update_plist()
 	if not options.universal:
@@ -287,11 +264,7 @@ def package_client():
 		print(' * Signing binaries with Developer ID `%s\'' % options.developer_id)
 		binaries = (
 			os.path.join(options.binary_dir, 'frtble.app'),
-			os.path.join(options.binary_dir, 'frtble.app/Contents/Plugins/liblink.dylib'),
-			os.path.join(options.binary_dir, 'frtble.app/Contents/Plugins/libmanual.dylib'),
-			os.path.join(options.binary_dir, 'frtble.app/Contents/Codecs/libcelt0.0.7.0.dylib'),
 			os.path.join(options.binary_dir, 'frtble.app/Contents/Codecs/libopus.dylib'),
-			os.path.join(options.binary_dir, 'frtble.app/Contents/MacOS/mumble-g15-helper'),
 		)
 		availableBinaries = [bin for bin in binaries if os.path.exists(bin)]
 		codesign(availableBinaries)

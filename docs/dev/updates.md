@@ -38,7 +38,7 @@ are never renumbered.
    `<major>.<minor>` must be the one in `CMakeLists.txt` (see [Version numbers](#version-numbers));
    `<patch>` becomes `BUILD_NUMBER`. Every release must have a higher version than the one before,
    because Windows installers and the updater compare versions. `MUMBLE_COMPATIBLE_VERSION_*` next to it is the Mumble
-   release whose protocol and plugin API the client implements. Servers and plugins are told that version,
+   release whose protocol the client implements. Servers are told that version,
    so it only changes when changes of the original Mumble are merged.
 3. The workflow checks tag and notes, builds both clients on the own machines (`build.yml`, see
    `self-hosted-runners.md`), signs the macOS app, and publishes the GitHub release with
