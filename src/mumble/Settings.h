@@ -538,6 +538,8 @@ struct Settings {
 	/// If true settings in this structure require a client redraw
 	bool requireThemeApplication = false;
 	QString settingsLocation     = {};
+	/// Whether the settings file was given on the command line, which then decides where it is
+	bool settingsLocationFromCommandLine = false;
 	/// A flag indicating whether the current Mumble session has already backed up the settings it was started with,
 	/// before writing new ones.
 	mutable bool createdSettingsBackup = false;
@@ -551,6 +553,9 @@ struct Settings {
 
 	void save(const QString &path) const;
 	void save() const;
+
+	/// @returns The settings file that save() writes to
+	QString currentLocation() const;
 
 	void load(const QString &path, bool skipSettingsBackupPrompt = false);
 	void load(bool skipSettingsBackupPrompt = false);

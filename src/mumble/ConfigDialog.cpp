@@ -7,6 +7,7 @@
 
 #include "AudioInput.h"
 #include "AudioOutput.h"
+#include "SettingsLocation.h"
 #include "widgets/EventFilters.h"
 #include "Global.h"
 
@@ -58,6 +59,10 @@ ConfigDialog::ConfigDialog(QWidget *p) : QDialog(p) {
 	QPushButton *applyButton = dialogButtonBox->button(QDialogButtonBox::Apply);
 	applyButton->setToolTip(tr("Apply changes"));
 	applyButton->setWhatsThis(tr("This button will immediately apply all changes."));
+
+	QPushButton *settingsFileButton = dialogButtonBox->addButton(tr("Settings File..."), QDialogButtonBox::HelpRole);
+	settingsFileButton->setToolTip(tr("Show or change where the settings are saved"));
+	connect(settingsFileButton, &QPushButton::clicked, this, &ConfigDialog::showSettingsLocation);
 
 	QPushButton *resetButton = pageButtonBox->addButton(QDialogButtonBox::Reset);
 	resetButton->setToolTip(tr("Undo changes for current page"));
@@ -171,6 +176,22 @@ void ConfigDialog::on_pageButtonBox_clicked(QAbstractButton *b) {
 			break;
 		}
 		default:
+			break;
+	}
+}
+
+void ConfigDialog::showSettingsLocation() {
+	switch (SettingsLocation::showDialog(this)) {
+		case SettingsLocation::Change::None:
+			break;
+		case SettingsLocation::Change::Moved:
+			// apply() copies these settings back, so they must save to the new file too
+			s.settingsLocation      = Global::get().s.settingsLocation;
+			s.createdSettingsBackup = Global::get().s.createdSettingsBackup;
+			break;
+		case SettingsLocation::Change::RestartNeeded:
+			s.requireRestartToApply = true;
+			accept();
 			break;
 	}
 }
