@@ -31,6 +31,7 @@
 #include "AnnouncementPane.h"
 #include "ChannelListenerManager.h"
 #include "ChannelStatusBar.h"
+#include "DebugLog.h"
 #include "FailedConnectionDialog.h"
 #include "ListenerVolumeSlider.h"
 #include "Markdown.h"
@@ -660,6 +661,15 @@ void MainWindow::setupGui() {
 	qaHelpVersionCheck->setIconVisibleInMenu(false);
 	qtIconToolbar->addSeparator();
 	qtIconToolbar->addAction(qaHelpVersionCheck);
+
+	m_debugLogAction = new QAction(tr("Record &Debug Log"), this);
+	m_debugLogAction->setCheckable(true);
+	m_debugLogAction->setChecked(DebugLog::enabled());
+	m_debugLogAction->setWhatsThis(tr("Records much more about what happens, so that the cause of a problem can be "
+									  "found. Turn it on before the problem happens again."));
+	connect(m_debugLogAction, &QAction::toggled, this, &MainWindow::setDebugLog);
+	qmHelp->addSeparator();
+	qmHelp->addAction(m_debugLogAction);
 
 #ifdef USE_LIVE_TRANSLATE
 	QAction *qaLiveTranslation =
@@ -4026,11 +4036,29 @@ void MainWindow::viewCertificate(bool) {
 	vc.exec();
 }
 
+void MainWindow::setDebugLog(bool enable) {
+	if (!DebugLog::setEnabled(enable)) {
+		const QSignalBlocker blocker(m_debugLogAction);
+		m_debugLogAction->setChecked(false);
+		Global::get().l->log(Log::Warning, tr("The debug log could not be started in %1.")
+											   .arg(QDir::toNativeSeparators(DebugLog::directory()).toHtmlEscaped()));
+		return;
+	}
+
+	Global::get().s.bDebugLog = enable;
+	Global::get().s.save();
+	Global::get().l->log(Log::Information,
+						 enable ? tr("The debug log is on. It is saved in %1.")
+									  .arg(QDir::toNativeSeparators(DebugLog::directory()).toHtmlEscaped())
+								: tr("The debug log is off."));
+}
+
 /**
  * This function prepares the UI for receiving server data. It gets called once the
  * connection to the server is established but before the server Sync is complete.
  */
 void MainWindow::serverConnected() {
+	DebugLog::write("net", QStringLiteral("Connected"));
 	m_reconnectSoundBlocker.reset();
 
 	Global::get().uiSession    = 0;
@@ -4087,6 +4115,7 @@ void MainWindow::serverConnected() {
 }
 
 void MainWindow::serverDisconnected(QAbstractSocket::SocketError err, QString reason) {
+	DebugLog::write("net", QStringLiteral("Disconnected: error %1, '%2'").arg(static_cast< int >(err)).arg(reason));
 	// clear ChannelListener
 	Global::get().channelListenerManager->clear();
 
@@ -4396,12 +4425,14 @@ void MainWindow::customEvent(QEvent *evt) {
 	ServerHandlerMessageEvent *shme = static_cast< ServerHandlerMessageEvent * >(evt);
 
 #ifdef QT_NO_DEBUG
-#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                                    \
-		case Protocol::TCPMessageType::name: {                                                         \
-			MumbleProto::name msg;                                                                     \
-			if (msg.ParseFromArray(shme->qbaMsg.constData(), static_cast< int >(shme->qbaMsg.size()))) \
-				msg##name(msg);                                                                        \
-			break;                                                                                     \
+#	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                                      \
+		case Protocol::TCPMessageType::name: {                                                           \
+			MumbleProto::name msg;                                                                       \
+			if (msg.ParseFromArray(shme->qbaMsg.constData(), static_cast< int >(shme->qbaMsg.size()))) { \
+				DebugLog::protoMessage(true, msg);                                                       \
+				msg##name(msg);                                                                          \
+			}                                                                                            \
+			break;                                                                                       \
 		}
 #else
 #	define PROCESS_MUMBLE_TCP_MESSAGE(name, value)                                                      \
@@ -4410,6 +4441,7 @@ void MainWindow::customEvent(QEvent *evt) {
 			if (msg.ParseFromArray(shme->qbaMsg.constData(), static_cast< int >(shme->qbaMsg.size()))) { \
 				printf("%s:\n", #name);                                                                  \
 				msg.PrintDebugString();                                                                  \
+				DebugLog::protoMessage(true, msg);                                                       \
 				msg##name(msg);                                                                          \
 			}                                                                                            \
 			break;                                                                                       \

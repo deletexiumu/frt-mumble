@@ -5,6 +5,7 @@
 
 #include "OverlayWindow.h"
 
+#include "DebugLog.h"
 #include "Global.h"
 
 #include <QtGui/QGuiApplication>
@@ -45,7 +46,24 @@ void OverlayWindow::toggleVisibility() {
 }
 
 void OverlayWindow::refresh() {
-	m_target = m_hiddenByUser ? std::nullopt : findTarget();
+	const std::optional< Target > previous = m_target;
+	m_target                               = m_hiddenByUser ? std::nullopt : findTarget();
+	if (DebugLog::enabled()) {
+		const bool sameWindow = previous.has_value() == m_target.has_value()
+								&& (!m_target
+									|| (previous->id == m_target->id && previous->geometry == m_target->geometry
+										&& previous->isApplicationActive == m_target->isApplicationActive));
+		if (!sameWindow) {
+			DebugLog::write("overlay", m_target ? QStringLiteral("Game window %1 at %2,%3 %4x%5, active %6")
+													  .arg(m_target->id)
+													  .arg(m_target->geometry.x())
+													  .arg(m_target->geometry.y())
+													  .arg(m_target->geometry.width())
+													  .arg(m_target->geometry.height())
+													  .arg(m_target->isApplicationActive ? 1 : 0)
+												: QStringLiteral("No game window"));
+		}
+	}
 	if (!m_target) {
 		m_frameRate.stop();
 		m_dragHandle.refresh(std::nullopt);

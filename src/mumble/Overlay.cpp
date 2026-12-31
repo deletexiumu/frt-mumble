@@ -9,6 +9,7 @@
 #include "Channel.h"
 #include "ClientUser.h"
 #include "Database.h"
+#include "DebugLog.h"
 #include "MainWindow.h"
 #include "OverlayClient.h"
 #include "OverlayText.h"
@@ -304,6 +305,8 @@ void Overlay::disconnected() {
 	QLocalSocket *qls = qobject_cast< QLocalSocket * >(sender());
 	for (OverlayClient *oc : qlClients) {
 		if (oc->qlsSocket == qls) {
+			DebugLog::write("overlay",
+							QStringLiteral("Game disconnected: pid %1").arg(static_cast< qulonglong >(oc->uiPid)));
 			qlClients.removeAll(oc);
 			delete oc;
 			return;

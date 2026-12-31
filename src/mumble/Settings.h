@@ -402,6 +402,7 @@ struct Settings {
 	AlwaysOnTopBehaviour aotbAlwaysOnTop = OnTopNever;
 	QuitBehavior quitBehavior            = QuitBehavior::ALWAYS_ASK;
 	bool bEnableDeveloperMenu            = false;
+	bool bDebugLog                       = false;
 	bool bLockLayout                     = false;
 	bool bHideInTray                     = false;
 	bool bStateInTray                    = true;

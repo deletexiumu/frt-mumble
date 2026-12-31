@@ -107,6 +107,11 @@ public:
 	QMenu *m_frequentChannelsMenu;
 
 	void updateFrequentChannelsMenu();
+
+	/// Turns the debug log on and off; checked while it is on
+	QAction *m_debugLogAction;
+
+	void setDebugLog(bool enable);
 	QIcon qiIcon, qiIconMutePushToMute, qiIconMuteSelf, qiIconMuteServer, qiIconDeafSelf, qiIconDeafServer,
 		qiIconMuteSuppressed;
 	QIcon qiTalkingOn, qiTalkingWhisper, qiTalkingShout, qiTalkingOff;

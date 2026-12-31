@@ -7,6 +7,7 @@
 
 #include "AudioOutput.h"
 #include "Channel.h"
+#include "DebugLog.h"
 #include "Global.h"
 
 QHash< unsigned int, ClientUser * > ClientUser::c_qmUsers;
@@ -155,6 +156,14 @@ void ClientUser::setTalking(Settings::TalkState ts) {
 		nstate = true;
 	else if (tsState == Settings::Passive)
 		nstate = true;
+
+	if (DebugLog::enabled()) {
+		DebugLog::write("talk", QStringLiteral("%1[%2] talk state %3 -> %4")
+									.arg(qsName)
+									.arg(uiSession)
+									.arg(static_cast< int >(tsState))
+									.arg(static_cast< int >(ts)));
+	}
 
 	tsState = ts;
 	tLastTalkStateChange.restart();

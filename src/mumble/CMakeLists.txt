@@ -110,6 +110,8 @@ set(MUMBLE_SOURCES
 	"CustomElements.h"
 	"Database.cpp"
 	"Database.h"
+	"DebugLog.cpp"
+	"DebugLog.h"
 	"DeveloperConsole.cpp"
 	"DeveloperConsole.h"
 	"EchoCancelOption.cpp"

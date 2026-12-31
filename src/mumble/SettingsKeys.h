@@ -190,6 +190,7 @@ const SettingsKey AUTO_INSTALL_UPDATES_KEY = { "auto_install_updates" };
 // Misc
 const SettingsKey DATABASE_LOCATION_KEY                  = { "database_location" };
 const SettingsKey IMAGE_DIRECTORY_KEY                    = { "image_directory" };
+const SettingsKey DEBUG_LOG_KEY                          = { "debug_log" };
 const SettingsKey SERVER_PING_CONSENT_MESSAGE_VIEWED_KEY = { "viewed_server_ping_consent_message" };
 const SettingsKey AUDIO_WIZARD_SHOWN_KEY                 = { "audio_wizard_has_been_shown" };
 
