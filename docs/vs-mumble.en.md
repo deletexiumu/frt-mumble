@@ -53,7 +53,7 @@ See [Live translation](LiveTranslation.md) for how to use it.
 | Shows the frame rate of games on macOS too (needs the Screen Recording permission) | 1.0.3 |
 | Can be resized while playing with the + and − buttons | 1.0.5 |
 | The frame rate and the clock are as large as the names by default and scale with the overlay | 1.0.5 |
-| When listening to several channels, users are grouped below the names of their channels, in the colors of the channel tree: blue for your own channel, orange for those you listen to | 1.3.0 |
+| Users are grouped below the names of their channels, in the colors of the channel tree: blue for your own channel, orange for those you listen to | 1.3.0 |
 | Takes up less width: names like "ALLIANCE-CORP-Name" are shown without the alliance, and the mute icon takes the place of the avatar | 1.3.0 |
 
 ### Shortcuts (macOS)

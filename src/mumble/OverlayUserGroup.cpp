@@ -337,7 +337,7 @@ QList< OverlayUserGroup::UserSection > OverlayUserGroup::groupByChannel(const QL
 		}
 	}
 
-	if (!os->bGroupByChannel || audible.size() == 1) {
+	if (!os->bGroupByChannel) {
 		UserSection section;
 		for (ClientUser *user : users) {
 			section.users << qmUsers.value(user);
