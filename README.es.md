@@ -82,7 +82,7 @@ Medido en diciembre de 2026, ambas versiones con los mismos ajustes y en el mism
 
 - Solo quedan los clientes para macOS y Windows. Para el servidor o Linux, usa el [Mumble original](https://github.com/mumble-voip/mumble).
 - La supresión de ruido de Speex. Los ajustes antiguos pasan a RNNoise.
-- Las funciones que la alianza no usa: los plugins de juegos y el audio posicional, los backends de audio JACK, PortAudio y ASIO, la pantalla del Logitech G15 y las teclas G, los atajos de mandos de Xbox (los mandos siguen funcionando como dispositivos normales), la búsqueda de servidores en la red local y las estadísticas de uso anónimas que se enviaban al Mumble original.
+- Las funciones que la alianza no usa: los plugins de juegos y el audio posicional, los backends de audio JACK, PortAudio y ASIO, la pantalla del Logitech G15 y las teclas G, los atajos de mandos de Xbox (los mandos siguen funcionando como dispositivos normales), la búsqueda de servidores en la red local y las estadísticas de uso anónimas y los informes de fallos que se enviaban al Mumble original.
 
 ## Compilación
 

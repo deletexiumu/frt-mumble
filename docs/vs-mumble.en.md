@@ -125,4 +125,4 @@ The full measurements are in the [README](../README.en.md#performance).
 | --- | --- |
 | Only the macOS and Windows clients remain. For the server or Linux, use the original Mumble | 1.0.0 |
 | Speex noise suppression. Old settings switch to RNNoise | 1.0.0 |
-| Features the alliance doesn't use: game plugins and positional audio, the JACK, PortAudio and ASIO audio backends, the Logitech G15 display and G-keys, Xbox controller shortcuts (controllers still work as ordinary devices), finding servers on the local network and the anonymous usage statistics sent to the original Mumble | 1.5.0 |
+| Features the alliance doesn't use: game plugins and positional audio, the JACK, PortAudio and ASIO audio backends, the Logitech G15 display and G-keys, Xbox controller shortcuts (controllers still work as ordinary devices), finding servers on the local network, and the anonymous usage statistics and crash reports sent to the original Mumble | 1.5.0 |

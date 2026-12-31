@@ -44,11 +44,6 @@ Build the client (Mumble)
 Build support for CoreAudio.
 (Default: ON)
 
-### crash-report
-
-Include support for reporting crashes to the Mumble developers.
-(Default: ON)
-
 ### debug-dependency-search
 
 Prints extended information during the search for the needed dependencies

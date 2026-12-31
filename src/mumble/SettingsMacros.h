@@ -11,12 +11,11 @@
 
 // Mappings between SettingsKey objects and the corresponding fields in the Settings struct
 
-#define MISC_SETTINGS                                                               \
-	PROCESS(misc, DATABASE_LOCATION_KEY, qsDatabaseLocation)                        \
-	PROCESS(misc, IMAGE_DIRECTORY_KEY, qsImagePath)                                 \
-	PROCESS(misc, AUDIO_WIZARD_SHOWN_KEY, audioWizardShown)                         \
-	PROCESS(misc, SERVER_PING_CONSENT_MESSAGE_VIEWED_KEY, bPingServersDialogViewed) \
-	PROCESS(misc, CRASH_EMAIL_ADDRESS_KEY, crashReportEmail)
+#define MISC_SETTINGS                                        \
+	PROCESS(misc, DATABASE_LOCATION_KEY, qsDatabaseLocation) \
+	PROCESS(misc, IMAGE_DIRECTORY_KEY, qsImagePath)          \
+	PROCESS(misc, AUDIO_WIZARD_SHOWN_KEY, audioWizardShown)  \
+	PROCESS(misc, SERVER_PING_CONSENT_MESSAGE_VIEWED_KEY, bPingServersDialogViewed)
 
 #define AUDIO_SETTINGS                                                                      \
 	PROCESS(audio, UNMUTE_ON_UNDEAF_KEY, unmuteOnUndeaf)                                    \
