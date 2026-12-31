@@ -66,8 +66,8 @@ private:
 		QList< OverlayUser * > users;
 	};
 
-	/// Distributes the users to the channels that they are in. There is only one section without a heading if nobody
-	/// from outside of the own channel can be heard.
+	/// Distributes the users to the channels that they are in. There is only one section without a heading if grouping
+	/// is turned off.
 	QList< UserSection > groupByChannel(const QList< ClientUser * > &users) const;
 	/// Displays the name of a channel
 	/// @param index The number of the heading, counted from the top
