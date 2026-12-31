@@ -18,6 +18,7 @@
 #include "Cert.h"
 #include "Connection.h"
 #include "Database.h"
+#include "DebugLog.h"
 #include "HostAddress.h"
 #include "MainWindow.h"
 #include "MumbleConstants.h"
@@ -207,6 +208,7 @@ void ServerHandler::changeState(ServerHandlerState state) {
 	}
 
 	m_state = state;
+	DebugLog::write("net", QStringLiteral("Connection state %1").arg(static_cast< int >(state)));
 
 	if (isAborted()) {
 		exit(0);
@@ -372,6 +374,7 @@ void ServerHandler::sendMessage(const unsigned char *data, int len, bool force) 
 }
 
 void ServerHandler::sendProtoMessage(const ::google::protobuf::Message &msg, Protocol::TCPMessageType type) {
+	DebugLog::protoMessage(false, msg);
 	QByteArray qba;
 	if (!Connection::messageToNetwork(msg, type, qba)) {
 		qWarning("Connection::messageToNetwork() failed");

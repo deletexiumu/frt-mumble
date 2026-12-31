@@ -5505,6 +5505,34 @@ The setting only applies for new messages, the already shown ones will retain th
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Record &amp;Debug Log</source>
+        <translation>记录调试日志(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Records much more about what happens, so that the cause of a problem can be found. Turn it on before the problem happens again.</source>
+        <translation>详细记录程序运行中发生的事，便于查找问题原因。请在问题再次出现之前开启。</translation>
+    </message>
+    <message>
+        <source>&amp;Report a Problem...</source>
+        <translation>报告问题(&amp;R)...</translation>
+    </message>
+    <message>
+        <source>Open &amp;Log Folder</source>
+        <translation>打开日志文件夹(&amp;L)</translation>
+    </message>
+    <message>
+        <source>The debug log could not be started in %1.</source>
+        <translation>无法在 %1 中开始记录调试日志。</translation>
+    </message>
+    <message>
+        <source>The debug log is on. It is saved in %1.</source>
+        <translation>调试日志已开启，保存在 %1。</translation>
+    </message>
+    <message>
+        <source>The debug log is off.</source>
+        <translation>调试日志已关闭。</translation>
+    </message>
+    <message>
         <source>Checks whether a new version of Mumble is available, shows what changed and offers to install it.</source>
         <translation>检查 Mumble 是否有新版本，显示改动并提供安装。</translation>
     </message>
@@ -9270,6 +9298,77 @@ See &lt;a href=&quot;https://github.com/mumble-voip/mumble&quot;&gt;the project 
     <message>
         <source>Image Preview</source>
         <translation>图片预览</translation>
+    </message>
+</context>
+<context>
+    <name>ReportProblemDialog</name>
+    <message>
+        <source>Report a Problem</source>
+        <translation>报告问题</translation>
+    </message>
+    <message>
+        <source>If something goes wrong, turn on the debug log, make the problem happen again and then pack the logs here. You can attach the package to a new issue on GitHub or send it to someone who helps you.</source>
+        <translation>遇到问题时，先开启调试日志，把问题再重现一次，然后在这里打包日志。日志包可以附在 GitHub 的新 issue 里，也可以直接发给帮你排查的人。</translation>
+    </message>
+    <message>
+        <source>Open Log Folder</source>
+        <translation>打开日志文件夹</translation>
+    </message>
+    <message>
+        <source>What happened? When was it, and what did you do before?</source>
+        <translation>发生了什么？什么时候发生的？之前做了什么操作？</translation>
+    </message>
+    <message>
+        <source>Hide server addresses and IP addresses</source>
+        <translation>隐藏服务器地址和 IP 地址</translation>
+    </message>
+    <message>
+        <source>Issues on GitHub are public. The package contains channel and user names, but no passwords, certificates or API keys.</source>
+        <translation>GitHub 上的 issue 所有人都能看到。日志包里有频道名和用户名，但不含密码、证书和 API 密钥。</translation>
+    </message>
+    <message>
+        <source>Pack and Report on GitHub</source>
+        <translation>打包并在 GitHub 上提 issue</translation>
+    </message>
+    <message>
+        <source>Save Package...</source>
+        <translation>保存日志包...</translation>
+    </message>
+    <message>
+        <source>The debug log is on. It is saved in %1.</source>
+        <translation>调试日志已开启，保存在 %1。</translation>
+    </message>
+    <message>
+        <source>Turn Off Debug Log</source>
+        <translation>关闭调试日志</translation>
+    </message>
+    <message>
+        <source>The debug log is off. Only the regular log is recorded.</source>
+        <translation>调试日志未开启，现在只记录普通日志。</translation>
+    </message>
+    <message>
+        <source>Turn On Debug Log</source>
+        <translation>开启调试日志</translation>
+    </message>
+    <message>
+        <source>The log package could not be saved: %1</source>
+        <translation>日志包保存失败：%1</translation>
+    </message>
+    <message>
+        <source>Save Log Package</source>
+        <translation>保存日志包</translation>
+    </message>
+    <message>
+        <source>Zip files (*.zip)</source>
+        <translation>Zip 文件 (*.zip)</translation>
+    </message>
+    <message>
+        <source>The log package was saved as %1 and is selected in the file manager. Your browser shows a new issue now: drag the file into the field &quot;Log package&quot;, check the text and submit it.</source>
+        <translation>日志包已保存为 %1，并已在文件夹中选中。浏览器里打开了新 issue 页面：请把这个文件拖到“日志包”一栏，检查内容后提交。</translation>
+    </message>
+    <message>
+        <source>Drag %1 here.</source>
+        <translation>把 %1 拖到这里。</translation>
     </message>
 </context>
 <context>

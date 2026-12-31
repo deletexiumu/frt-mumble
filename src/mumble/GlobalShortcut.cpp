@@ -9,6 +9,7 @@
 #include "Channel.h"
 #include "ClientUser.h"
 #include "Database.h"
+#include "DebugLog.h"
 #include "EnvUtils.h"
 #include "MainWindow.h"
 #include "MumbleConstants.h"
@@ -983,6 +984,9 @@ bool GlobalShortcutEngine::handleButton(const QVariant &button, bool down) {
 					qlSuppressed << button;
 				}
 				if (!gs->qlActive.contains(sk->s.qvData)) {
+					if (DebugLog::enabled()) {
+						DebugLog::write("shortcut", QStringLiteral("'%1' pressed").arg(gs->name));
+					}
 					gs->qlActive << sk->s.qvData;
 					emit gs->triggered(true, sk->s.qvData);
 					emit gs->down(sk->s.qvData);
@@ -999,6 +1003,9 @@ bool GlobalShortcutEngine::handleButton(const QVariant &button, bool down) {
 			if (sk->iNumUp == 1) {
 				GlobalShortcut *gs = sk->gs;
 				if (gs->qlActive.contains(sk->s.qvData)) {
+					if (DebugLog::enabled()) {
+						DebugLog::write("shortcut", QStringLiteral("'%1' released").arg(gs->name));
+					}
 					gs->qlActive.removeAll(sk->s.qvData);
 					emit gs->triggered(false, sk->s.qvData);
 				}

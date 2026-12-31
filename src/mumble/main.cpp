@@ -11,6 +11,7 @@
 #include "AudioWizard.h"
 #include "Cert.h"
 #include "Database.h"
+#include "DebugLog.h"
 #include "DeveloperConsole.h"
 #ifdef Q_OS_WIN
 #	include "GlobalShortcut_win.h"
@@ -108,22 +109,14 @@ void initLog(QTextBrowser *textBox = nullptr) {
 	static constexpr std::size_t maxSize  = 5 * 1024 * 1024;
 	static constexpr std::size_t maxFiles = 3;
 
-#ifndef Q_OS_MACOS
 	try {
 		// spdlog expects the file name in the native narrow encoding, which isn't UTF-8 on Windows.
-		const std::string filePath =
-			QtUtils::qstring_to_path(Global::get().qdBasePath.filePath(QLatin1String("Console.txt"))).string();
+		const std::string filePath = QtUtils::qstring_to_path(DebugLog::regularLogPath()).string();
 		log::addSink(std::make_shared< FileSink >(filePath, maxSize, maxFiles));
 	} catch (const std::exception &e) {
 		log::warn("Failed to set up file log: {}", e.what());
 	}
-#else
-	std::string filePath = "/Library/Logs/Mumble.log";
-	if (const char *homePath = std::getenv("HOME")) {
-		filePath.insert(0, homePath);
-		log::addSink(std::make_shared< FileSink >(filePath, maxSize, maxFiles));
-	}
-#endif
+	log::addSink(DebugLog::forwardingSink());
 
 	if (textBox) {
 		static constexpr int maxLines = 1000;
@@ -586,6 +579,9 @@ int main(int argc, char **argv) {
 	} else {
 		Global::get().s.load(settingsFile, options.skipSettingsBackupPrompt);
 	}
+	if (Global::get().s.bDebugLog) {
+		DebugLog::setEnabled(true);
+	}
 	if (!Global::get().migratedDBPath.isEmpty()) {
 		// We have migrated the DB to a new location. Make sure that the settings hold the correct (new) path and that
 		// this path is written to disk immediately in order to minimize the risk of losing this information due to a
@@ -709,6 +705,8 @@ int main(int argc, char **argv) {
 	}
 
 	Global::get().talkingUI = new TalkingUI();
+
+	DebugLog::startMonitor();
 
 	// Set TalkingUI's position
 	Global::get().talkingUI->move(getTalkingUIPosition());

@@ -6,6 +6,7 @@
 #include "OverlayClient.h"
 #include "Channel.h"
 #include "Database.h"
+#include "DebugLog.h"
 #include "MainWindow.h"
 #include "NetworkConfig.h"
 #include "OverlayEditor.h"
@@ -441,6 +442,9 @@ void OverlayClient::readyRead() {
 #else
 					qsExecutablePath = QLatin1String("Unknown");
 #endif
+					DebugLog::write("overlay", QStringLiteral("Game connected: pid %1, %2")
+												   .arg(static_cast< qulonglong >(uiPid))
+												   .arg(qsExecutablePath));
 				} break;
 				case OVERLAY_MSGTYPE_FPS: {
 					if (length != sizeof(OverlayMsgFps))

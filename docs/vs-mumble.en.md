@@ -80,6 +80,13 @@ The full measurements are in the [README](../README.en.md#performance).
 | On Windows it is installed next to the original Mumble and doesn't replace it. Favorite servers, certificates and settings are shared | 1.0.0 |
 | A "Check for Updates" button at the right end of the toolbar | 1.0.4 |
 
+### Troubleshooting
+
+| Improvement | Version |
+| --- | --- |
+| A debug log that can be turned on in Help > Record Debug Log (off by default). Besides the regular log it records the messages exchanged with the server, who starts and stops talking, triggered shortcuts, the game window that the overlay found and changed settings, and every 30 seconds the state of the connection, the audio, the memory and the CPU. Passwords, certificates, API keys and chat messages are not recorded | 1.5.0 |
+| Help > Report a Problem packs the debug log, the regular log, system information, the settings without secrets and the crash reports on a Mac (the crash events recorded by Windows) into one zip file, can hide server addresses and IP addresses, and opens a GitHub issue with the version and system filled in | 1.5.0 |
+
 ## Bugs of the original that are fixed
 
 | System | Bug | Version |
