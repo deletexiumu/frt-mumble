@@ -235,19 +235,11 @@ void MainWindow::msgServerSync(const MumbleProto::ServerSync &msg) {
 }
 
 void MainWindow::setAnnouncement(const QString &html) {
-	if (html.isEmpty()) {
-		m_announcementPane->setAnnouncement(QString(), false);
-		return;
+	if (!html.isEmpty()) {
+		Global::get().l->log(Log::WelcomeMessage, tr("Welcome message: %1").arg(html));
 	}
 
-	Global::get().l->log(Log::WelcomeMessage, tr("Welcome message: %1").arg(html));
-
-	m_announcementHash = sha1(html);
-	m_announcementPane->setAnnouncement(html, !Global::get().db->seenComment(announcementKey(), m_announcementHash));
-}
-
-QString MainWindow::announcementKey() {
-	return QLatin1String("announcement:") + QString::fromLatin1(Global::get().sh->qbaDigest.toHex());
+	m_announcementPane->setAnnouncement(html);
 }
 
 /// This message is being received when the server informs this client about server configuration details. This contains

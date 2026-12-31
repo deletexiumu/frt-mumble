@@ -47,12 +47,7 @@ AnnouncementPane::AnnouncementPane(QWidget *parent) : QWidget(parent) {
 	layout->addWidget(m_header);
 	layout->addWidget(m_text);
 
-	connect(m_header, &QToolButton::clicked, this, [this](bool expanded) {
-		setExpanded(expanded);
-		if (!expanded) {
-			emit collapsedByUser();
-		}
-	});
+	connect(m_header, &QToolButton::clicked, this, &AnnouncementPane::setExpanded);
 	connect(m_text->document()->documentLayout(), &QAbstractTextDocumentLayout::documentSizeChanged, this,
 			&AnnouncementPane::updateHeight);
 	parent->installEventFilter(this);
@@ -60,22 +55,26 @@ AnnouncementPane::AnnouncementPane(QWidget *parent) : QWidget(parent) {
 	hide();
 }
 
-void AnnouncementPane::setAnnouncement(const QString &html, bool expanded) {
-	m_html = html;
-	m_text->clear();
-	if (!html.isEmpty()) {
-		QTextCursor cursor(m_text->document());
-		Log::validHtml(html, &cursor);
-		m_text->moveCursor(QTextCursor::Start);
+void AnnouncementPane::setAnnouncement(const QString &html) {
+	if (html.isEmpty()) {
+		hide();
+		return;
 	}
-	setExpanded(expanded);
-	setVisible(!html.isEmpty());
+
+	const bool isNew = html != m_html;
+
+	m_html = html;
+	displayText();
+	if (isNew) {
+		setExpanded(true);
+	}
+	show();
 }
 
 void AnnouncementPane::updateStyleSheet() {
 	m_text->document()->setDefaultStyleSheet(qApp->styleSheet());
 	if (!m_html.isEmpty()) {
-		setAnnouncement(m_html, m_header->isChecked());
+		displayText();
 	}
 }
 
@@ -89,6 +88,13 @@ bool AnnouncementPane::eventFilter(QObject *watched, QEvent *event) {
 	}
 
 	return QWidget::eventFilter(watched, event);
+}
+
+void AnnouncementPane::displayText() {
+	m_text->clear();
+	QTextCursor cursor(m_text->document());
+	Log::validHtml(m_html, &cursor);
+	m_text->moveCursor(QTextCursor::Start);
 }
 
 void AnnouncementPane::setExpanded(bool expanded) {

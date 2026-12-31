@@ -528,11 +528,6 @@ void MainWindow::setupGui() {
 	logAreaLayout->setSpacing(0);
 
 	m_announcementPane = new AnnouncementPane(logArea);
-	connect(m_announcementPane, &AnnouncementPane::collapsedByUser, this, [this]() {
-		if (Global::get().sh) {
-			Global::get().db->setSeenComment(announcementKey(), m_announcementHash);
-		}
-	});
 	connect(m_announcementPane->textBrowser(), &QTextBrowser::anchorClicked, this,
 			&MainWindow::on_qteLog_anchorClicked);
 	connect(m_announcementPane->textBrowser(), &QTextBrowser::highlighted, this, &MainWindow::on_qteLog_highlighted);
@@ -4206,8 +4201,7 @@ void MainWindow::serverDisconnected(QAbstractSocket::SocketError err, QString re
 	qtvUsers->setRowHidden(0, QModelIndex(), true);
 
 	// The welcome message stays in the log
-	m_announcementPane->setAnnouncement(QString(), false);
-	m_announcementHash.clear();
+	m_announcementPane->setAnnouncement(QString());
 
 	// Update QActions and menus
 	on_qmServer_aboutToShow();

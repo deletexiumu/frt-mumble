@@ -22,7 +22,9 @@ public:
 
 	/// Sets the announcement to be displayed. If it is empty, the entire pane is hidden.
 	///
-	void setAnnouncement(const QString &html, bool expanded);
+	/// A new announcement is expanded. Setting the previous one again, as after reconnecting, keeps it the way the user
+	/// left it.
+	void setAnnouncement(const QString &html);
 
 	/// Displays the announcement again with the style sheet of the current theme
 	void updateStyleSheet();
@@ -31,17 +33,16 @@ public:
 
 	bool eventFilter(QObject *watched, QEvent *event) override;
 
-signals:
-	void collapsedByUser();
-
 private:
 	/// The maximum share of the parent's height that the announcement may occupy
 	static constexpr double MAX_HEIGHT_RATIO = 0.4;
 
 	QToolButton *m_header;
 	LogTextBrowser *m_text;
+	/// The most recent announcement, even while the pane is hidden
 	QString m_html;
 
+	void displayText();
 	void setExpanded(bool expanded);
 	void updateHeight();
 };
