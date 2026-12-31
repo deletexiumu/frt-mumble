@@ -207,6 +207,13 @@ that only exist in this repository belong in the release notes, not in this
 list. If the change is one of the main features, also update the summary in all
 `README*.md` files, including the number of fixed bugs.
 
+## Lessons from earlier reviews
+
+`docs/dev/agent-lessons.md` (Chinese) collects what security reviews and
+cleanups of this repository found, the risks the user accepted on purpose and
+open items that need a human. Read it before such a review or cleanup, respect
+its section 4, and add a round to its section 5 when you finish one.
+
 ## Keep documentation in sync with source changes
 
 Before finishing a change, check whether anything in `docs/` describes what
