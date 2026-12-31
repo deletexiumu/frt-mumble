@@ -1,85 +1,59 @@
-name: Bug report
-description: Report a bug
-labels: ["bug", "triage"]
+name: 问题报告 / Bug report
+description: 报告 frtble 的问题 / Report a problem with frtble
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks you for informing us about this bug.
+        最方便的做法：在 frtble 里选“帮助 > 报告问题…”，它会打包日志、填好版本并打开这个页面。出问题之前先开启“帮助 > 记录调试日志”，日志会详细很多。
+        The easiest way: in frtble, choose Help > Report a Problem…, which packs the logs, fills in the version and opens this page. Turning on Help > Record Debug Log before the problem happens makes the logs much more detailed.
   - type: textarea
     id: description
     attributes:
-      label: Description
-      description: What is the bug you are experiencing?
-      placeholder: Mumble crashes upon applying the settings.
+      label: 问题描述 / Description
+      description: 发生了什么？什么时候发生的？ / What happened, and when?
+      placeholder: 进入频道后听不到某个人说话。 / After joining a channel I can't hear one of the users.
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
-      label: Steps to reproduce
-      description: What did you do, when this bug showed up? This information is essential for us to reproduce it.
+      label: 怎么重现 / Steps to reproduce
+      description: 出问题之前做了什么？ / What did you do before the problem showed up?
       placeholder: |
-        1. Open the settings window
-        2. Make any change
-        3. Hit the `Apply` button
-    validations:
-      required: true
+        1. 连接服务器 / Connect to the server
+        2. 进入某个频道 / Join a channel
+        3. ……
   - type: input
     id: version
     attributes:
-      label: Mumble version
-      description: The version of Mumble you are using. If you are using a self-compiled version, please provide the used git commit hash.
-      placeholder: 1.4.0
-  - type: dropdown
-    id: component
-    attributes:
-      label: Mumble component
-      description: Which component of Mumble does your feature request affect?
-      options:
-        - Client
-        - Server
-        - Both
-    validations:
-      required: true
+      label: 版本 / Version
+      description: “帮助 > 关于”里写的版本 / The version shown in Help > About
+      placeholder: frtble 1.5.0 (macOS 27.1, arm64)
   - type: dropdown
     id: os
     attributes:
-      label: OS
-      description: What is the OS you are using?
+      label: 系统 / OS
       options:
-        - Linux
-        - Windows
         - macOS
-        - FreeBSD
-        - OpenBSD
-        - Other
+        - Windows
     validations:
       required: true
   - type: dropdown
     id: reproducible
     attributes:
-      label: Reproducible?
-      description: Were you able to reproduce the issue (in contrast to only having experienced it once)?
+      label: 能重现吗？ / Reproducible?
       options:
-        - "Yes"
-        - "No"
-        - "Haven't tried"
-    validations:
-      required: true
-  - type: textarea
-    id: additional
-    attributes:
-      label: Additional information
-      description: Is there anything else you can tell us about this bug?
+        - 每次都会 / Every time
+        - 有时会 / Sometimes
+        - 只出现过一次 / Only once
+        - 没试过 / Haven't tried
   - type: textarea
     id: logs
     attributes:
-      label: Relevant log output
-      description: Please copy and paste any relevant log output. This will be automatically formatted into code, so no need for backticks.
-      render: shell
+      label: 日志包 / Log package
+      description: 把 frtble 生成的 zip 文件拖到这里。 / Drag the zip file that frtble created here.
   - type: textarea
-    id: screenshots
+    id: additional
     attributes:
-      label: Screenshots
-      description: If applicable, please share any relevant screenshots you might have.
+      label: 补充信息和截图 / Additional information and screenshots

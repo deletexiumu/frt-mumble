@@ -38,6 +38,7 @@
 #include "MenuLabel.h"
 #include "PTTButtonWidget.h"
 #include "QtWidgetUtils.h"
+#include "ReportProblemDialog.h"
 #include "RichTextEditor.h"
 #include "Screen.h"
 #include "SearchDialog.h"
@@ -669,7 +670,10 @@ void MainWindow::setupGui() {
 									  "found. Turn it on before the problem happens again."));
 	connect(m_debugLogAction, &QAction::toggled, this, &MainWindow::setDebugLog);
 	qmHelp->addSeparator();
+	qmHelp->addAction(tr("&Report a Problem..."), this,
+					  [this]() { (new ReportProblemDialog(m_debugLogAction, this))->show(); });
 	qmHelp->addAction(m_debugLogAction);
+	qmHelp->addAction(tr("Open &Log Folder"), this, &ReportProblemDialog::openLogFolder);
 
 #ifdef USE_LIVE_TRANSLATE
 	QAction *qaLiveTranslation =
