@@ -54,7 +54,7 @@ Voici les principaux changements. Toutes les améliorations et les bugs corrigé
 
 - Fonctionne de nouveau sous macOS, par-dessus les jeux en mode fenêtré ou fenêtré sans bordure.
 - Se déplace et se redimensionne pendant le jeu : laissez le curseur dessus puis, parmi les boutons qui apparaissent à côté, faites glisser celui du milieu ou cliquez sur + et −. Les clics ailleurs vont toujours au jeu. Cela ne fonctionne pas en plein écran exclusif sous Windows.
-- Si vous écoutez plusieurs salons, les utilisateurs sont regroupés par salon : vous voyez d'un coup d'œil où quelqu'un parle. L'alliance au début des noms est masquée pour garder l'overlay étroit.
+- Les utilisateurs sont regroupés par salon : vous voyez d'un coup d'œil où quelqu'un parle. L'alliance au début des noms est masquée pour garder l'overlay étroit.
 - L'horloge et les FPS s'activent séparément, chacun avec sa police et sa couleur. Ils s'affichent au-dessus de la liste des utilisateurs et se déplacent avec elle.
 - Affiche aussi les FPS des jeux sous macOS, ce qui demande l'autorisation d'enregistrement de l'écran.
 

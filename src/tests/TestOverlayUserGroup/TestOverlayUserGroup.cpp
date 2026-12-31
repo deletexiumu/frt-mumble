@@ -255,10 +255,10 @@ private slots:
 		// Everybody is in the own channel and no other one can be heard
 		fixture.overlay.updateUsers();
 		QCOMPARE(fixture.users().size(), 3);
-		QCOMPARE(fixture.headings().size(), 0);
+		QCOMPARE(fixture.headings().size(), 1);
 		const qreal width = fixture.overlay.sceneBoundingRect().width();
 
-		// The own channel gets a heading as soon as somebody else could be heard
+		// Nobody is talking in the channel that is listened to
 		Global::get().channelListenerManager->addListener(1, 1);
 		fixture.overlay.updateUsers();
 		QCOMPARE(fixture.headings().size(), 1);

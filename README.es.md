@@ -54,7 +54,7 @@ Estos son los cambios principales. Todas las mejoras y los errores corregidos, c
 
 - Vuelve a funcionar en macOS, sobre juegos en ventana o en ventana sin bordes.
 - Se puede mover y cambiar de tamaño mientras juegas: deja el cursor sobre él y, de los botones que aparecen al lado, arrastra el del centro o haz clic en + y −. Los clics en cualquier otro sitio siguen llegando al juego. No funciona en pantalla completa exclusiva en Windows.
-- Si escuchas varios canales, los usuarios se agrupan por canal, así ves de un vistazo en cuál se está hablando. La alianza al principio de los nombres se oculta para que el overlay sea más estrecho.
+- Los usuarios se agrupan por canal, así ves de un vistazo en cuál se está hablando. La alianza al principio de los nombres se oculta para que el overlay sea más estrecho.
 - El reloj y los FPS se activan por separado, cada uno con su fuente y color. Aparecen encima de la lista de usuarios y se mueven junto con ella.
 - También muestra los FPS de los juegos en macOS, para lo que necesita el permiso de Grabación de pantalla.
 
