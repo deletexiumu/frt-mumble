@@ -82,7 +82,7 @@ Measured in December 2026, both versions with the same settings on the same test
 
 - Only the macOS and Windows clients remain. For the server or Linux, use [the original Mumble](https://github.com/mumble-voip/mumble).
 - Speex noise suppression. Old settings switch to RNNoise.
-- Features the alliance doesn't use: game plugins and positional audio, the JACK, PortAudio and ASIO audio backends, the Logitech G15 display and G-keys, Xbox controller shortcuts (controllers still work as ordinary devices), finding servers on the local network and the anonymous usage statistics sent to the original Mumble.
+- Features the alliance doesn't use: game plugins and positional audio, the JACK, PortAudio and ASIO audio backends, the Logitech G15 display and G-keys, Xbox controller shortcuts (controllers still work as ordinary devices), finding servers on the local network, and the anonymous usage statistics and crash reports sent to the original Mumble.
 
 ## Building
 
