@@ -82,6 +82,7 @@ frtble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) fork 
 
 - 只保留 macOS 和 Windows 客户端。服务端和 Linux 版请使用[原版 Mumble](https://github.com/mumble-voip/mumble)。
 - 去掉了 Speex 降噪选项，旧设置会自动改用 RNNoise。
+- 去掉了联盟用不到的功能：游戏插件和定位音频，JACK、PortAudio、ASIO 音频接口，罗技 G15 键盘屏幕和 G 键，Xbox 手柄的专用快捷键（手柄仍可作为普通设备设快捷键），局域网服务器发现，以及向原版 Mumble 发送的匿名使用统计。
 
 ## 从源码编译
 

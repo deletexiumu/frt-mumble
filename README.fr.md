@@ -82,6 +82,7 @@ Mesuré en décembre 2026, les deux versions avec les mêmes réglages et sur le
 
 - Seuls les clients macOS et Windows sont conservés. Pour le serveur ou Linux, utilisez le [Mumble original](https://github.com/mumble-voip/mumble).
 - La réduction de bruit Speex. Les anciens réglages passent à RNNoise.
+- Les fonctions dont l'alliance ne se sert pas : les plugins de jeux et l'audio positionnel, les backends audio JACK, PortAudio et ASIO, l'écran du Logitech G15 et les touches G, les raccourcis des manettes Xbox (les manettes fonctionnent toujours comme des périphériques ordinaires), la recherche de serveurs sur le réseau local et les statistiques d'utilisation anonymes envoyées au Mumble original.
 
 ## Compilation
 

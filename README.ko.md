@@ -82,6 +82,7 @@ frtble은 [원본 Mumble](https://github.com/mumble-voip/mumble)을 포크하여
 
 - macOS와 Windows 클라이언트만 남겼습니다. 서버나 Linux 버전은 [원본 Mumble](https://github.com/mumble-voip/mumble)을 사용하세요.
 - Speex 소음 제거를 없앴습니다. 기존 설정은 자동으로 RNNoise로 바뀝니다.
+- 연합에서 쓰지 않는 기능을 없앴습니다: 게임 플러그인과 위치 오디오, JACK·PortAudio·ASIO 오디오 백엔드, Logitech G15 화면과 G 키, Xbox 컨트롤러 전용 단축키(컨트롤러는 일반 장치로 계속 쓸 수 있습니다), 로컬 네트워크의 서버 찾기, 원본 Mumble로 보내던 익명 사용 통계.
 
 ## 소스에서 빌드하기
 
