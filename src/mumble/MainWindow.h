@@ -166,7 +166,6 @@ public:
 
 	QPoint qpContextPosition;
 
-	void recheckTTS();
 	void msgBox(QString msg);
 	void setOnTop(bool top);
 	void setShowDockTitleBars(bool doShow);

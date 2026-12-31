@@ -44,9 +44,6 @@ protected:
 	bool needsUpgrade();
 	bool installFiles();
 	bool uninstallFiles();
-	bool supportsCertificates();
-	bool installerIsValid();
-	void showCertificates();
 
 	void updateOverlayExclusionModeState();
 protected slots:
