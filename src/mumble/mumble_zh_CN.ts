@@ -1310,8 +1310,8 @@ This value allows you to set the maximum number of users allowed in the channel.
         <translation>预览所有音频提示</translation>
     </message>
     <message>
-        <source>&lt;b&gt;This shows peak outgoing bandwidth used.&lt;/b&gt;&lt;br /&gt;This shows the peak amount of bandwidth sent out from your machine. Audio bitrate is the maximum bitrate for the audio data alone. Position is the bitrate used for positional information. Overhead is our framing and the IP packet headers (IP and UDP is 75% of this overhead).</source>
-        <translation>&lt;b&gt;显示所用的最大传出带宽。&lt;/b&gt;&lt;br /&gt;显示从您机器发出的带宽的最大值。音频比特率是音频数据本身的最大比特率。位置是定位信息所用的比特率。开销是我们的帧结构和 IP 数据包头（IP 和 UDP 是开销的 75%）。</translation>
+        <source>&lt;b&gt;This shows peak outgoing bandwidth used.&lt;/b&gt;&lt;br /&gt;This shows the peak amount of bandwidth sent out from your machine. Audio bitrate is the maximum bitrate for the audio data alone. Overhead is our framing and the IP packet headers (IP and UDP is 75% of this overhead).</source>
+        <translation>&lt;b&gt;显示所用的最大传出带宽。&lt;/b&gt;&lt;br /&gt;显示从您机器发出的带宽的最大值。音频比特率是音频数据本身的最大比特率。开销是我们的帧结构和 IP 数据包头（IP 和 UDP 是开销的 75%）。</translation>
     </message>
 </context>
 <context>
@@ -1357,8 +1357,8 @@ This value allows you to set the maximum number of users allowed in the channel.
         <translation>-%1 分贝</translation>
     </message>
     <message>
-        <source>%1 kbit/s (Audio %2, Position %4, Overhead %3)</source>
-        <translation>%1 千比特/秒（音频 %2，位置 %4，开销 %3）</translation>
+        <source>%1 kbit/s (Audio %2, Overhead %3)</source>
+        <translation>%1 千比特/秒（音频 %2，开销 %3）</translation>
     </message>
     <message>
         <source>Access to the microphone was denied. Please check that your operating system&apos;s microphone settings allow Mumble to use the microphone.</source>
@@ -2152,15 +2152,9 @@ Speak loudly, as when you are annoyed or excited. Decrease the volume in the sou
         <source>&lt;p&gt;
 Congratulations. You should now be ready to enjoy a richer sound experience with Mumble.
 &lt;/p&gt;
-&lt;p&gt;
-Mumble is under continuous development, and the development team wants to focus on the features that benefit the most users. To this end, Mumble supports submitting anonymous statistics about your configuration to the developers. These statistics are essential for future development, and also make sure the features you use aren&apos;t deprecated.
-&lt;/p&gt;
 </source>
         <translation>&lt;p&gt;
 祝贺，您现在可以开始体验 Mumble 的丰富音频功能。
-&lt;/p&gt;
-&lt;p&gt;
-Mumble 仍在持续开发中，开发团队希望能专注于大多数用户需要的功能。所以这个选项使 Mumble 支持向开发者提交关于设置的匿名统计数据。这些数据会帮助我们未来的开发进程，也保证您需要的功能不会被废弃。
 &lt;/p&gt;
 </translation>
     </message>
@@ -3598,11 +3592,9 @@ Are you sure you wish to replace your certificate?
     </message>
     <message>
         <source>&lt;b&gt;Address&lt;/b&gt;&lt;br/&gt;
-Internet address of the server. This can be a normal hostname, an IPv4/IPv6 address or a Bonjour service identifier. Bonjour service identifiers have to be prefixed with a &apos;@&apos; to be recognized by Mumble.</source>
-        <oldsource>&lt;b&gt;Address&lt;/b&gt;&lt;/br&gt;
-Internet address of the server. This can be a normal hostname, an ipv4/6 address or a bonjour service identifier. Bonjour service identifiers have to be prefixed with a &apos;@&apos; to be recognized by Mumble.</oldsource>
+Internet address of the server. This can be a normal hostname or an IPv4/IPv6 address.</source>
         <translation>&lt;b&gt;地址&lt;/b&gt;&lt;br/&gt;
-服务器的 Internet 地址，可以是普通的主机名、IPv4/IPv6 地址或者一个 Bonjour 服务 ID。Bonjour 服务 ID 必须以“@”为前缀，Mumble 才能识别。</translation>
+服务器的 Internet 地址，可以是普通的主机名或 IPv4/IPv6 地址。</translation>
     </message>
     <message>
         <source>&amp;Port</source>
@@ -3614,9 +3606,9 @@ Internet address of the server. This can be a normal hostname, an ipv4/6 address
     </message>
     <message>
         <source>&lt;b&gt;Port&lt;/b&gt;&lt;br/&gt;
-Port on which the server is listening. If the server is identified by a Bonjour service identifier this field will be ignored.</source>
+Port on which the server is listening.</source>
         <translation>&lt;b&gt;端口&lt;/b&gt;&lt;br/&gt;
-服务器所使用的监听端口。如果服务器由 Bonjour 服务 ID 标识，此值会被忽略。</translation>
+服务器所使用的监听端口。</translation>
     </message>
     <message>
         <source>&amp;Username</source>
