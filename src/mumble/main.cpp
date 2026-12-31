@@ -578,6 +578,7 @@ int main(int argc, char **argv) {
 		Global::get().s.load(options.skipSettingsBackupPrompt);
 	} else {
 		Global::get().s.load(settingsFile, options.skipSettingsBackupPrompt);
+		Global::get().s.settingsLocationFromCommandLine = true;
 	}
 	if (Global::get().s.bDebugLog) {
 		DebugLog::setEnabled(true);

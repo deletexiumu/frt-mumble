@@ -48,6 +48,7 @@ public slots:
 	void on_qlwIcons_currentItemChanged(QListWidgetItem *current, QListWidgetItem *previous);
 	void apply();
 	void accept() Q_DECL_OVERRIDE;
+	void showSettingsLocation();
 };
 
 #endif

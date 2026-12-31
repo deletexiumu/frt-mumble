@@ -86,6 +86,7 @@ The full measurements are in the [README](../README.en.md#performance).
 | --- | --- |
 | A debug log that can be turned on in Help > Record Debug Log (off by default). Besides the regular log it records the messages exchanged with the server, who starts and stops talking, triggered shortcuts, the game window that the overlay found and changed settings, and every 30 seconds the state of the connection, the audio, the memory and the CPU. Passwords, certificates, API keys and chat messages are not recorded | 1.5.0 |
 | Help > Report a Problem packs the debug log, the regular log, system information, the settings without secrets and the crash reports on a Mac (the crash events recorded by Windows) into one zip file, can hide server addresses and IP addresses, and opens a GitHub issue with the version and system filled in | 1.5.0 |
+| The settings file can be kept anywhere, for example in a folder that is backed up or synced: Settings > Settings File... shows and changes where it is, and when no settings file is found at startup, an existing one or the place for new settings can be chosen instead of always starting with new settings | 1.6.0 |
 
 ## Bugs of the original that are fixed
 

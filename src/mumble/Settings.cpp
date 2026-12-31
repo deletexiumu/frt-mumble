@@ -13,6 +13,7 @@
 #include "QtUtils.h"
 #include "SSL.h"
 #include "SettingsKeys.h"
+#include "SettingsLocation.h"
 #include "SettingsMacros.h"
 #include "Global.h"
 
@@ -203,11 +204,11 @@ void Settings::save(const QString &path) const {
 }
 
 void Settings::save() const {
-	if (settingsLocation.isEmpty()) {
-		save(findSettingsLocation());
-	} else {
-		save(settingsLocation);
-	}
+	save(currentLocation());
+}
+
+QString Settings::currentLocation() const {
+	return settingsLocation.isEmpty() ? findSettingsLocation() : settingsLocation;
 }
 
 void Settings::load(const QString &path, bool skipSettingsBackupPrompt) {
@@ -295,21 +296,36 @@ void Settings::load(bool skipSettingsBackupPrompt) {
 		qInfo() << "Loading backup settings from" << settingsPath + BACKUP_FILE_EXTENSION;
 		load(settingsPath + BACKUP_FILE_EXTENSION, skipSettingsBackupPrompt);
 	} else {
-		// Otherwise check for a legacy settings file and if that is found, load settings from there
-		QString legacySettingsPath = findSettingsLocation(true, &foundExisting);
+		// Otherwise check for a legacy settings file and if that is found, load settings from there. A settings file
+		// the user chose elsewhere is never replaced by one of those without asking.
+		QString legacySettingsPath;
+		if (SettingsLocation::chosenPath().isEmpty()) {
+			legacySettingsPath = findSettingsLocation(true, &foundExisting);
+		}
 
 		if (foundExisting) {
 			qInfo() << "Loading settings from legacy settings file" << legacySettingsPath;
 			legacyLoad(legacySettingsPath);
+			return;
 		}
+
+		const SettingsLocation::StartupChoice choice = SettingsLocation::askWhenMissing();
+		if (!choice.existingFile.isEmpty()) {
+			qInfo() << "Loading settings from chosen file" << choice.existingFile;
+			load(choice.existingFile, skipSettingsBackupPrompt);
+			return;
+		}
+
 #ifdef Q_OS_WIN
-		else {
-			// On Windows, we previously used the registry, so if we did not find an old config file (which would
-			// probably be very archaic), we can check the registry
-			qInfo() << "Loading legacy settings from the registry";
-			legacyLoad(QLatin1String(REGISTRY_ID));
-		}
+		// On Windows, we previously used the registry, so if we did not find an old config file (which would
+		// probably be very archaic), we can check the registry
+		qInfo() << "Loading legacy settings from the registry";
+		legacyLoad(QLatin1String(REGISTRY_ID));
 #endif
+
+		if (choice.saveNow) {
+			save();
+		}
 	}
 }
 
@@ -1158,6 +1174,17 @@ QString Settings::findSettingsLocation(bool legacy, bool *foundExistingFile) con
 										   : QStringList({ QStringLiteral("mumble_settings.json") });
 
 	QString chosenPath;
+
+	if (!legacy) {
+		chosenPath = SettingsLocation::chosenPath();
+		if (!chosenPath.isEmpty()) {
+			const QFileInfo info(chosenPath);
+			if (foundExistingFile) {
+				*foundExistingFile = info.isFile() && info.isWritable();
+			}
+			return chosenPath;
+		}
+	}
 
 	for (const QString &settingsFileName : settingsFileNames) {
 		for (const QString &currentPath : paths) {

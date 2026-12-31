@@ -3284,6 +3284,14 @@ Are you sure you wish to replace your certificate?
 <context>
     <name>ConfigDialog</name>
     <message>
+        <source>Settings File...</source>
+        <translation>设置文件...</translation>
+    </message>
+    <message>
+        <source>Show or change where the settings are saved</source>
+        <translation>查看或更改设置的保存位置</translation>
+    </message>
+    <message>
         <source>Accept changes</source>
         <translation>接受修改</translation>
     </message>
@@ -9722,6 +9730,137 @@ See &lt;a href=&quot;https://github.com/mumble-voip/mumble&quot;&gt;the project 
     <message>
         <source>Public Internet</source>
         <translation>公共服务器</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsLocation</name>
+    <message>
+        <source>Settings location not saved</source>
+        <translation>未能保存设置文件位置</translation>
+    </message>
+    <message>
+        <source>The chosen location could not be remembered in %1.</source>
+        <translation>无法把选择的位置记录到 %1。</translation>
+    </message>
+    <message>
+        <source>Settings files (*.json)</source>
+        <translation>设置文件 (*.json)</translation>
+    </message>
+    <message>
+        <source>Choose a settings file</source>
+        <translation>选择设置文件</translation>
+    </message>
+    <message>
+        <source>Choose where to save the settings</source>
+        <translation>选择设置的保存位置</translation>
+    </message>
+    <message>
+        <source>Not a settings file</source>
+        <translation>不是设置文件</translation>
+    </message>
+    <message>
+        <source>Settings files end with &quot;.json&quot;.</source>
+        <translation>设置文件的扩展名是“.json”。</translation>
+    </message>
+    <message>
+        <source>Settings file cannot be used</source>
+        <translation>无法使用这个设置文件</translation>
+    </message>
+    <message>
+        <source>The file %1 cannot be written. Settings files have to be writable.</source>
+        <translation>文件 %1 无法写入。设置文件必须可以写入。</translation>
+    </message>
+    <message>
+        <source>The file %1 does not contain settings.</source>
+        <translation>文件 %1 里没有设置。</translation>
+    </message>
+    <message>
+        <source>Settings file not found</source>
+        <translation>找不到设置文件</translation>
+    </message>
+    <message>
+        <source>No settings file was found.</source>
+        <translation>没有找到设置文件。</translation>
+    </message>
+    <message>
+        <source>You can start with new settings, use a settings file from somewhere else, or choose where the new settings are saved.</source>
+        <translation>可以使用新的设置，使用其他位置的设置文件，或者选择新设置的保存位置。</translation>
+    </message>
+    <message>
+        <source>The settings file was not found.</source>
+        <translation>找不到设置文件。</translation>
+    </message>
+    <message>
+        <source>The settings are supposed to be in &lt;pre&gt;%1&lt;/pre&gt; but this file does not exist or cannot be written. If it is on a drive that is not connected, connect it and try again.</source>
+        <translation>设置应该保存在 &lt;pre&gt;%1&lt;/pre&gt; 但这个文件不存在或无法写入。如果它在没有连接的硬盘上，请连接后重试。</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>Use Existing File...</source>
+        <translation>使用已有文件...</translation>
+    </message>
+    <message>
+        <source>Save New Settings As...</source>
+        <translation>新设置另存为...</translation>
+    </message>
+    <message>
+        <source>Start With New Settings</source>
+        <translation>使用新设置</translation>
+    </message>
+    <message>
+        <source>Settings File</source>
+        <translation>设置文件</translation>
+    </message>
+    <message>
+        <source>The settings are saved in &lt;pre&gt;%1&lt;/pre&gt;</source>
+        <translation>设置保存在 &lt;pre&gt;%1&lt;/pre&gt;</translation>
+    </message>
+    <message>
+        <source>This file was given on the command line (--config), so it can only be changed there.</source>
+        <translation>这个文件是在命令行（--config）中指定的，只能在命令行中更改。</translation>
+    </message>
+    <message>
+        <source>You can move them to another folder, for example one that is backed up or synced, or use another existing settings file.</source>
+        <translation>可以把设置移到其他文件夹（比如会备份或同步的文件夹），或者改用另一个已有的设置文件。</translation>
+    </message>
+    <message>
+        <source>Change Location...</source>
+        <translation>更改位置...</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation>在文件夹中显示</translation>
+    </message>
+    <message>
+        <source>Settings file exists</source>
+        <translation>设置文件已存在</translation>
+    </message>
+    <message>
+        <source>There already is a settings file at &lt;pre&gt;%1&lt;/pre&gt;</source>
+        <translation>这里已经有一个设置文件：&lt;pre&gt;%1&lt;/pre&gt;</translation>
+    </message>
+    <message>
+        <source>Do you want to use the settings in that file, or replace them with the current settings? Replaced settings are kept next to it as a backup (%1).</source>
+        <translation>要使用那个文件里的设置，还是用当前设置替换它？被替换的设置会作为备份保存在同一个文件夹（%1）。</translation>
+    </message>
+    <message>
+        <source>Use That File</source>
+        <translation>使用那个文件</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>替换</translation>
+    </message>
+    <message>
+        <source>Settings not moved</source>
+        <translation>设置没有移动</translation>
+    </message>
+    <message>
+        <source>The settings could not be saved in %1. They are still saved in %2.</source>
+        <translation>无法把设置保存到 %1，设置仍然保存在 %2。</translation>
     </message>
 </context>
 <context>
