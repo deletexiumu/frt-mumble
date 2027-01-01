@@ -150,7 +150,7 @@ Source: `src/mumble/updates/`.
   other platform's sections.
 - **Downloading.** macOS downloads the disk image. Windows downloads the delta package from the running
   version if the release has one, otherwise the full package; the full package also when a delta did not
-  fit the installed files. The file's URLs in order, https only (test feeds: same origin), not more than the
+  fit the installed files (found at quit, the next launch checks at once, whatever the check interval). The file's URLs in order, https only (test feeds: same origin), not more than the
   announced size, SHA-256 equal to the manifest's. With "Download application updates automatically"
   (`update.auto_install_updates`, default on) this happens in the background; the update is then
   installed when Mumble quits, or right away with "Help > Restart to Update to <version>". There is no
