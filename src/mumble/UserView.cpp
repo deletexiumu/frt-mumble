@@ -28,8 +28,8 @@ static constexpr int HIGHLIGHT_MARGIN = 3;
 static ChannelBadge::Type highlightedBadge(const QModelIndex &index) {
 	const ChannelBadge::Types badges(index.data(UserModel::ChannelBadgesRole).toInt());
 
-	for (ChannelBadge::Type type :
-		 { ChannelBadge::Current, ChannelBadge::Listening, ChannelBadge::Echo, ChannelBadge::Harsh }) {
+	for (ChannelBadge::Type type : { ChannelBadge::Current, ChannelBadge::Listening, ChannelBadge::ListenOnly,
+									 ChannelBadge::Echo, ChannelBadge::Harsh }) {
 		if (badges.testFlag(type)) {
 			return type;
 		}

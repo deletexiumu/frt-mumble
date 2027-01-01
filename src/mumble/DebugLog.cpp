@@ -12,6 +12,7 @@
 #include "ChannelListenerManager.h"
 #include "ClientUser.h"
 #include "JSONSerialization.h"
+#include "ListenOnly.h"
 #include "NetworkConfig.h"
 #include "QtUtils.h"
 #include "ServerHandler.h"
@@ -197,6 +198,11 @@ namespace {
 		}
 		if (user->volumeMute) {
 			flags << QStringLiteral("volume-mute");
+		}
+		if (user->bListenOnly) {
+			flags << QStringLiteral("listen-only");
+		} else if (ListenOnly::isActive() && user->uiSession != Global::get().uiSession) {
+			flags << QStringLiteral("muted-by-listen-only");
 		}
 		if (user->temporaryMuteEnd.isValid()) {
 			flags << QStringLiteral("muted-until-%1").arg(user->temporaryMuteEnd.toString(Qt::ISODate));

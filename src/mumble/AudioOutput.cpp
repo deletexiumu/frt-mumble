@@ -426,7 +426,7 @@ void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutp
 												.arg(length));
 				}
 			}
-		} else if (isSample || !user->bLocalMute) {
+		} else if (isSample || !user->isSilenced()) {
 			qlMix.append(buffer);
 			const unsigned int channels = buffer->bStereo ? 2 : 1;
 			if (detectProblems && !isSample) {
@@ -470,7 +470,7 @@ bool AudioOutput::mix(void *outbuff, unsigned int frameCount) {
 		// Detect whether priority speaker is active.
 		for (auto it = qmOutputs.constBegin(); it != qmOutputs.constEnd(); ++it) {
 			const ClientUser *user = it.key();
-			if (user && user->bPrioritySpeaker && !user->bLocalMute) {
+			if (user && user->bPrioritySpeaker && !user->isSilenced()) {
 				prioritySpeakerActive = true;
 				break;
 			}

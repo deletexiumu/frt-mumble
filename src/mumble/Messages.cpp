@@ -26,6 +26,7 @@
 #	include "Overlay.h"
 #endif
 #include "ChannelListenerManager.h"
+#include "ListenOnly.h"
 #include "ProtoUtils.h"
 #include "ServerHandler.h"
 #include "TalkingUI.h"
@@ -632,6 +633,7 @@ void MainWindow::msgUserState(const MumbleProto::UserState &msg) {
 		if (Global::get().db->isLocalMuted(pDst->qsHash))
 			pDst->setLocalMute(true);
 		TemporaryMute::restore(*pDst);
+		ListenOnly::restore(*pDst);
 		if (Global::get().db->isLocalIgnored(pDst->qsHash))
 			pDst->setLocalIgnore(true);
 		if (Global::get().db->isLocalIgnoredTTS(pDst->qsHash))

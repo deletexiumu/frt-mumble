@@ -34,6 +34,8 @@ public:
 	bool volumeMute;
 	/// When the local mute ends by itself, invalid if it doesn't
 	QDateTime temporaryMuteEnd;
+	/// Whether the local user chose to hear only this user and a few others, see ListenOnly
+	bool bListenOnly = false;
 	VoiceProblemDetector::Problems voiceProblems;
 
 	float fPowerMin, fPowerMax;
@@ -49,6 +51,10 @@ public:
 	ClientUser(QObject *p = nullptr);
 
 	float getLocalVolumeAdjustments() const;
+
+	/// @returns Whether the local user doesn't want to hear this user, because they muted them locally or listen only
+	/// to others
+	bool isSilenced() const;
 
 	QString getLocalNickname() const;
 
