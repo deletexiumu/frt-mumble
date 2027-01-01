@@ -10483,6 +10483,10 @@ Please contact your server administrator for further information.</source>
 <context>
     <name>Updates::Updater</name>
     <message>
+        <source>the new version has no update package for this copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Restart to Update to %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10522,11 +10526,15 @@ Please contact your server administrator for further information.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Mumble was not installed with its installer</source>
+        <source>the folder of this portable copy is not writable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>this copy does not run from the installation folder</source>
+        <source>this copy is neither a portable copy nor the installed one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>there is no folder for programs of the user</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
