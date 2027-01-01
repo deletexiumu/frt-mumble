@@ -8,6 +8,7 @@
 #include "Log.h"
 #include "MainWindow.h"
 #include "UpdateDialog.h"
+#include "UpdatePackage.h"
 #include "Version.h"
 #include "Global.h"
 
@@ -39,18 +40,6 @@ namespace {
 	const QString STATE_FILE = QStringLiteral("update_state.json");
 
 	QString envValue(const char *name) { return QProcessEnvironment::systemEnvironment().value(QLatin1String(name)); }
-
-	QByteArray sha256Of(const QString &path) {
-		QFile file(path);
-		if (!file.open(QIODevice::ReadOnly)) {
-			return QByteArray();
-		}
-		QCryptographicHash hash(QCryptographicHash::Sha256);
-		if (!hash.addData(&file)) {
-			return QByteArray();
-		}
-		return hash.result().toHex();
-	}
 } // namespace
 
 Updater::Updater(QObject *parent)
@@ -106,7 +95,10 @@ void Updater::start() {
 	loadState();
 	if (!m_leftover.isEmpty()) {
 		removeLeftover(m_leftover);
-		m_leftover.clear();
+		// A game may still have a replaced overlay library open: try again at the next start.
+		if (!QFileInfo::exists(m_leftover)) {
+			m_leftover.clear();
+		}
 	}
 	std::optional< PreparedUpdate > prepared = usablePrepared();
 	const std::optional< ReleaseVersion > preparedVersion =
@@ -253,6 +245,10 @@ void Updater::handleManifest(const Manifest &manifest) {
 	if (m_prepared && m_prepared->version != m_release->version) {
 		discardPrepared();
 	}
+	m_capability = installCapability();
+	if (m_capability.canInstall && !updateFile(*m_release, m_runningVersion, true)) {
+		m_capability = { false, tr("the new version has no update package for this copy") };
+	}
 	qInfo("Updater: Mumble %s is available", qPrintable(m_release->version));
 	if (!m_manualCheck && m_capability.canInstall && Global::get().s.bUpdateAutoInstall
 		&& m_release->version != m_failedVersion) {
@@ -281,9 +277,12 @@ QString Updater::releaseNotes() const {
 void Updater::download(bool thenInstall) {
 	m_installAfterDownload = thenInstall;
 	m_errorText.clear();
-	if (!QDir().mkpath(cacheDirectory())) {
-		downloadFailed(static_cast< int >(m_release->installer()->urls.size()),
-					   QStringLiteral("cannot create the cache directory"));
+	const UpdateFile *file = updateFile(*m_release, m_runningVersion, m_fullPackageVersion == m_release->version);
+	m_asset                = file ? *file : UpdateFile();
+	if (!file || !QDir().mkpath(cacheDirectory())) {
+		downloadFailed(static_cast< int >(m_asset.urls.size()),
+					   file ? QStringLiteral("cannot create the cache directory")
+							: QStringLiteral("nothing to download"));
 		return;
 	}
 	m_received = 0;
@@ -292,7 +291,7 @@ void Updater::download(bool thenInstall) {
 }
 
 void Updater::downloadFrom(int urlIndex) {
-	const UpdateFile &file = *m_release->installer();
+	const UpdateFile &file = m_asset;
 	while (urlIndex < file.urls.size() && !isAcceptableAssetURL(file.urls.at(urlIndex), m_testFeed)) {
 		qWarning("Updater: refusing %s", qPrintable(file.urls.at(urlIndex).toString()));
 		++urlIndex;
@@ -341,7 +340,7 @@ void Updater::downloadFrom(int urlIndex) {
 void Updater::downloadFinished(int urlIndex) {
 	QNetworkReply *reply   = m_reply;
 	m_reply                = nullptr;
-	const UpdateFile &file = *m_release->installer();
+	const UpdateFile &file = m_asset;
 	if (reply->error() == QNetworkReply::OperationCanceledError && m_phase != Phase::Downloading) {
 		// cancelDownload()
 		m_downloadFile.remove();
@@ -380,7 +379,7 @@ void Updater::downloadFinished(int urlIndex) {
 void Updater::downloadFailed(int urlIndex, const QString &reason) {
 	m_downloadFile.close();
 	m_downloadFile.remove();
-	const UpdateFile &file = *m_release->installer();
+	const UpdateFile &file = m_asset;
 	if (urlIndex < file.urls.size()) {
 		qWarning("Updater: download from %s failed: %s", qPrintable(file.urls.at(urlIndex).toString()),
 				 qPrintable(reason));
@@ -401,7 +400,7 @@ void Updater::downloadFailed(int urlIndex, const QString &reason) {
 }
 
 void Updater::downloadSucceeded(const QString &path) {
-	m_prepared = PreparedUpdate{ m_release->version, path, m_release->installer()->sha256 };
+	m_prepared = PreparedUpdate{ m_release->version, path, m_asset.sha256 };
 	saveState();
 	if (m_installAfterDownload) {
 		startInstall();
@@ -462,8 +461,9 @@ void Updater::startInstall() {
 	setPhase(Phase::Installing);
 	const PreparedUpdate prepared = *m_prepared;
 	m_installWatcher.setFuture(QtConcurrent::run([prepared]() {
-		if (sha256Of(prepared.path) != prepared.sha256) {
-			return InstallResult{ false, QStringLiteral("the download changed since it was checked"), QString() };
+		if (sha256OfFile(prepared.path) != prepared.sha256) {
+			return InstallResult{ false, QStringLiteral("the download changed since it was checked"), QString(),
+								  false };
 		}
 		return install(prepared.path, prepared.version);
 	}));
@@ -472,6 +472,13 @@ void Updater::startInstall() {
 void Updater::installFinished() {
 	const InstallResult result    = m_installWatcher.result();
 	const PreparedUpdate prepared = *m_prepared;
+	if (result.needsFullPackage && m_fullPackageVersion != prepared.version) {
+		qInfo("Updater: %s, downloading the full package", qPrintable(result.error));
+		m_fullPackageVersion = prepared.version;
+		discardPrepared();
+		download(true);
+		return;
+	}
 	if (!result.succeeded) {
 		qWarning("Updater: installing %s failed: %s", qPrintable(prepared.version), qPrintable(result.error));
 		m_failedVersion = prepared.version;
@@ -485,7 +492,7 @@ void Updater::installFinished() {
 		return;
 	}
 	m_leftover = result.leftover;
-	// On Windows the installer still has to run; start() removes the file at the next launch.
+	// start() removes the downloaded file at the next launch.
 	m_prepared.reset();
 	saveState();
 
@@ -515,7 +522,7 @@ void Updater::installOnQuit() {
 	}
 	qInfo("Updater: installing %s on quit", qPrintable(prepared->version));
 	InstallResult result;
-	if (sha256Of(prepared->path) != prepared->sha256) {
+	if (sha256OfFile(prepared->path) != prepared->sha256) {
 		result.error = QStringLiteral("the download changed since it was checked");
 	} else {
 		result = install(prepared->path, prepared->version);
@@ -528,6 +535,9 @@ void Updater::installOnQuit() {
 	if (result.succeeded) {
 		m_leftover = result.leftover;
 		m_prepared.reset();
+	} else if (result.needsFullPackage) {
+		qInfo("Updater: %s, the full package will be downloaded", qPrintable(result.error));
+		m_fullPackageVersion = prepared->version;
 	} else {
 		qWarning("Updater: installing %s failed: %s", qPrintable(prepared->version), qPrintable(result.error));
 		m_failedVersion = prepared->version;
@@ -601,6 +611,7 @@ void Updater::loadState() {
 	m_skippedVersion           = state.value(QLatin1String("skippedVersion")).toString();
 	m_failedVersion            = state.value(QLatin1String("failedVersion")).toString();
 	m_leftover                 = state.value(QLatin1String("leftover")).toString();
+	m_fullPackageVersion       = state.value(QLatin1String("fullPackageVersion")).toString();
 	const QJsonObject prepared = state.value(QLatin1String("prepared")).toObject();
 	if (!prepared.isEmpty()) {
 		m_prepared = PreparedUpdate{ prepared.value(QLatin1String("version")).toString(),
@@ -616,6 +627,7 @@ void Updater::saveState() const {
 	state.insert(QLatin1String("skippedVersion"), m_skippedVersion);
 	state.insert(QLatin1String("failedVersion"), m_failedVersion);
 	state.insert(QLatin1String("leftover"), m_leftover);
+	state.insert(QLatin1String("fullPackageVersion"), m_fullPackageVersion);
 	if (m_prepared) {
 		QJsonObject prepared;
 		prepared.insert(QLatin1String("version"), m_prepared->version);

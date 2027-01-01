@@ -76,6 +76,8 @@ public:
 	QString releaseNotes() const;
 	QString errorText() const { return m_errorText; }
 	qint64 receivedBytes() const { return m_received; }
+	/// The size of the file being downloaded.
+	qint64 downloadSize() const { return m_asset.size; }
 
 public slots:
 	/// Checks now and shows the dialog with the result.
@@ -145,6 +147,8 @@ private:
 	std::optional< Manifest > m_manifest;
 	QString m_errorText;
 
+	/// The file to download: the installer or an update package.
+	UpdateFile m_asset;
 	QPointer< QNetworkReply > m_reply;
 	QByteArray m_manifestData;
 	QFile m_downloadFile;
@@ -158,6 +162,8 @@ private:
 	QString m_skippedVersion;
 	QString m_failedVersion;
 	QString m_leftover;
+	/// A version whose delta package did not fit the installed files.
+	QString m_fullPackageVersion;
 	std::optional< PreparedUpdate > m_prepared;
 };
 

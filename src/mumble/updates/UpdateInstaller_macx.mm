@@ -18,6 +18,7 @@
 //    start removes (this process still has files of it open).
 
 #include "UpdateInstaller.h"
+#include "UpdateManifest.h"
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
@@ -93,7 +94,7 @@ namespace {
 		return [value isKindOfClass:[NSString class]] ? toQString(value) : QString();
 	}
 
-	InstallResult failure(const QString &error) { return InstallResult{ false, error, QString() }; }
+	InstallResult failure(const QString &error) { return InstallResult{ false, error, QString(), false }; }
 
 	/// Unmounts the disk image when it goes out of scope.
 	struct Mount {
@@ -151,6 +152,10 @@ Capability installCapability() {
 		return { false, QCoreApplication::translate("Updates::Installer", "the volume of %1 does not support atomic replacement").arg(bundlePath) };
 	}
 	return { true, QString() };
+}
+
+const UpdateFile *updateFile(const PlatformRelease &release, const QString &, bool) {
+	return release.installer();
 }
 
 InstallResult install(const QString &installerPath, const QString &version) {
@@ -248,7 +253,7 @@ InstallResult install(const QString &installerPath, const QString &version) {
 										 ofItemAtPath:installedPath.toNSString()
 												error:nil];
 		LSRegisterURL((__bridge CFURLRef) installed, true);
-		return InstallResult{ true, QString(), staging };
+		return InstallResult{ true, QString(), staging, false };
 	}
 }
 
