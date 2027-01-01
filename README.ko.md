@@ -17,10 +17,10 @@ frtble은 [원본 Mumble](https://github.com/mumble-voip/mumble)을 포크하여
 | 운영체제 | 파일 | 요구 사항 |
 | --- | --- | --- |
 | macOS | `frtble-<버전>.dmg` | Apple 실리콘, macOS 15 이상 |
-| Windows | `frtble-<버전>-x64.exe` | 64비트 Windows 10 또는 11 |
+| Windows | `frtble-<버전>-windows-x64.zip` | 64비트 Windows 10 또는 11 |
 
 - **macOS**: dmg를 열고 frtble을 응용 프로그램 폴더로 끌어다 놓으세요. Apple 공증을 받지 않은 앱이라 처음 실행이 차단되면 시스템 설정 > 개인정보 보호 및 보안에서 "그래도 열기"를 누르세요.
-- **Windows**: 설치 프로그램을 실행하세요. 상용 서명이 없으므로 SmartScreen 경고가 나오면 "추가 정보 > 실행"을 누르세요. 원본 Mumble과 별도로 설치되며 서로 덮어쓰지 않습니다.
+- **Windows**: 설치할 필요가 없습니다. zip 파일을 쓰기 권한이 있는 폴더(예: `D:\frtble`, Program Files는 안 됨)에 풀고 그 안의 `mumble.exe`를 실행하세요. 상용 서명이 없으므로 SmartScreen 경고가 나오면 "추가 정보 > 실행"을 누르세요. 원본 Mumble에는 영향을 주지 않습니다. 업데이트는 바뀐 부분만 내려받으며 설치 프로그램도 관리자 권한도 필요 없습니다. 1.6 이하의 설치 프로그램으로 설치한 경우 다음 업데이트 때 `%LOCALAPPDATA%\Programs\frtble`로 옮겨집니다.
 
 원본 Mumble의 즐겨찾기 서버, 인증서, 설정을 그대로 이어서 씁니다. 이후 새 버전은 백그라운드에서 내려받고 frtble을 종료할 때 자동으로 설치됩니다.
 

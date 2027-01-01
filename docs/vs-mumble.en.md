@@ -79,6 +79,7 @@ The full measurements are in the [README](../README.en.md#performance).
 | Checks for updates, downloads them in the background and installs them when you quit. Updates are signed. This can be turned off in Settings > Network | 1.0.0 |
 | On Windows it is installed next to the original Mumble and doesn't replace it. Favorite servers, certificates and settings are shared | 1.0.0 |
 | A "Check for Updates" button at the right end of the toolbar | 1.0.4 |
+| The Windows client is portable: unzip it and run it, no installation. Updates download only what changed (about 2 MB), replace the files and restart, without administrator rights | 1.7.0 |
 
 ### Troubleshooting
 

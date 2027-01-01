@@ -17,10 +17,10 @@ frtble は[本家 Mumble](https://github.com/mumble-voip/mumble) のフォーク
 | OS | ファイル | 動作環境 |
 | --- | --- | --- |
 | macOS | `frtble-<バージョン>.dmg` | Apple シリコン、macOS 15 以降 |
-| Windows | `frtble-<バージョン>-x64.exe` | 64 ビット版 Windows 10 または 11 |
+| Windows | `frtble-<バージョン>-windows-x64.zip` | 64 ビット版 Windows 10 または 11 |
 
 - **macOS**：dmg を開き、frtble を「アプリケーション」にドラッグします。Apple の公証を受けていないため、初回起動がブロックされた場合は「システム設定 > プライバシーとセキュリティ」で「このまま開く」を選んでください。
-- **Windows**：インストーラーを実行します。商用の署名がないため、SmartScreen の警告が出たら「詳細情報 > 実行」を選んでください。本家 Mumble とは別にインストールされ、上書きしません。
+- **Windows**：インストールは不要です。zip を書き込みできるフォルダー（例：`D:\frtble`。Program Files は不可）に展開し、中の `mumble.exe` を実行します。商用の署名がないため、SmartScreen の警告が出たら「詳細情報 > 実行」を選んでください。本家 Mumble には影響しません。更新では変わった部分だけをダウンロードし、インストーラーも管理者権限も使いません。1.6 以前のインストーラーで入れたものは、次の更新で `%LOCALAPPDATA%\Programs\frtble` に移されます。
 
 本家 Mumble のお気に入りサーバー、証明書、設定はそのまま使えます。以降の新しいバージョンはバックグラウンドでダウンロードされ、frtble の終了時に自動でインストールされます。
 
