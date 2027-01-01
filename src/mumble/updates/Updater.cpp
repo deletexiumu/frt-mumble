@@ -538,6 +538,7 @@ void Updater::installOnQuit() {
 	} else if (result.needsFullPackage) {
 		qInfo("Updater: %s, the full package will be downloaded", qPrintable(result.error));
 		m_fullPackageVersion = prepared->version;
+		discardPrepared();
 	} else {
 		qWarning("Updater: installing %s failed: %s", qPrintable(prepared->version), qPrintable(result.error));
 		m_failedVersion = prepared->version;
