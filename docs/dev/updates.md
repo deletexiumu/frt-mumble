@@ -187,3 +187,8 @@ Source: `src/mumble/updates/`.
 the same origin); its signature is checked with `MUMBLE_UPDATE_TEST_PUBLIC_KEY` (64 hex digits), and the
 sequence is neither checked nor stored. `MUMBLE_UPDATE_FAKE_VERSION=0.9.0` makes a build claim an older
 version, to run the whole update on a real installation.
+
+On Windows, `scripts/make_update_test_feed.py` makes such a feed from a build: a portable copy that poses as
+1.6.9, version 1.7.90 with a changed `mumble.exe`, an added and a removed file, its update packages, the
+signed manifest and test settings. It prints the environment variables for the client and how to serve
+the feed.
