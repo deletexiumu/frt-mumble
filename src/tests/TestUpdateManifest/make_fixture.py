@@ -83,8 +83,12 @@ def main() -> None:
         older = work / "older" / "v1.7.3"
         for directory, version in ((files, "1.7.4"), (older, "1.7.3")):
             directory.mkdir(parents=True)
-            for name in (f"Mumble-{version}.dmg", f"mumble_client-{version}-x64.exe", "SHA256SUMS.txt",
-                         "SHA256SUMS.txt.sig"):
+            names = [f"frtble-{version}.dmg", f"frtble-{version}-x64.exe", "SHA256SUMS.txt", "SHA256SUMS.txt.sig"]
+            if version == "1.7.3":
+                # The Windows release has update packages, the full one and two with patches.
+                names += [f"frtble-{version}-x64-full.frtpkg", f"frtble-{version}-x64-from-1.7.1.frtpkg",
+                          f"frtble-{version}-x64-from-1.7.2.frtpkg"]
+            for name in names:
                 (directory / name).write_text(f"{version} {name}\n", encoding="utf-8")
         payload_path = work / "payload.json"
         run(sys.executable, str(SCRIPT), "build", "--version", "1.7.4", "--repo", REPO, "--notes-dir", str(notes),
@@ -104,6 +108,10 @@ def main() -> None:
         schema2["schema"] = 2
         bad_name = json.loads(payload)
         bad_name["latest"]["windows"]["files"][0]["name"] = "../mumble.exe"
+        bad_from = json.loads(payload)
+        bad_from["latest"]["windows"]["packages"]["deltas"][0]["from"] = "1.7"
+        no_full = json.loads(payload)
+        del no_full["latest"]["windows"]["packages"]["full"]
         invalid = [
             {"name": "tampered payload",
              "envelope": envelope(payload.replace(b'"sequence":1700000000', b'"sequence":1700000001'), good)},
@@ -113,6 +121,8 @@ def main() -> None:
             {"name": "schema is not 1", "envelope": envelope(compact(schema2), sign(SEED, PREFIX + compact(schema2), work))},
             {"name": "installer without sha256", "envelope": envelope(compact(no_sha), sign(SEED, PREFIX + compact(no_sha), work))},
             {"name": "file name with a path", "envelope": envelope(compact(bad_name), sign(SEED, PREFIX + compact(bad_name), work))},
+            {"name": "delta package without a version", "envelope": envelope(compact(bad_from), sign(SEED, PREFIX + compact(bad_from), work))},
+            {"name": "packages without the full one", "envelope": envelope(compact(no_full), sign(SEED, PREFIX + compact(no_full), work))},
             {"name": "not JSON", "envelope": "not json"},
         ]
         cases = {

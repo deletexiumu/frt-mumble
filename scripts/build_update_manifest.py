@@ -20,6 +20,8 @@ only deals with the JSON:
 - envelope: wraps payload and base64 signature into the published envelope.
 - open: splits an envelope into payload, message to verify and raw signature.
 - files: lists the files the latest entries point to (tag, name, SHA-256), for the CDN upload.
+- bases: lists the older versions that changed Windows, newest first, at most --count: the versions the
+  Windows update packages of this release get patches against (scripts/build_update_package.py).
 
 Errors are printed and end the script with exit code 1.
 """
@@ -45,6 +47,7 @@ PLATFORM_MARKER = re.compile(r"<!--\s*platforms:([^>]*?)\s*-->")
 PLATFORM_HEADING = re.compile(r"^#{1,6}\s+(macOS|Windows)\s*#*\s*$", re.MULTILINE | re.IGNORECASE)
 NOTES_NAME = re.compile(r"^v(\d+)\.(\d+)\.(\d+)\.md$")
 SHARED_FILES = ("SHA256SUMS.txt", "SHA256SUMS.txt.sig")
+DELTA_NAME = re.compile(r"^frtble-(\d+\.\d+\.\d+)-x64-from-(\d+\.\d+\.\d+)\.frtpkg$")
 
 
 def fail(message: str) -> None:
@@ -120,20 +123,33 @@ def file_entry(files_dir: Path, name: str, urls: list) -> dict:
 def platform_latest(args: argparse.Namespace, platform: str, version: str) -> dict:
     tag = f"v{version}"
     files_dir = Path(args.files_dir) if version == args.version else Path(args.older_dir) / tag
-    files = []
-    for name in (installer_name(platform, version), *SHARED_FILES):
+
+    def entry(name: str) -> dict:
         urls = []
         if args.cdn_base:
             urls.append(f"{args.cdn_base.rstrip('/')}/{tag}/{name}")
         urls.append(f"https://github.com/{args.repo}/releases/download/{tag}/{name}")
-        files.append(file_entry(files_dir, name, urls))
-    return {
+        return file_entry(files_dir, name, urls)
+
+    result = {
         "version": version,
         "tag": tag,
         "pageURL": f"https://github.com/{args.repo}/releases/tag/{tag}",
         "arch": PLATFORMS[platform],
-        "files": files,
+        "files": [entry(name) for name in (installer_name(platform, version), *SHARED_FILES)],
     }
+    # Releases before the portable client have no update packages.
+    full = f"frtble-{version}-x64-full.frtpkg"
+    if platform == "windows" and (files_dir / full).is_file():
+        deltas = []
+        for path in sorted(files_dir.glob(f"frtble-{version}-x64-from-*.frtpkg")):
+            match = DELTA_NAME.match(path.name)
+            if not match or match.group(1) != version:
+                fail(f"unexpected package {path.name}")
+            deltas.append({"from": match.group(2), **entry(path.name)})
+        deltas.sort(key=lambda item: parse_version(item["from"]), reverse=True)
+        result["packages"] = {"full": entry(full), "deltas": deltas}
+    return result
 
 
 def project_version(cmake: Path) -> str:
@@ -240,13 +256,21 @@ def list_files(args: argparse.Namespace) -> None:
     seen = set()
     for platform in PLATFORMS:
         entry = payload["latest"][platform]
-        for file in entry["files"]:
+        packages = entry.get("packages", {})
+        for file in [*entry["files"], *([packages["full"]] if packages else []), *packages.get("deltas", [])]:
             line = f"{entry['tag']} {file['name']} {file['sha256']}"
             if len(line.split()) != 3:
                 fail(f"white space in a file name or tag: {line}")
             if line not in seen:
                 seen.add(line)
                 print(line)
+
+
+def bases(args: argparse.Namespace) -> None:
+    releases = collect_releases(Path(args.notes_dir), parse_version(args.version))
+    older = [entry["version"] for entry in releases if entry["version"] != args.version and "windows" in entry["platforms"]]
+    for version in older[:args.count]:
+        print(version)
 
 
 def main(argv: list) -> None:
@@ -295,6 +319,12 @@ def main(argv: list) -> None:
     sub = commands.add_parser("files", help="list the files the latest entries point to")
     sub.add_argument("--payload", required=True)
     sub.set_defaults(handler=list_files)
+
+    sub = commands.add_parser("bases", help="list the older Windows versions to make patches against")
+    sub.add_argument("--version", required=True)
+    sub.add_argument("--notes-dir", required=True)
+    sub.add_argument("--count", type=int, default=5)
+    sub.set_defaults(handler=bases)
 
     args = parser.parse_args(argv)
     args.handler(args)
