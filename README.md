@@ -17,10 +17,10 @@ frtble 是从 [Mumble 官方仓库](https://github.com/mumble-voip/mumble) fork 
 | 系统 | 文件 | 要求 |
 | --- | --- | --- |
 | macOS | `frtble-<版本>.dmg` | Apple 芯片，macOS 15 或更新 |
-| Windows | `frtble-<版本>-x64.exe` | 64 位 Windows 10 或 11 |
+| Windows | `frtble-<版本>-windows-x64.zip` | 64 位 Windows 10 或 11 |
 
 - **macOS**：打开 dmg，把 frtble 拖进“应用程序”。安装包没有经过 Apple 公证，第一次打开被拦下时，到“系统设置 > 隐私与安全性”点“仍要打开”。
-- **Windows**：运行安装程序。安装包没有商业签名，SmartScreen 提示时点“更多信息 > 仍要运行”。它和原版 Mumble 分开安装，互不覆盖。
+- **Windows**：不用安装。把 zip 解压到一个自己能写入的文件夹（比如 `D:\frtble`，不要放进 Program Files），运行里面的 `mumble.exe`。程序没有商业签名，SmartScreen 提示时点“更多信息 > 仍要运行”。它和原版 Mumble 互不影响。以后的更新只下载变了的部分，不再运行安装程序，也不需要管理员权限。用 1.6 及更早的安装程序装过的，会在更新时自动搬到 `%LOCALAPPDATA%\Programs\frtble`。
 
 原版 Mumble 里的服务器收藏、证书和设置会直接沿用。装好以后，新版本会在后台下载，退出 frtble 时自动安装。
 

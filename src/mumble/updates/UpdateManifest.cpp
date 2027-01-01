@@ -97,6 +97,24 @@ namespace {
 		if (release.files.isEmpty()) {
 			return std::nullopt;
 		}
+		const QJsonValue packages = object.value(QLatin1String("packages"));
+		if (!packages.isUndefined()) {
+			const QJsonObject packageObject  = packages.toObject();
+			std::optional< UpdateFile > full = parseFile(packageObject.value(QLatin1String("full")).toObject());
+			if (!full) {
+				return std::nullopt;
+			}
+			release.fullPackage = *full;
+			for (const QJsonValue &value : packageObject.value(QLatin1String("deltas")).toArray()) {
+				const QJsonObject delta                = value.toObject();
+				const QString from                     = delta.value(QLatin1String("from")).toString();
+				const std::optional< UpdateFile > file = parseFile(delta);
+				if (!file || !parseVersion(from)) {
+					return std::nullopt;
+				}
+				release.deltaPackages.append(DeltaPackage{ from, *file });
+			}
+		}
 		return release;
 	}
 

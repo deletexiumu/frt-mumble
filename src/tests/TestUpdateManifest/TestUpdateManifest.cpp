@@ -5,6 +5,7 @@
 
 #include "UpdateManifest.h"
 
+#include <QtCore/QCryptographicHash>
 #include <QtCore/QFile>
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
@@ -89,8 +90,21 @@ void TestUpdateManifest::opensValidManifest() {
 			QCOMPARE(urls, wantURLs);
 		}
 	}
-	QCOMPARE(manifest.latest.value(PLATFORM_MACOS).installer()->name, QStringLiteral("Mumble-1.7.4.dmg"));
-	QCOMPARE(manifest.latest.value(PLATFORM_WINDOWS).installer()->name, QStringLiteral("mumble_client-1.7.3-x64.exe"));
+	QCOMPARE(manifest.latest.value(PLATFORM_MACOS).installer()->name, QStringLiteral("frtble-1.7.4.dmg"));
+	QCOMPARE(manifest.latest.value(PLATFORM_WINDOWS).installer()->name, QStringLiteral("frtble-1.7.3-x64.exe"));
+	QVERIFY(!manifest.latest.value(PLATFORM_MACOS).fullPackage);
+	const PlatformRelease windows = manifest.latest.value(PLATFORM_WINDOWS);
+	QVERIFY(windows.fullPackage);
+	QCOMPARE(windows.fullPackage->name, QStringLiteral("frtble-1.7.3-x64-full.frtpkg"));
+	QCOMPARE(windows.fullPackage->urls.size(), 2);
+	QCOMPARE(windows.deltaPackages.size(), 2);
+	QCOMPARE(windows.deltaPackages.at(0).from, QStringLiteral("1.7.2"));
+	QCOMPARE(windows.deltaPackages.at(0).file.name, QStringLiteral("frtble-1.7.3-x64-from-1.7.2.frtpkg"));
+	QCOMPARE(windows.deltaPackages.at(1).from, QStringLiteral("1.7.1"));
+	QCOMPARE(
+		windows.deltaPackages.at(1).file.sha256,
+		QByteArray(QCryptographicHash::hash("1.7.3 frtble-1.7.3-x64-from-1.7.1.frtpkg\n", QCryptographicHash::Sha256)
+					   .toHex()));
 	QCOMPARE(manifest.releases.size(), 4);
 	QCOMPARE(manifest.releases.first().version, QStringLiteral("1.7.4"));
 }

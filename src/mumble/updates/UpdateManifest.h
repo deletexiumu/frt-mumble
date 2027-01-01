@@ -58,6 +58,12 @@ struct UpdateFile {
 	QList< QUrl > urls;
 };
 
+/// A Windows update package with patches against an older version (docs/dev/updates.md).
+struct DeltaPackage {
+	QString from;
+	UpdateFile file;
+};
+
 /// The newest release that changed one platform.
 struct PlatformRelease {
 	QString version;
@@ -67,6 +73,9 @@ struct PlatformRelease {
 	QString arch;
 	/// The installer, then SHA256SUMS.txt and its signature.
 	QList< UpdateFile > files;
+	/// Windows: the update package with every file, and packages with patches against older versions.
+	std::optional< UpdateFile > fullPackage;
+	QList< DeltaPackage > deltaPackages;
 
 	/// The installer: the first file.
 	const UpdateFile *installer() const { return files.isEmpty() ? nullptr : &files.first(); }

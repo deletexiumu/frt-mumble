@@ -17,10 +17,10 @@ Descarga la última versión desde [Releases](https://github.com/deletexiumu/frt
 | Sistema | Archivo | Requisitos |
 | --- | --- | --- |
 | macOS | `frtble-<versión>.dmg` | Chip de Apple, macOS 15 o posterior |
-| Windows | `frtble-<versión>-x64.exe` | Windows 10 u 11 de 64 bits |
+| Windows | `frtble-<versión>-windows-x64.zip` | Windows 10 u 11 de 64 bits |
 
 - **macOS**: abre la imagen de disco y arrastra frtble a Aplicaciones. La aplicación no está certificada por Apple. Si macOS bloquea el primer inicio, elige «Abrir igualmente» en Ajustes del Sistema > Privacidad y seguridad.
-- **Windows**: ejecuta el instalador. No tiene firma comercial, así que si aparece el aviso de SmartScreen elige «Más información > Ejecutar de todas formas». Se instala junto al Mumble original y no lo reemplaza.
+- **Windows**: no hace falta instalarlo. Descomprime el zip en una carpeta en la que puedas escribir (por ejemplo `D:\frtble`, no en Program Files) y ejecuta el `mumble.exe` que contiene. No tiene firma comercial, así que si aparece el aviso de SmartScreen elige «Más información > Ejecutar de todas formas». No afecta al Mumble original. Las actualizaciones solo descargan lo que ha cambiado, sin instalador y sin permisos de administrador. Una copia instalada con el instalador de la 1.6 o anterior se traslada a `%LOCALAPPDATA%\Programs\frtble` con su siguiente actualización.
 
 Los servidores favoritos, los certificados y los ajustes del Mumble original se conservan tal cual. A partir de ahí, las versiones nuevas se descargan en segundo plano y se instalan al salir de frtble.
 

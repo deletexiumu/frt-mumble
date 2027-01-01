@@ -3,7 +3,9 @@
 # - Pushing a tag v<major>.<minor>.<patch> (major.minor from CMakeLists.txt, patch becomes BUILD_NUMBER) builds both
 #   clients on the own machines with build.yml, signs the macOS app with the certificate in
 #   vars.MAC_SIGNING_IDENTITY, and publishes one GitHub release with:
-#   frtble-<version>.dmg, frtble-<version>-x64.exe (the installer the updater runs) and .msi,
+#   frtble-<version>.dmg, the portable Windows client frtble-<version>-windows-x64.zip, the Windows update
+#   packages frtble-<version>-x64-full.frtpkg and frtble-<version>-x64-from-<older version>.frtpkg,
+#   frtble-<version>-x64.exe and .msi (for clients up to 1.6, which update with the installer),
 #   SHA256SUMS.txt with its ed25519 signature, and the signed update manifest update-manifest.json.
 #   The release notes are docs/release-notes/v<version>.md; their first line names the platforms the
 #   release changes, and only those platforms are offered the update.
@@ -71,7 +73,8 @@ jobs:
   publish:
     needs: [versions, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Each delta package diffs the 100 MB mumble.exe, about a minute
+    timeout-minutes: 40
     permissions:
       contents: write
     env:
@@ -95,6 +98,32 @@ jobs:
             [[ -n "$found" ]] || { echo "::error::The build did not produce ${name}"; find artifacts -maxdepth 4; exit 1; }
             cp "$found" release-files/
           done
+
+      # The portable client holds the files of the MSI. The delta packages patch the files of the last Windows
+      # releases, taken from their portable zip or, before there was one, their MSI.
+      - name: Build the portable Windows client and its update packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y -q msitools > /dev/null
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet bsdiff4==1.4.4
+          PYTHON="$RUNNER_TEMP/venv/bin/python"
+          SCRIPT=scripts/build_update_package.py
+          "$PYTHON" "$SCRIPT" extract --source "release-files/frtble-${VERSION}-x64.msi" --out portable/current
+          bases=()
+          for OLD in $(python3 scripts/build_update_manifest.py bases --version "$VERSION" --notes-dir docs/release-notes); do
+            DIR="portable/v${OLD}"
+            mkdir -p "$DIR/download"
+            if gh release download "v${OLD}" --repo "$GITHUB_REPOSITORY" --dir "$DIR/download" --pattern "frtble-${OLD}-windows-x64.zip" \
+              || gh release download "v${OLD}" --repo "$GITHUB_REPOSITORY" --dir "$DIR/download" --pattern "frtble-${OLD}-x64.msi"; then
+              "$PYTHON" "$SCRIPT" extract --source "$(find "$DIR/download" -type f | head -n 1)" --out "$DIR/files"
+              bases+=(--base "${OLD}=$DIR/files")
+            else
+              echo "::warning::v${OLD} has no Windows client files; there is no delta package from it"
+            fi
+          done
+          "$PYTHON" "$SCRIPT" build --version "$VERSION" --files portable/current --out-dir release-files "${bases[@]}"
           (cd release-files && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       # A rehearsal may run without release notes for its version: it gets a placeholder that names both
@@ -135,7 +164,7 @@ jobs:
           for OLD in $(python3 "$SCRIPT" plan --version "$VERSION" --notes-dir docs/release-notes); do
             DIR="older/v${OLD}"
             gh release download "v${OLD}" --repo "$GITHUB_REPOSITORY" --dir "$DIR" \
-              --pattern "frtble-${OLD}.dmg" --pattern "frtble-${OLD}-x64.exe" \
+              --pattern "frtble-${OLD}.dmg" --pattern "frtble-${OLD}-x64.exe" --pattern "frtble-${OLD}-x64-*.frtpkg" \
               --pattern SHA256SUMS.txt --pattern SHA256SUMS.txt.sig
             base64 -d "$DIR/SHA256SUMS.txt.sig" > "$WORK/old.sig"
             openssl pkeyutl -verify -pubin -keyform DER -inkey "$WORK/pub.der" -rawin -in "$DIR/SHA256SUMS.txt" -sigfile "$WORK/old.sig"

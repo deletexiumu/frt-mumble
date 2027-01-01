@@ -11019,6 +11019,10 @@ Please contact your server administrator for further information.</source>
 <context>
     <name>Updates::Updater</name>
     <message>
+        <source>the new version has no update package for this copy</source>
+        <translation>新版本没有适合这份程序的更新包</translation>
+    </message>
+    <message>
         <source>Restart to Update to %1</source>
         <translation>重新启动以更新到 %1</translation>
     </message>
@@ -11058,12 +11062,16 @@ Please contact your server administrator for further information.</source>
         <translation>%1 所在的磁盘不支持原子替换</translation>
     </message>
     <message>
-        <source>Mumble was not installed with its installer</source>
-        <translation>Mumble 不是用安装程序安装的</translation>
+        <source>the folder of this portable copy is not writable</source>
+        <translation>便携版所在的文件夹不能写入</translation>
     </message>
     <message>
-        <source>this copy does not run from the installation folder</source>
-        <translation>这份 Mumble 不是从安装文件夹运行的</translation>
+        <source>this copy is neither a portable copy nor the installed one</source>
+        <translation>这份程序既不是便携版，也不是安装版</translation>
+    </message>
+    <message>
+        <source>there is no folder for programs of the user</source>
+        <translation>找不到当前用户的程序文件夹</translation>
     </message>
 </context>
 </TS>

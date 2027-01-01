@@ -41,9 +41,12 @@ are never renumbered.
    release whose protocol the client implements. Servers are told that version,
    so it only changes when changes of the original Mumble are merged.
 3. The workflow checks tag and notes, builds both clients on the own machines (`build.yml`, see
-   `self-hosted-runners.md`), signs the macOS app, and publishes the GitHub release with
-   `frtble-<version>.dmg`, `frtble-<version>-x64.exe` and `.msi`, `SHA256SUMS.txt`,
-   `SHA256SUMS.txt.sig` and `update-manifest.json`. The release is marked latest.
+   `self-hosted-runners.md`), signs the macOS app, makes the portable Windows client and its update
+   packages (see [Windows update packages](#windows-update-packages)), and publishes the GitHub release with
+   `frtble-<version>.dmg`, `frtble-<version>-windows-x64.zip`, `frtble-<version>-x64-full.frtpkg`,
+   `frtble-<version>-x64-from-<older version>.frtpkg`, `frtble-<version>-x64.exe` and `.msi`,
+   `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` and `update-manifest.json`. The release is marked latest. The
+   installer is only kept for clients up to 1.6, which update by running it.
 
 Running the workflow by hand is a rehearsal: same build, but a draft pre-release
 `v<version>-rehearsal.<run>` that no client sees. Delete it afterwards.
@@ -86,7 +89,9 @@ keeps it apart from `SHA256SUMS.txt.sig`, which the same key signs. The payload:
               "pageURL": "https://github.com/deletexiumu/frt-mumble/releases/tag/v1.0.1",
               "files": [{"name": "frtble-1.0.1.dmg", "size": 123, "sha256": "…", "urls": ["…"]},
                         {"name": "SHA256SUMS.txt", …}, {"name": "SHA256SUMS.txt.sig", …}]},
-    "windows": {"…": "the same with frtble-1.0.1-x64.exe, arch x64"}
+    "windows": {"…": "the same with frtble-1.0.1-x64.exe, arch x64, and:",
+                "packages": {"full": {"name": "frtble-1.0.1-x64-full.frtpkg", "size": 1, "sha256": "…", "urls": ["…"]},
+                             "deltas": [{"from": "1.0.0", "name": "frtble-1.0.1-x64-from-1.0.0.frtpkg", …}]}}
   },
   "releases": [{"version": "1.0.1", "platforms": ["macos", "windows"], "notes": "<the Markdown notes>"}]
 }
@@ -96,11 +101,36 @@ keeps it apart from `SHA256SUMS.txt.sig`, which the same key signs. The payload:
   the notes in the repository for every release, so a release that only changes one platform leaves the
   other one pointing to the older files.
 - `urls` lists the CDN first (when configured) and GitHub last.
+- `packages` only exists for Windows releases from 1.7.0 on. Older clients ignore it and still run the
+  installer, the first of `files`.
 - `sequence` is the Unix time of generation. The client remembers the largest one it accepted and
   rejects older manifests, so an old manifest cannot be replayed.
 - `releases` holds the notes of up to 20 releases, newest first, within a budget of 512 KiB.
 - `scripts/build_update_manifest.py` writes and opens manifests; `src/tests/TestUpdateManifest` checks
   the client against fixtures that `make_fixture.py` there generates with that script and a test key.
+
+## Windows update packages
+
+`scripts/build_update_package.py` makes them in the publish job, from the files that the release's MSI
+installs (`msiextract`):
+
+- `frtble-<version>-windows-x64.zip`: a folder `frtble` with these files and `portable.json`, which lists
+  them. A folder with `portable.json` is a portable installation and updates itself.
+- `frtble-<version>-x64-full.frtpkg`: every file, compressed.
+- `frtble-<version>-x64-from-<older>.frtpkg`, for each of the last five Windows releases: binary patches
+  (bsdiff) against that release's files, taken from its zip or, before 1.7.0, its MSI. Nearly every file
+  changes with every build, but a patch of the 100 MB `mumble.exe` is about 2 MB. Files that did not change
+  are only listed.
+
+Every package is applied again and compared with the files before it is published. The format:
+`FRTPKG01`, a little-endian uint32 header length, the JSON header
+`{"format": 1, "version": "…", "base": "<older version or empty>", "files": [{"path", "size", "sha256",
+"data": "full" | "patch" | "same", "blocks", "baseSha256" (patches)}]}`, then the blocks of every full file
+or patch in header order: a little-endian uint32 length and the block as `qCompress()` writes it (at most
+32 MiB). A patch's blocks hold records `x, y, z` (little-endian int64) followed by x bytes that are added
+to the old file and y new bytes; then z old bytes are skipped. The client code is
+`src/mumble/updates/UpdatePackage.cpp`, tested by `src/tests/TestUpdatePackage` (fixtures from its
+`make_fixture.py`).
 
 ## What the client does
 
@@ -118,7 +148,9 @@ Source: `src/mumble/updates/`.
   version and not skipped ("Skip This Version"; a manual check still shows a skipped version). The
   dialog shows the notes of every release since the running one that changed this platform, without the
   other platform's sections.
-- **Downloading.** The installer's URLs in order, https only (test feeds: same origin), not more than the
+- **Downloading.** macOS downloads the disk image. Windows downloads the delta package from the running
+  version if the release has one, otherwise the full package; the full package also when a delta did not
+  fit the installed files. The file's URLs in order, https only (test feeds: same origin), not more than the
   announced size, SHA-256 equal to the manifest's. With "Download application updates automatically"
   (`update.auto_install_updates`, default on) this happens in the background; the update is then
   installed when Mumble quits, or right away with "Help > Restart to Update to <version>". There is no
@@ -130,10 +162,20 @@ Source: `src/mumble/updates/`.
   `renamex_np(RENAME_SWAP)`. If the installed copy then fails the signature check, the old app is swapped
   back. The replaced app is removed at the next start. After "Restart to Update" a shell waits for the
   old process to exit and opens the app again.
-- **Windows.** Only installations made with the installer (an MSI with the client's upgrade code, running
-  from Program Files) update themselves. A PowerShell script waits for Mumble to exit, runs
-  `frtble-<version>-x64.exe /passive /norestart` (it asks for elevation) and, after "Restart to
-  Update", starts Mumble again when the installer succeeded. Its log is `install.log` in the update cache.
+- **Windows.** A portable installation (a writable folder with `portable.json`) updates in place: the
+  package is unpacked into `.frtble-update\new-<time>` inside it (patches apply to the installed files,
+  each result is checked against the SHA-256 in the package), then the changed files are moved in. Windows
+  lets programs and libraries that are in use be renamed, so the old ones are moved to
+  `.frtble-update\old-<time>` first, together with files that the new version no longer has
+  (`portable.json` lists what was installed). A failed move puts everything back. The next start removes
+  `.frtble-update`; a file that a game still has open (the overlay) is removed at a later start.
+  After "Restart to Update" a PowerShell script waits for Mumble to exit and starts it again.
+
+  A copy that the old MSI installed (running from Program Files) is moved on its next update: the package
+  creates a portable installation in `%LOCALAPPDATA%\Programs\frtble` from the installed files, shortcuts
+  in the start menu and on the desktop and the `mumble:` link handler are created for the current user,
+  and after Mumble has exited, `msiexec /x <product code> /passive` uninstalls the MSI (it asks for
+  elevation once). The settings stay where they are.
 - Builds that cannot update themselves show the release page instead.
 - A version whose installation failed is not installed automatically again.
 - State (`sequence`, last check, skipped and failed version, the downloaded installer) is kept in
@@ -145,3 +187,8 @@ Source: `src/mumble/updates/`.
 the same origin); its signature is checked with `MUMBLE_UPDATE_TEST_PUBLIC_KEY` (64 hex digits), and the
 sequence is neither checked nor stored. `MUMBLE_UPDATE_FAKE_VERSION=0.9.0` makes a build claim an older
 version, to run the whole update on a real installation.
+
+On Windows, `scripts/make_update_test_feed.py` makes such a feed from a build: a portable copy that poses as
+1.6.9, version 1.7.90 with a changed `mumble.exe`, an added and a removed file, its update packages, the
+signed manifest and test settings. It prints the environment variables for the client and how to serve
+the feed.

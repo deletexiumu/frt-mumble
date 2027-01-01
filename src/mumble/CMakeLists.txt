@@ -286,6 +286,8 @@ set(MUMBLE_SOURCES
 	"updates/UpdateInstaller.h"
 	"updates/UpdateManifest.cpp"
 	"updates/UpdateManifest.h"
+	"updates/UpdatePackage.cpp"
+	"updates/UpdatePackage.h"
 	"updates/Updater.cpp"
 	"updates/Updater.h"
 

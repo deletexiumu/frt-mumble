@@ -130,7 +130,7 @@ void UpdateDialog::refresh() {
 			showProgress       = true;
 			cancel             = true;
 			closeText          = tr("Hide");
-			const qint64 total = release && release->installer() ? release->installer()->size : 0;
+			const qint64 total = m_updater->downloadSize();
 			const QLocale locale;
 			detail = tr("%1 of %2")
 						 .arg(locale.formattedDataSize(m_updater->receivedBytes()), locale.formattedDataSize(total));
