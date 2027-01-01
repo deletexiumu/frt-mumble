@@ -81,6 +81,8 @@ private:
 	/// Only used by the thread that mixes.
 	std::unordered_map< unsigned int, HearingProtection::SpikeGuard > m_spikeGuards;
 	HearingProtection::OutputLimiter m_outputLimiter;
+	/// Whether the guards may hold delayed audio, which must not be played once they are turned on again.
+	bool m_spikeGuardsHoldAudio = false;
 	void invalidateBuffer(const void *);
 	void addFrame(ClientUser *sender, const mumble::Protocol::AudioData &audioData, bool fromServer);
 

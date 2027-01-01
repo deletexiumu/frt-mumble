@@ -59,6 +59,60 @@ void addKnock(Signal &signal, std::size_t start) {
 	signal[start] = 1.0f;
 }
 
+/// A vowel of a low voice that gets louder and softer again, up to full scale, with harmonics below 4 kHz only
+Signal loudVowels(double pitch) {
+	Signal signal(2 * RATE, 0.0f);
+	const std::size_t length = RATE / 4;
+	for (std::size_t start = 0; start + length <= signal.size(); start += length + RATE / 20) {
+		for (std::size_t i = 0; i < length; ++i) {
+			const double t        = static_cast< double >(i) / RATE;
+			const double envelope = std::sin(M_PI * static_cast< double >(i) / static_cast< double >(length));
+			double value          = 0;
+			for (int h = 1; pitch * h < 4000.0; ++h) {
+				value += std::sin(2.0 * M_PI * pitch * h * t + h) / h;
+			}
+			signal[start + i] = static_cast< float >(envelope * value);
+		}
+	}
+	const float top = peak(signal, 0, signal.size());
+	for (float &sample : signal) {
+		sample /= top;
+	}
+	return signal;
+}
+
+/// The share of the energy above 8 kHz in the loudest windows of 20 ms, in dB. The test signals have nothing there, so
+/// it is what the processing added.
+float distortionDb(const Signal &signal) {
+	const std::size_t window = RATE / 50;
+	float worst              = -200.0f;
+	for (std::size_t start = 0; start + window <= signal.size(); start += window) {
+		if (rms(signal, start, start + window) < 0.1f) {
+			continue;
+		}
+		double total = 0;
+		double high  = 0;
+		for (std::size_t bin = 1; bin < window / 2; ++bin) {
+			double re = 0;
+			double im = 0;
+			for (std::size_t i = 0; i < window; ++i) {
+				const double hann  = 0.5 - 0.5 * std::cos(2.0 * M_PI * static_cast< double >(i) / window);
+				const double value = hann * signal[start + i];
+				const double angle = 2.0 * M_PI * static_cast< double >(bin * i) / window;
+				re += value * std::cos(angle);
+				im -= value * std::sin(angle);
+			}
+			const double energy = re * re + im * im;
+			total += energy;
+			if (bin * RATE / window >= 8000) {
+				high += energy;
+			}
+		}
+		worst = std::max(worst, static_cast< float >(10.0 * std::log10(high / total + 1e-20)));
+	}
+	return worst;
+}
+
 /// Feeds the signal in chunks of 10 ms, as the mixer does, from @p begin to @p end
 void guard(SpikeGuard &spikeGuard, Signal &signal, std::size_t begin, std::size_t end) {
 	for (std::size_t i = begin; i < end; i += CHUNK) {
@@ -77,6 +131,8 @@ private slots:
 	void feedbackIsPressedDown();
 	void stereoChannelsKeepTheirBalance();
 	void outputStaysBelowTheLimit();
+	void loudVoiceIsNotDistorted_data();
+	void loudVoiceIsNotDistorted();
 };
 
 void TestHearingProtection::knockIsPressedDownAtOnce() {
@@ -90,9 +146,10 @@ void TestHearingProtection::knockIsPressedDownAtOnce() {
 	QVERIFY(limit < 0.5f);
 	guard(spikeGuard, signal, knock, signal.size());
 
-	// Already the first sample of the knock is pressed down, there is no delay
-	QVERIFY(std::fabs(signal[knock]) <= limit * 1.001f);
-	QVERIFY(peak(signal, knock, knock + RATE / 20) <= limit * 1.001f);
+	// Already the first sample of the knock is pressed down
+	const std::size_t played = knock + spikeGuard.delayFrames();
+	QVERIFY(std::fabs(signal[played]) <= limit * 1.001f);
+	QVERIFY(peak(signal, played, played + RATE / 20) <= limit * 1.001f);
 }
 
 void TestHearingProtection::knockOfUnknownSpeaker() {
@@ -112,14 +169,15 @@ void TestHearingProtection::speechPassesAlmostUnchanged() {
 
 	SpikeGuard spikeGuard;
 	guard(spikeGuard, signal, 0, signal.size());
+	const std::size_t delay = spikeGuard.delayFrames();
 
 	// Once the guard knows the speaker, hardly any of their speech is made quieter by more than 1 dB
 	std::size_t speaking = 0;
 	std::size_t lowered  = 0;
-	for (std::size_t i = 5 * RATE; i < signal.size(); ++i) {
+	for (std::size_t i = 5 * RATE; i + delay < signal.size(); ++i) {
 		if (std::fabs(original[i]) > 0.01f) {
 			++speaking;
-			if (std::fabs(signal[i]) < std::fabs(original[i]) * toLinear(-1.0f)) {
+			if (std::fabs(signal[i + delay]) < std::fabs(original[i]) * toLinear(-1.0f)) {
 				++lowered;
 			}
 		}
@@ -160,8 +218,9 @@ void TestHearingProtection::stereoChannelsKeepTheirBalance() {
 		spikeGuard.process(stereo.data() + 2 * frame, CHUNK, 2, RATE);
 	}
 
-	QVERIFY(stereo[2 * knock] < 0.5f);
-	QCOMPARE(stereo[2 * knock + 1], 0.5f * stereo[2 * knock]);
+	const std::size_t played = knock + spikeGuard.delayFrames();
+	QVERIFY(stereo[2 * played] < 0.5f);
+	QCOMPARE(stereo[2 * played + 1], 0.5f * stereo[2 * played]);
 }
 
 void TestHearingProtection::outputStaysBelowTheLimit() {
@@ -180,11 +239,50 @@ void TestHearingProtection::outputStaysBelowTheLimit() {
 	OutputLimiter limiter;
 	Signal output = quiet;
 	limiter.process(output.data(), static_cast< unsigned int >(output.size()), 1, RATE, ceiling);
-	QVERIFY(output == quiet);
+	const std::size_t delay = limiter.delayFrames();
+	QVERIFY(delay > 0);
+	QVERIFY(std::equal(quiet.begin(), quiet.end() - static_cast< std::ptrdiff_t >(delay),
+					   output.begin() + static_cast< std::ptrdiff_t >(delay)));
 
 	output = loud;
 	limiter.process(output.data(), static_cast< unsigned int >(output.size()), 1, RATE, ceiling);
 	QVERIFY(peak(output, 0, output.size()) <= ceiling * 1.0001f);
+}
+
+void TestHearingProtection::loudVoiceIsNotDistorted_data() {
+	QTest::addColumn< double >("pitch");
+	QTest::addColumn< bool >("outputLimiter");
+
+	for (double pitch : { 85.0, 120.0, 220.0 }) {
+		QTest::addRow("output limiter, %d Hz", static_cast< int >(pitch)) << pitch << true;
+		QTest::addRow("spike guard, %d Hz", static_cast< int >(pitch)) << pitch << false;
+	}
+}
+
+void TestHearingProtection::loudVoiceIsNotDistorted() {
+	QFETCH(double, pitch);
+	QFETCH(bool, outputLimiter);
+
+	// Voices arrive at up to full scale, because the automatic gain control of the senders aims that high. Pressing
+	// them down must change the gain smoothly instead of following the waves, which sounds like a buzz.
+	Signal signal = loudVowels(pitch);
+	QVERIFY(distortionDb(signal) < -100.0f);
+
+	const float ceiling = toLinear(-6.0f);
+	if (outputLimiter) {
+		OutputLimiter limiter;
+		for (std::size_t i = 0; i < signal.size(); i += CHUNK) {
+			limiter.process(signal.data() + i, CHUNK, 1, RATE, ceiling);
+		}
+		QVERIFY(peak(signal, 0, signal.size()) <= ceiling * 1.0001f);
+	} else {
+		SpikeGuard spikeGuard;
+		guard(spikeGuard, signal, 0, signal.size());
+		QVERIFY(peak(signal, 0, signal.size()) < 0.9f);
+	}
+
+	const float distortion = distortionDb(signal);
+	QVERIFY2(distortion < -70.0f, qPrintable(QString("%1 dB above 8 kHz").arg(static_cast< double >(distortion))));
 }
 
 QTEST_MAIN(TestHearingProtection)

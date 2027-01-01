@@ -12,8 +12,9 @@
 namespace HearingProtection {
 
 namespace {
-	// The level stays up this long after a peak before it falls, so that the gain doesn't follow single waves.
-	constexpr float HOLD_SECONDS = 0.01f;
+	// The gain stays down this long after a loud sample before it rises, so that it doesn't follow the waves of a low
+	// voice.
+	constexpr float HOLD_SECONDS = 0.02f;
 	// Time constant of the recovery after a loud sound.
 	constexpr float RELEASE_SECONDS = 0.08f;
 
@@ -39,32 +40,91 @@ namespace {
 		}
 		return peak;
 	}
+
+	float gainFor(float level, float limit) { return level > limit ? limit / level : 1.0f; }
 } // namespace
 
-void PeakFollower::setSampleRate(unsigned int sampleRate) {
-	if (sampleRate == m_sampleRate || sampleRate == 0) {
+void LookAheadGain::setFormat(unsigned int sampleRate, unsigned int channels) {
+	if ((sampleRate == m_sampleRate && channels == m_channels) || sampleRate == 0 || channels == 0) {
 		return;
 	}
-	m_sampleRate  = sampleRate;
+	m_sampleRate = sampleRate;
+	m_channels   = channels;
+	m_delayFrames =
+		std::max(1u, static_cast< unsigned int >(std::lround(LOOKAHEAD_SECONDS * static_cast< float >(sampleRate))));
 	m_holdSamples = static_cast< unsigned int >(HOLD_SECONDS * static_cast< float >(sampleRate));
 	m_release     = std::exp(-1.0f / (RELEASE_SECONDS * static_cast< float >(sampleRate)));
+	reset();
 }
 
-float PeakFollower::gain(float peak, float limit) {
-	if (peak >= m_envelope) {
-		m_envelope = peak;
-		m_holdLeft = m_holdSamples;
-	} else if (m_holdLeft > 0) {
+void LookAheadGain::reset() {
+	m_minGains.assign(m_delayFrames + 1, 1.0f);
+	m_minTimes.assign(m_delayFrames + 1, 0);
+	m_minFront = 0;
+	m_minCount = 0;
+	m_time     = 0;
+	m_held     = 1.0f;
+	m_holdLeft = 0;
+	m_gains.assign(m_delayFrames, 1.0f);
+	m_gainSum = static_cast< double >(m_delayFrames);
+	m_frames.assign(static_cast< std::size_t >(m_delayFrames) * m_channels, 0.0f);
+	m_position = 0;
+}
+
+float LookAheadGain::windowMinimum(float needed) {
+	const std::size_t capacity = m_minGains.size();
+	while (m_minCount > 0 && m_minTimes[m_minFront] + m_delayFrames < m_time) {
+		m_minFront = (m_minFront + 1) % capacity;
+		--m_minCount;
+	}
+	while (m_minCount > 0 && m_minGains[(m_minFront + m_minCount - 1) % capacity] >= needed) {
+		--m_minCount;
+	}
+	const std::size_t back = (m_minFront + m_minCount) % capacity;
+	m_minGains[back]       = needed;
+	m_minTimes[back]       = m_time;
+	++m_minCount;
+	++m_time;
+	return m_minGains[m_minFront];
+}
+
+float LookAheadGain::process(float *frame, float needed) {
+	// Every held gain is at most the gain needed by each frame of the last m_delayFrames + 1, so their mean over the
+	// last m_delayFrames is at most the gain the delayed frame needs.
+	const float lowest = windowMinimum(needed);
+	float candidate    = m_held;
+	if (m_holdLeft > 0) {
 		--m_holdLeft;
 	} else {
-		m_envelope = std::max(peak, m_envelope * m_release);
+		candidate = 1.0f - (1.0f - m_held) * m_release;
 	}
-	return m_envelope > limit ? limit / m_envelope : 1.0f;
-}
+	if (lowest <= candidate) {
+		m_held     = lowest;
+		m_holdLeft = m_holdSamples;
+	} else {
+		m_held = candidate;
+	}
 
-void PeakFollower::reset() {
-	m_envelope = 0.0f;
-	m_holdLeft = 0;
+	m_gainSum += static_cast< double >(m_held) - static_cast< double >(m_gains[m_position]);
+	m_gains[m_position] = m_held;
+	const float gain    = std::min(1.0f, static_cast< float >(m_gainSum / static_cast< double >(m_delayFrames)));
+
+	float *delayed = m_frames.data() + static_cast< std::size_t >(m_position) * m_channels;
+	for (unsigned int c = 0; c < m_channels; ++c) {
+		const float newest = frame[c];
+		frame[c]           = delayed[c] * gain;
+		delayed[c]         = newest;
+	}
+
+	if (++m_position == m_delayFrames) {
+		m_position = 0;
+		// Keeps rounding errors of the running sum from adding up
+		m_gainSum = 0.0;
+		for (float held : m_gains) {
+			m_gainSum += static_cast< double >(held);
+		}
+	}
+	return gain;
 }
 
 void UsualLevel::update(float levelDb, float marginDb) {
@@ -82,7 +142,7 @@ void SpikeGuard::process(float *samples, unsigned int frames, unsigned int chann
 	if (channels == 0 || sampleRate == 0) {
 		return;
 	}
-	m_follower.setSampleRate(sampleRate);
+	m_gain.setFormat(sampleRate, channels);
 	const unsigned int blockFrames = std::max(1u, sampleRate / 100);
 	const float smoothing          = 1.0f - std::exp(-1.0f / (LOUDNESS_SECONDS * static_cast< float >(sampleRate)));
 	float peakLimit                = toLinear(m_usualPeak.db() + PEAK_MARGIN_DB);
@@ -93,15 +153,8 @@ void SpikeGuard::process(float *samples, unsigned int frames, unsigned int chann
 		const float peak = framePeak(frame, channels);
 		m_meanSquare += smoothing * (peak * peak - m_meanSquare);
 
-		m_lastGain = m_follower.gain(peak, peakLimit);
-		if (m_meanSquare > loudnessLimit * loudnessLimit) {
-			m_lastGain = std::min(m_lastGain, loudnessLimit / std::sqrt(m_meanSquare));
-		}
-		if (m_lastGain < 1.0f) {
-			for (unsigned int c = 0; c < channels; ++c) {
-				frame[c] *= m_lastGain;
-			}
-		}
+		const float needed = std::min(gainFor(peak, peakLimit), gainFor(std::sqrt(m_meanSquare), loudnessLimit));
+		m_lastGain         = m_gain.process(frame, needed);
 
 		m_blockPeak = std::max(m_blockPeak, peak);
 		if (++m_blockFilled >= blockFrames) {
@@ -118,8 +171,13 @@ void SpikeGuard::process(float *samples, unsigned int frames, unsigned int chann
 	}
 }
 
+void SpikeGuard::endOfSpeech() {
+	m_gain.reset();
+	m_lastGain = 1.0f;
+}
+
 void SpikeGuard::reset() {
-	m_follower.reset();
+	m_gain.reset();
 	m_usualPeak.reset();
 	m_usualLoudness.reset();
 	m_meanSquare  = 0.0f;
@@ -127,25 +185,21 @@ void SpikeGuard::reset() {
 	m_blockFilled = 0;
 	m_lastGain    = 1.0f;
 }
+
 void OutputLimiter::process(float *samples, unsigned int frames, unsigned int channels, unsigned int sampleRate,
 							float ceiling) {
 	if (channels == 0 || sampleRate == 0) {
 		return;
 	}
-	m_follower.setSampleRate(sampleRate);
+	m_gain.setFormat(sampleRate, channels);
 	for (unsigned int i = 0; i < frames; ++i) {
 		float *frame = samples + static_cast< std::size_t >(i) * channels;
-		m_lastGain   = m_follower.gain(framePeak(frame, channels), ceiling);
-		if (m_lastGain < 1.0f) {
-			for (unsigned int c = 0; c < channels; ++c) {
-				frame[c] *= m_lastGain;
-			}
-		}
+		m_lastGain   = m_gain.process(frame, gainFor(framePeak(frame, channels), ceiling));
 	}
 }
 
 void OutputLimiter::reset() {
-	m_follower.reset();
+	m_gain.reset();
 	m_lastGain = 1.0f;
 }
 
