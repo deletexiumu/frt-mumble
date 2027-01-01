@@ -406,7 +406,7 @@ struct Settings {
 	bool bLockLayout                     = false;
 	bool bHideInTray                     = false;
 	bool bStateInTray                    = true;
-	bool bShowUserCount                  = false;
+	bool bShowUserCount                  = true;
 	bool bShowVolumeAdjustments          = true;
 	bool bShowNicknamesOnly              = false;
 	bool bChatBarUseSelection            = false;
