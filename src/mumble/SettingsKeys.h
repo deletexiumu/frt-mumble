@@ -62,6 +62,7 @@ const SettingsKey ATTENUATE_LOOPBACK_KEY                      = { "attenuate_loo
 const SettingsKey DETECT_VOICE_PROBLEMS_KEY                   = { "detect_voice_problems" };
 const SettingsKey HEARING_PROTECTION_KEY                      = { "hearing_protection" };
 const SettingsKey HEARING_PROTECTION_LIMIT_KEY                = { "hearing_protection_limit" };
+const SettingsKey FILTER_NOISE_BURSTS_KEY                     = { "filter_noise_bursts" };
 const SettingsKey VAD_MODE_KEY                                = { "vad_mode" };
 const SettingsKey VAD_MIN_KEY                                 = { "vad_min" };
 const SettingsKey VAD_MAX_KEY                                 = { "vad_max" };

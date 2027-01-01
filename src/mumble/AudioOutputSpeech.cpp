@@ -7,6 +7,7 @@
 
 #include "Audio.h"
 #include "ClientUser.h"
+#include "NoiseBursts.h"
 #include "PacketDataStream.h"
 #include "Utils.h"
 #include "Global.h"
@@ -16,6 +17,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdint>
 
 using namespace mumble;
 
@@ -177,6 +179,10 @@ AudioOutputSpeech::~AudioOutputSpeech() {
 void AudioOutputSpeech::addFrameToBuffer(const Protocol::AudioData &audioData) {
 	QMutexLocker lock(&qmJitter);
 
+	if (audioData.isLastFrame) {
+		m_receivedLast = true;
+	}
+
 	if (audioData.payload.empty()) {
 		return;
 	}
@@ -189,7 +195,8 @@ void AudioOutputSpeech::addFrameToBuffer(const Protocol::AudioData &audioData) {
 	samples = opus_decoder_get_nb_samples(
 		opusState, audioData.payload.data(),
 		static_cast< int >(audioData.payload.size())); // this function return samples per channel
-	samples *= 2;                                      // since we assume all input stream is stereo.
+	const int samplesPerChannel = samples;
+	samples *= 2; // since we assume all input stream is stereo.
 
 	// We can't handle frames which are not a multiple of our configured framesize.
 	if (static_cast< unsigned int >(samples) % iFrameSize != 0) {
@@ -218,6 +225,18 @@ void AudioOutputSpeech::addFrameToBuffer(const Protocol::AudioData &audioData) {
 	jbp.timestamp = static_cast< unsigned int >(iFrameSize * audioData.frameNumber);
 
 	jitter_buffer_put(jbJitter, &jbp);
+	m_receivedSamples += static_cast< unsigned int >(samplesPerChannel);
+}
+
+bool AudioOutputSpeech::takeEnd(unsigned int &milliseconds, bool &complete) {
+	if (m_endTaken) {
+		return false;
+	}
+	m_endTaken = true;
+	QMutexLocker lock(&qmJitter);
+	milliseconds = static_cast< unsigned int >(static_cast< std::uint64_t >(m_receivedSamples) * 1000 / SAMPLE_RATE);
+	complete     = m_receivedLast;
+	return true;
 }
 
 bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
@@ -268,6 +287,30 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 				jitter_buffer_ctl(jbJitter, JITTER_BUFFER_GET_AVAILABLE_COUNT, &avail);
 			}
 
+			if (ts == 0 && m_dropShorterThan > 0) {
+				unsigned int received = 0;
+				bool complete         = false;
+				{
+					QMutexLocker lock(&qmJitter);
+					received = m_receivedSamples;
+					complete = m_receivedLast;
+				}
+				if (complete && received <= m_dropShorterThan) {
+					// Nothing of it has been played yet
+					m_dropped = true;
+					nextalive = false;
+					memset(pOut, 0, iFrameSize * sizeof(float));
+					goto nextframe;
+				}
+				if (!complete && received < m_dropShorterThan
+					&& m_heldFrames * iFrameSizePerChannel * 1000
+						   < static_cast< unsigned int >(NoiseBursts::LONGEST_HOLD.count()) * iSampleRate) {
+					++m_heldFrames;
+					memset(pOut, 0, iFrameSize * sizeof(float));
+					goto nextframe;
+				}
+			}
+
 			if (p && (ts == 0)) {
 				int want = static_cast< int >(p->fAverageAvailable);
 				if (avail < want) {
@@ -309,7 +352,8 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 					m_suggestedVolumeAdjustment = cache.getVolumeAdjustment();
 					m_audioContext              = cache.getContext();
 
-					if (p) {
+					// After a hold the backlog isn't the network's doing and mustn't delay later transmissions
+					if (p && m_heldFrames == 0) {
 						float a = static_cast< float >(avail);
 						if (static_cast< float >(avail) >= p->fAverageAvailable)
 							p->fAverageAvailable = a;

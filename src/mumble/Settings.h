@@ -304,6 +304,8 @@ struct Settings {
 	bool hearingProtection = true;
 	/// The loudest the output may get, in dBFS
 	int hearingProtectionLimit = -6;
+	/// Whether to drop the short bursts of noise of speakers who keep sending them
+	bool filterNoiseBursts = true;
 
 	QString qsCoreAudioInput  = {};
 	QString qsCoreAudioOutput = {};

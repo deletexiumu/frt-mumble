@@ -1762,6 +1762,18 @@ This value allows you to set the maximum number of users allowed in the channel.
         <translation>音量上限(&amp;L)</translation>
     </message>
     <message>
+        <source>Drops bursts of noise that are much shorter than a word from users who keep sending them</source>
+        <translation>反复发出短促杂音的用户，比一个字还短的杂音不再播放</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Filter short bursts of noise&lt;/b&gt;&lt;br /&gt;Some users send a buzz or crackle of a tenth of a second now and then, for example when their push-to-talk key bounces while their microphone picks up electrical noise. Once a user has sent several of them, their audio is held back until it is as long as a word, and bursts that end before are not played. Their speech then starts a little later.</source>
+        <translation>&lt;b&gt;过滤短促杂音&lt;/b&gt;&lt;br /&gt;有的用户会不时发出零点一秒左右的电流声或噼啪声，例如对方的按键说话键接触不良，而麦克风里有电流杂音。某个用户发过几次这样的杂音后，对方的声音会先攒到一个字那么长再播放，没到这个长度就结束的杂音不播放。对方说话的开头会因此稍晚一点。</translation>
+    </message>
+    <message>
+        <source>Filter short bursts of noise</source>
+        <translation>过滤短促杂音</translation>
+    </message>
+    <message>
         <source>The loudest level of everything you hear</source>
         <translation>你听到的所有声音的最高音量</translation>
     </message>

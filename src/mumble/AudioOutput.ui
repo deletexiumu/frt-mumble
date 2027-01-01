@@ -331,6 +331,19 @@
         </property>
        </widget>
       </item>
+      <item row="6" column="0" colspan="3">
+       <widget class="QCheckBox" name="qcbFilterNoiseBursts">
+        <property name="toolTip">
+         <string>Drops bursts of noise that are much shorter than a word from users who keep sending them</string>
+        </property>
+        <property name="whatsThis">
+         <string>&lt;b&gt;Filter short bursts of noise&lt;/b&gt;&lt;br /&gt;Some users send a buzz or crackle of a tenth of a second now and then, for example when their push-to-talk key bounces while their microphone picks up electrical noise. Once a user has sent several of them, their audio is held back until it is as long as a word, and bursts that end before are not played. Their speech then starts a little later.</string>
+        </property>
+        <property name="text">
+         <string>Filter short bursts of noise</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -769,6 +782,7 @@
   <tabstop>qcbDetectVoiceProblems</tabstop>
   <tabstop>qcbHearingProtection</tabstop>
   <tabstop>qsHearingProtectionLimit</tabstop>
+  <tabstop>qcbFilterNoiseBursts</tabstop>
   <tabstop>qsOtherVolume</tabstop>
   <tabstop>qcbAttenuateOthers</tabstop>
   <tabstop>qcbAttenuateOthersOnTalk</tabstop>
