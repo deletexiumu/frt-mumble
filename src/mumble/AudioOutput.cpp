@@ -372,6 +372,13 @@ void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutp
 	const bool protectHearing = Global::get().s.hearingProtection;
 	const std::int64_t nowUs  = detectProblems ? VoiceProblemDetector::now() : 0;
 
+	if (!protectHearing && m_spikeGuardsHoldAudio) {
+		for (auto &entry : m_spikeGuards) {
+			entry.second.endOfSpeech();
+		}
+		m_spikeGuardsHoldAudio = false;
+	}
+
 	// Get the users that are currently talking (and are thus serving as an audio source)
 	auto it = qmOutputs.constBegin();
 	for (int i = 0; i < qmOutputs.count(); i++) {
@@ -381,6 +388,12 @@ void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutp
 
 		if (!buffer->prepareSampleBuffer(frameCount)) {
 			qlDel.append(buffer);
+			if (!isSample) {
+				const auto guard = m_spikeGuards.find(user->uiSession);
+				if (guard != m_spikeGuards.end()) {
+					guard->second.endOfSpeech();
+				}
+			}
 		} else if (isSample || !user->bLocalMute) {
 			qlMix.append(buffer);
 			const unsigned int channels = buffer->bStereo ? 2 : 1;
@@ -391,6 +404,7 @@ void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutp
 			if (protectHearing && !isSample) {
 				// Each call consumes the first frameCount frames, so every sample passes the guard once.
 				m_spikeGuards[user->uiSession].process(buffer->pfBuffer, frameCount, channels, iMixerFreq);
+				m_spikeGuardsHoldAudio = true;
 			}
 		}
 
@@ -613,6 +627,9 @@ bool AudioOutput::mix(void *outbuff, unsigned int frameCount) {
 		if (haveAudio && Global::get().s.hearingProtection) {
 			const float limitDb = static_cast< float >(std::clamp(Global::get().s.hearingProtectionLimit, -30, 0));
 			m_outputLimiter.process(output, frameCount, nchan, iMixerFreq, std::pow(10.0f, limitDb / 20.0f));
+		} else {
+			// Otherwise the delayed end of the last sound would be played before the next one
+			m_outputLimiter.reset();
 		}
 
 		if (haveAudio) {
