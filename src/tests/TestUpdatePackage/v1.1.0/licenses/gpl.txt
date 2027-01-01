@@ -1,1 +1,1 @@
-GPL text
+GPL license text

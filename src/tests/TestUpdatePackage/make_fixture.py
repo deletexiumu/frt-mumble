@@ -41,9 +41,9 @@ def main() -> None:
     new += program(3, 30_000)
     versions = {
         "1.0.0": {"mumble.exe": old, "speexdsp.dll": program(4, 20_000), "removed.dll": program(5, 5_000),
-                  "licenses/gpl.txt": b"GPL text\n"},
+                  "licenses/gpl.txt": b"GPL license text\n"},
         "1.1.0": {"mumble.exe": bytes(new), "speexdsp.dll": program(4, 20_000), "added.dll": program(6, 7_000),
-                  "licenses/gpl.txt": b"GPL text\n"},
+                  "licenses/gpl.txt": b"GPL license text\n"},
     }
     for version, files in versions.items():
         directory = HERE / f"v{version}"
