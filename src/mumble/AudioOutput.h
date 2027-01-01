@@ -11,6 +11,7 @@
 
 #include "HearingProtection.h"
 #include "MumbleProtocol.h"
+#include "NoiseBursts.h"
 
 #include <memory>
 #include <unordered_map>
@@ -83,6 +84,8 @@ private:
 	HearingProtection::OutputLimiter m_outputLimiter;
 	/// Whether the guards may hold delayed audio, which must not be played once they are turned on again.
 	bool m_spikeGuardsHoldAudio = false;
+	/// Per session of the speaker. Only used by the thread that mixes.
+	std::unordered_map< unsigned int, NoiseBursts::Tracker > m_noiseBursts;
 	void invalidateBuffer(const void *);
 	void addFrame(ClientUser *sender, const mumble::Protocol::AudioData &audioData, bool fromServer);
 

@@ -58,6 +58,16 @@ protected:
 
 	QList< QByteArray > qlFrames;
 
+	/// Length of the audio received so far, in samples per channel at SAMPLE_RATE. Guarded by qmJitter.
+	unsigned int m_receivedSamples = 0;
+	/// Whether the last packet of the transmission was received. Guarded by qmJitter.
+	bool m_receivedLast = false;
+	/// Only used by the thread that mixes.
+	unsigned int m_dropShorterThan = 0;
+	unsigned int m_heldFrames      = 0;
+	bool m_dropped                 = false;
+	bool m_endTaken                = false;
+
 public:
 	mumble::Protocol::audio_context_t m_audioContext;
 	mumble::Protocol::AudioCodec m_codec;
@@ -70,6 +80,16 @@ public:
 	virtual bool prepareSampleBuffer(unsigned int frameCount) Q_DECL_OVERRIDE;
 
 	void addFrameToBuffer(const mumble::Protocol::AudioData &audioData);
+
+	/// Holds the start of the transmission back until @p samples per channel at SAMPLE_RATE have been received, and
+	/// drops it if it ends with no more than that; 0 plays it at once. Only takes effect before the first packet is
+	/// played.
+	void setDropShorterThan(unsigned int samples) { m_dropShorterThan = samples; }
+	/// Whether the transmission was dropped for being too short.
+	bool wasDropped() const { return m_dropped; }
+	/// Once the transmission has ended, gives the length of the audio received, in milliseconds, and whether its last
+	/// packet arrived. Returns false if it was already taken.
+	bool takeEnd(unsigned int &milliseconds, bool &complete);
 
 	/// @param systemMaxBufferSize maximum number of samples the system audio play back may request each time
 	AudioOutputSpeech(ClientUser *, unsigned int freq, mumble::Protocol::AudioCodec codec,

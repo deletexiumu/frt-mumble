@@ -32,6 +32,7 @@ This list contains every improvement of frtble over [the original Mumble](https:
 | The marked users are listed below the channel tree, so there is no need to search for them in a channel with hundreds of people: click to find them in the tree, or mute and unmute them right there | 1.4.0 |
 | Right-click a user to mute them for 30 minutes to 24 hours, or for a duration of your choice. The mute ends by itself and lasts across reconnects and restarts | 1.2.0 |
 | Protection from sudden loud sounds: when someone gets much louder than they usually speak (a knock on the microphone, shouting, clipping, feedback), the sound is pressed down at once, with only 4 ms of added delay, and nothing gets louder than an adjustable limit (−6 dB by default). Can be turned off in Settings > Audio Output | 1.4.0 |
+| Short bursts of noise are filtered: when someone keeps sending a buzz or crackle shorter than a word (for example because their push-to-talk key bounces while their microphone picks up electrical noise), such bursts are no longer played, and their speech starts about 0.1 s later. Can be turned off in Settings > Audio Output | 1.8.0 |
 
 ### Live translation
 

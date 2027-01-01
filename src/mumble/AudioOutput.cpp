@@ -10,6 +10,7 @@
 #include "AudioOutputSpeech.h"
 #include "Channel.h"
 #include "ChannelListenerManager.h"
+#include "DebugLog.h"
 #include "Log.h"
 #include "ServerHandler.h"
 #include "Timer.h"
@@ -371,6 +372,11 @@ void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutp
 	const bool detectProblems = Global::get().s.detectVoiceProblems;
 	const bool protectHearing = Global::get().s.hearingProtection;
 	const std::int64_t nowUs  = detectProblems ? VoiceProblemDetector::now() : 0;
+	const bool filterBursts   = Global::get().s.filterNoiseBursts;
+	const NoiseBursts::Clock::time_point now =
+		filterBursts ? NoiseBursts::Clock::now() : NoiseBursts::Clock::time_point();
+	const unsigned int shortestSpeech =
+		static_cast< unsigned int >(NoiseBursts::SHORTEST_SPEECH.count()) * SAMPLE_RATE / 1000;
 
 	if (!protectHearing && m_spikeGuardsHoldAudio) {
 		for (auto &entry : m_spikeGuards) {
@@ -386,12 +392,38 @@ void AudioOutput::prepareOutputBuffers(unsigned int frameCount, QList< AudioOutp
 		bool isSample             = user == nullptr;
 		AudioOutputBuffer *buffer = it.value();
 
+		AudioOutputSpeech *speech = isSample ? nullptr : qobject_cast< AudioOutputSpeech * >(buffer);
+		if (speech) {
+			const auto tracker   = filterBursts ? m_noiseBursts.find(user->uiSession) : m_noiseBursts.end();
+			const bool filtering = tracker != m_noiseBursts.end() && tracker->second.isFiltering(now);
+			speech->setDropShorterThan(filtering ? shortestSpeech : 0);
+		}
+
 		if (!buffer->prepareSampleBuffer(frameCount)) {
 			qlDel.append(buffer);
 			if (!isSample) {
 				const auto guard = m_spikeGuards.find(user->uiSession);
 				if (guard != m_spikeGuards.end()) {
 					guard->second.endOfSpeech();
+				}
+			}
+			unsigned int length = 0;
+			bool complete       = false;
+			// The buffer is removed later on the main thread, until then it ends again in every call
+			if (speech && filterBursts && speech->takeEnd(length, complete)) {
+				NoiseBursts::Tracker &tracker = m_noiseBursts[user->uiSession];
+				const bool wasFiltering       = tracker.isFiltering(now);
+				tracker.addTransmission(std::chrono::milliseconds(length), complete, now);
+				if (DebugLog::enabled() && speech->wasDropped()) {
+					DebugLog::write("talk", QStringLiteral("%1[%2] dropped a burst of %3 ms")
+												.arg(user->qsName)
+												.arg(user->uiSession)
+												.arg(length));
+				} else if (DebugLog::enabled() && !wasFiltering && tracker.isFiltering(now)) {
+					DebugLog::write("talk", QStringLiteral("%1[%2] sent a burst of %3 ms, dropping their bursts now")
+												.arg(user->qsName)
+												.arg(user->uiSession)
+												.arg(length));
 				}
 			}
 		} else if (isSample || !user->bLocalMute) {

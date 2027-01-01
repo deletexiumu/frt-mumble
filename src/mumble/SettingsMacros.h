@@ -46,6 +46,7 @@
 	PROCESS(audio, DETECT_VOICE_PROBLEMS_KEY, detectVoiceProblems)                          \
 	PROCESS(audio, HEARING_PROTECTION_KEY, hearingProtection)                               \
 	PROCESS(audio, HEARING_PROTECTION_LIMIT_KEY, hearingProtectionLimit)                    \
+	PROCESS(audio, FILTER_NOISE_BURSTS_KEY, filterNoiseBursts)                              \
 	PROCESS(audio, VAD_MODE_KEY, vsVAD)                                                     \
 	PROCESS(audio, VAD_MIN_KEY, fVADmin)                                                    \
 	PROCESS(audio, VAD_MAX_KEY, fVADmax)                                                    \
