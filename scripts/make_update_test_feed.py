@@ -17,8 +17,8 @@ Makes in <work>:
   feed\              update-manifest.json + v1.7.90\ packages; serve it with
                      python -m http.server 18765 --bind 127.0.0.1 --directory <work>\feed
   expected\          what frtble\ must contain after the update (portable.json aside)
-  cfg\mumble_settings.json  test settings (quit without asking, no wizard)
-and prints the environment variables for the client.
+  cfg\                mumble_settings.json (quit without asking, no wizards) and a test certificate
+and prints the environment variables and the arguments for the client.
 
 Version 1.7.90 = that build with 1 MiB appended to mumble.exe (still runs), a changed license,
 a new file added.txt and licenses/speex.txt removed.
@@ -26,6 +26,7 @@ a new file added.txt and licenses/speex.txt removed.
 
 import argparse
 import base64
+import datetime
 import hashlib
 import json
 import os
@@ -35,13 +36,28 @@ import sys
 import zipfile
 from pathlib import Path
 
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PublicFormat, pkcs12
+from cryptography.x509.oid import NameOID
 
 SEED = hashlib.sha256(b"frt-mumble update manifest test key").digest()
 PREFIX = b"frt-mumble-update-manifest-v1\n"
 PORT = 18765
 OLD, NEW = "1.6.9", "1.7.90"
+
+
+def test_certificate() -> bytes:
+    """A self-signed client certificate as an unencrypted PKCS #12 file."""
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "frtble update test")])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    certificate = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+                   .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(days=1))
+                   .not_valid_after(now + datetime.timedelta(days=365)).sign(key, hashes.SHA256()))
+    return pkcs12.serialize_key_and_certificates(None, key, certificate, None, NoEncryption())
 
 
 def main() -> None:
@@ -118,11 +134,15 @@ def main() -> None:
     cfg = work / "cfg"
     cfg.mkdir(exist_ok=True)
     (cfg / "mumble_settings.json").write_text(json.dumps({
-        "quit_behavior": "AlwaysQuit", "audio_wizard_has_been_shown": True}), encoding="utf-8")
+        "mumble_has_quit_normally": True, "ui": {"quit_behavior": "AlwaysQuit"},
+        "misc": {"audio_wizard_has_been_shown": True}}), encoding="utf-8")
+    # Without a certificate the client opens the certificate wizard; it imports this one instead.
+    (cfg / "MumbleAutomaticCertificateBackup.p12").write_bytes(test_certificate())
 
     print(f"MUMBLE_UPDATE_FEED_URL=http://127.0.0.1:{PORT}/update-manifest.json")
     print(f"MUMBLE_UPDATE_TEST_PUBLIC_KEY={public}")
     print(f"MUMBLE_UPDATE_FAKE_VERSION={OLD}")
+    print(f"arguments: -m -c {cfg / 'mumble_settings.json'} --default-certificate-dir {cfg} --hidden")
     for path in sorted(packages.iterdir()):
         print(path.name, path.stat().st_size)
 
