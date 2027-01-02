@@ -3,14 +3,16 @@
 // that can be found in the LICENSE file at the root of the
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
-// Update packages of the portable Windows client (docs/dev/updates.md, scripts/build_update_package.py).
-// Free of platform code so that src/tests/TestUpdatePackage can run it everywhere.
+// Update packages of the portable Windows client and of the macOS app (docs/dev/updates.md,
+// scripts/build_update_package.py). Free of platform code so that src/tests/TestUpdatePackage can run it
+// everywhere.
 //
 // A package is "FRTPKG01", a little-endian uint32 header length, the JSON header and then, for every file
 // whose data is "full" or "patch", its blocks: a little-endian uint32 length and that many bytes in the
 // format of qCompress(). The blocks of a full file are its content; the blocks of a patch hold bsdiff
 // records (little-endian int64 x, y, z, then x bytes to add to the old file and y new bytes). A "same" file
-// is unchanged since the package's base version.
+// is unchanged since the package's base version. Format 2 (macOS, paths relative to the app bundle) adds
+// "executable" to files and lists every directory in "dirs".
 //
 // The package itself has been checked against the SHA-256 of the signed manifest before it gets here.
 
@@ -39,6 +41,8 @@ struct PackageFile {
 	/// Patch only: the file the patch applies to.
 	QByteArray baseSha256;
 	int blocks = 0;
+	/// Format 2: the file gets mode 0755 instead of 0644.
+	bool executable = false;
 };
 
 struct PackageHeader {
@@ -46,10 +50,14 @@ struct PackageHeader {
 	/// The version the patches apply to; empty for a full package.
 	QString base;
 	QList< PackageFile > files;
+	/// Format 2: every directory, created even when empty.
+	QStringList dirs;
+	/// Format 2: files get the modes of the package.
+	bool hasModes = false;
 };
 
 /// Whether a relative path may name a file of the client: parts of letters, digits, '.', '_' and '-' that
-/// do not start with '.', '_' or '-'.
+/// do not start with '.' or '-' and do not end with '.'.
 bool isAcceptablePackagePath(const QString &path);
 
 /// SHA-256 of a file as lower-case hex, or an empty array if it cannot be read.
@@ -66,9 +74,9 @@ struct UnpackResult {
 	QStringList staged;
 };
 
-/// Writes every file of the package that targetDir does not have yet into stagingDir (which must be empty).
-/// Patches apply to, and unchanged files are copied from, the files in baseDir. version is the version the
-/// package must contain.
+/// Writes every file of the package that targetDir does not have yet into stagingDir (which must be empty);
+/// with an empty targetDir, all of them (macOS builds the whole new app). Patches apply to, and unchanged
+/// files are copied from, the files in baseDir. version is the version the package must contain.
 UnpackResult unpackPackage(const QString &packagePath, const QString &version, const QString &baseDir,
 						   const QString &targetDir, const QString &stagingDir);
 

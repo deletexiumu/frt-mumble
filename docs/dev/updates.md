@@ -42,7 +42,7 @@ are never renumbered.
    so it only changes when changes of the original Mumble are merged.
 3. The workflow checks tag and notes, builds both clients on the own machines (`build.yml`, see
    `self-hosted-runners.md`), signs the macOS app, makes the portable Windows client and its update
-   packages (see [Windows update packages](#windows-update-packages)), and publishes the GitHub release with
+   packages and the macOS update packages (see [Update packages](#update-packages)), and publishes the GitHub release with
    `frtble-<version>.dmg`, `frtble-<version>-windows-x64.zip`, `frtble-<version>-x64-full.frtpkg`,
    `frtble-<version>-x64-from-<older version>.frtpkg`, `frtble-<version>-x64.exe` and `.msi`,
    `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` and `update-manifest.json`. The release is marked latest. The
@@ -88,7 +88,9 @@ keeps it apart from `SHA256SUMS.txt.sig`, which the same key signs. The payload:
     "macos": {"version": "1.0.1", "tag": "v1.0.1", "arch": "arm64",
               "pageURL": "https://github.com/deletexiumu/frt-mumble/releases/tag/v1.0.1",
               "files": [{"name": "frtble-1.0.1.dmg", "size": 123, "sha256": "…", "urls": ["…"]},
-                        {"name": "SHA256SUMS.txt", …}, {"name": "SHA256SUMS.txt.sig", …}]},
+                        {"name": "SHA256SUMS.txt", …}, {"name": "SHA256SUMS.txt.sig", …}],
+              "packages": {"full": {"name": "frtble-1.0.1-macos-arm64-full.frtpkg", …},
+                           "deltas": [{"from": "1.0.0", "name": "frtble-1.0.1-macos-arm64-from-1.0.0.frtpkg", …}]}},
     "windows": {"…": "the same with frtble-1.0.1-x64.exe, arch x64, and:",
                 "packages": {"full": {"name": "frtble-1.0.1-x64-full.frtpkg", "size": 1, "sha256": "…", "urls": ["…"]},
                              "deltas": [{"from": "1.0.0", "name": "frtble-1.0.1-x64-from-1.0.0.frtpkg", …}]}}
@@ -101,18 +103,20 @@ keeps it apart from `SHA256SUMS.txt.sig`, which the same key signs. The payload:
   the notes in the repository for every release, so a release that only changes one platform leaves the
   other one pointing to the older files.
 - `urls` lists the CDN first (when configured) and GitHub last.
-- `packages` only exists for Windows releases from 1.7.0 on. Older clients ignore it and still run the
-  installer, the first of `files`.
+- `packages` only exists for Windows releases from 1.7.0 on and macOS releases from 1.10.0 on (or not, if
+  the publish job could not make them). Older clients ignore it and still use the installer or disk image,
+  the first of `files`.
 - `sequence` is the Unix time of generation. The client remembers the largest one it accepted and
   rejects older manifests, so an old manifest cannot be replayed.
 - `releases` holds the notes of up to 20 releases, newest first, within a budget of 512 KiB.
 - `scripts/build_update_manifest.py` writes and opens manifests; `src/tests/TestUpdateManifest` checks
   the client against fixtures that `make_fixture.py` there generates with that script and a test key.
 
-## Windows update packages
+## Update packages
 
-`scripts/build_update_package.py` makes them in the publish job, from the files that the release's MSI
-installs (`msiextract`):
+`scripts/build_update_package.py` makes them in the publish job.
+
+Windows, from the files that the release's MSI installs (`msiextract`):
 
 - `frtble-<version>-windows-x64.zip`: a folder `frtble` with these files and `portable.json`, which lists
   them. A folder with `portable.json` is a portable installation and updates itself.
@@ -122,10 +126,24 @@ installs (`msiextract`):
   changes with every build, but a patch of the 100 MB `mumble.exe` is about 2 MB. Files that did not change
   are only listed.
 
+macOS, from the app in the release's disk image, which 7-Zip (21 or newer) reads on Linux; the files that
+the app's `_CodeSignature/CodeResources` seals are checked against it:
+
+- `frtble-<version>-macos-arm64-full.frtpkg`: every file of the app bundle, compressed (about as large as
+  the disk image).
+- `frtble-<version>-macos-arm64-from-<older>.frtpkg`, for each of the last five macOS releases, against the
+  app in that release's disk image. The app is one 107 MB executable, an icon, `Info.plist` and the seal;
+  from 1.8.0 to 1.9.0 the package is 2 MB instead of 50 MB.
+
+The macOS packages are optional: if the app has a symbolic link (the format cannot hold one) or the disk
+image cannot be read, the release has none, with a warning, and Macs download the disk image.
+
 Every package is applied again and compared with the files before it is published. The format:
 `FRTPKG01`, a little-endian uint32 header length, the JSON header
 `{"format": 1, "version": "…", "base": "<older version or empty>", "files": [{"path", "size", "sha256",
-"data": "full" | "patch" | "same", "blocks", "baseSha256" (patches)}]}`, then the blocks of every full file
+"data": "full" | "patch" | "same", "blocks", "baseSha256" (patches)}]}` (macOS: `"format": 2`, files may
+have `"executable": true`, which makes their mode 0755 instead of 0644, and `"dirs"` lists every directory
+of the bundle, so that empty ones are created too), then the blocks of every full file
 or patch in header order: a little-endian uint32 length and the block as `qCompress()` writes it (at most
 32 MiB). A patch's blocks hold records `x, y, z` (little-endian int64) followed by x bytes that are added
 to the old file and y new bytes; then z old bytes are skipped. The client code is
@@ -148,15 +166,17 @@ Source: `src/mumble/updates/`.
   version and not skipped ("Skip This Version"; a manual check still shows a skipped version). The
   dialog shows the notes of every release since the running one that changed this platform, without the
   other platform's sections.
-- **Downloading.** macOS downloads the disk image. Windows downloads the delta package from the running
-  version if the release has one, otherwise the full package; the full package also when a delta did not
+- **Downloading.** The delta package from the running version if the release has one, otherwise the full
+  package (macOS: the disk image if the release has no packages); the full package also when a delta did not
   fit the installed files (found at quit, the next launch checks at once, whatever the check interval). The file's URLs in order, https only (test feeds: same origin), not more than the
   announced size, SHA-256 equal to the manifest's. With "Download application updates automatically"
   (`update.auto_install_updates`, default on) this happens in the background; the update is then
   installed when Mumble quits, or right away with "Help > Restart to Update to <version>". There is no
   install on idle because a restart drops the voice connection. Without the setting the dialog asks.
-- **macOS.** The running app must be signed with a certificate (not ad hoc), writable and on APFS. The
-  disk image is mounted read-only, the app copied to a staging directory on the same volume, checked
+- **macOS.** The running app must be signed with a certificate (not ad hoc), writable and on APFS. A
+  package is unpacked into a new app in a staging directory on the same volume (patches apply to the
+  installed app's files, unchanged files are copied from it, each result is checked against the SHA-256 in
+  the package); a disk image is mounted read-only and its app copied there. The new app is then checked
   (valid signature that satisfies the running app's designated requirement, same bundle identifier,
   `CFBundleVersion` equal to the offered version), and swapped with the installed app in one
   `renamex_np(RENAME_SWAP)`. If the installed copy then fails the signature check, the old app is swapped

@@ -32,6 +32,7 @@ const QString PORTABLE_FILE = QStringLiteral("portable.json");
 namespace {
 	const QByteArray PACKAGE_MAGIC     = QByteArrayLiteral("FRTPKG01");
 	constexpr int PACKAGE_FORMAT       = 1;
+	constexpr int PACKAGE_FORMAT_MODES = 2;
 	constexpr qint64 MAX_HEADER_BYTES  = 1024 * 1024;
 	constexpr qint64 MAX_BLOCK_BYTES   = 32 * 1024 * 1024;
 	constexpr qint64 MAX_SKIP          = qint64(1) << 40;
@@ -97,13 +98,15 @@ namespace {
 
 	std::optional< PackageHeader > parseHeader(const QByteArray &json, QString *error) {
 		const QJsonObject object = QJsonDocument::fromJson(json).object();
-		if (object.value(QLatin1String("format")).toInt(-1) != PACKAGE_FORMAT) {
+		const int format         = object.value(QLatin1String("format")).toInt(-1);
+		if (format != PACKAGE_FORMAT && format != PACKAGE_FORMAT_MODES) {
 			*error = QStringLiteral("unknown package format");
 			return std::nullopt;
 		}
 		PackageHeader header;
-		header.version = object.value(QLatin1String("version")).toString();
-		header.base    = object.value(QLatin1String("base")).toString();
+		header.version  = object.value(QLatin1String("version")).toString();
+		header.base     = object.value(QLatin1String("base")).toString();
+		header.hasModes = format == PACKAGE_FORMAT_MODES;
 		QSet< QString > seen;
 		for (const QJsonValue &value : object.value(QLatin1String("files")).toArray()) {
 			const QJsonObject item = value.toObject();
@@ -114,6 +117,12 @@ namespace {
 			const QString data      = item.value(QLatin1String("data")).toString();
 			const QJsonValue size   = item.value(QLatin1String("size"));
 			const QJsonValue blocks = item.value(QLatin1String("blocks"));
+			const QJsonValue exec   = item.value(QLatin1String("executable"));
+			if (!exec.isUndefined() && (!header.hasModes || !exec.isBool())) {
+				*error = QStringLiteral("malformed file entry");
+				return std::nullopt;
+			}
+			file.executable = exec.toBool(false);
 			if (data == QLatin1String("full")) {
 				file.data = PackageFile::Data::Full;
 			} else if (data == QLatin1String("patch")) {
@@ -139,6 +148,20 @@ namespace {
 		if (header.files.isEmpty()) {
 			*error = QStringLiteral("the package lists no files");
 			return std::nullopt;
+		}
+		const QJsonValue dirs = object.value(QLatin1String("dirs"));
+		if (!dirs.isUndefined() && (!header.hasModes || !dirs.isArray())) {
+			*error = QStringLiteral("malformed directory list");
+			return std::nullopt;
+		}
+		for (const QJsonValue &value : dirs.toArray()) {
+			const QString dir = value.toString();
+			if (!isAcceptablePackagePath(dir) || seen.contains(dir.toLower())) {
+				*error = QStringLiteral("malformed directory list");
+				return std::nullopt;
+			}
+			seen.insert(dir.toLower());
+			header.dirs.append(dir);
 		}
 		return header;
 	}
@@ -275,7 +298,8 @@ namespace {
 } // namespace
 
 bool isAcceptablePackagePath(const QString &path) {
-	static const QRegularExpression part(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]*$"));
+	// "_" for the _CodeSignature of an app bundle.
+	static const QRegularExpression part(QStringLiteral("^[A-Za-z0-9_][A-Za-z0-9._-]*$"));
 	if (path.isEmpty() || path == PORTABLE_FILE) {
 		return false;
 	}
@@ -325,11 +349,27 @@ UnpackResult unpackPackage(const QString &packagePath, const QString &version, c
 
 	UnpackResult result;
 	result.header = *header;
+	for (const QString &dir : header->dirs) {
+		if (!QDir().mkpath(inDir(stagingDir, dir))) {
+			return failure(QStringLiteral("%1: cannot create the directory").arg(dir));
+		}
+	}
+	const auto setMode = [&header](const QString &path, const PackageFile &entry) {
+		if (!header->hasModes) {
+			return true;
+		}
+		QFileDevice::Permissions mode =
+			QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther;
+		if (entry.executable) {
+			mode |= QFileDevice::ExeOwner | QFileDevice::ExeGroup | QFileDevice::ExeOther;
+		}
+		return QFile::setPermissions(path, mode);
+	};
 	QByteArray skipped;
 	for (const PackageFile &entry : header->files) {
 		const QString staged   = inDir(stagingDir, entry.path);
 		const QString basePath = inDir(baseDir, entry.path);
-		const bool present     = sha256OfFile(inDir(targetDir, entry.path)) == entry.sha256;
+		const bool present     = !targetDir.isEmpty() && sha256OfFile(inDir(targetDir, entry.path)) == entry.sha256;
 		if (present) {
 			for (int i = 0; i < entry.blocks; ++i) {
 				if (!readBlock(package, skipped)) {
@@ -343,7 +383,7 @@ UnpackResult unpackPackage(const QString &packagePath, const QString &version, c
 				return failure(QStringLiteral("%1: not the file of version %2").arg(entry.path, header->base), true);
 			}
 			if (!QDir().mkpath(QFileInfo(staged).absolutePath()) || !QFile::copy(basePath, staged)
-				|| sha256OfFile(staged) != entry.sha256) {
+				|| sha256OfFile(staged) != entry.sha256 || !setMode(staged, entry)) {
 				return failure(QStringLiteral("%1: cannot copy").arg(entry.path));
 			}
 			result.staged.append(entry.path);
@@ -360,6 +400,9 @@ UnpackResult unpackPackage(const QString &packagePath, const QString &version, c
 																   : writePatch(package, entry, basePath, output);
 		if (!output.finish(entry.sha256) || !written) {
 			return failure(QStringLiteral("%1: the unpacked file is wrong").arg(entry.path));
+		}
+		if (!setMode(staged, entry)) {
+			return failure(QStringLiteral("%1: cannot set its mode").arg(entry.path));
 		}
 		result.staged.append(entry.path);
 	}

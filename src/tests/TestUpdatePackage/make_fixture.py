@@ -6,8 +6,9 @@
 # Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
 """Writes the fixtures of TestUpdatePackage next to this script: the files of two versions of a small fake
-client in v1.0.0/ and v1.1.0/, and the packages of 1.1.0 that scripts/build_update_package.py makes from
-them. Needs the Python package bsdiff4. Run it from anywhere after changing the script or the package format,
+client in v1.0.0/ and v1.1.0/, the same for a fake macOS app bundle in mac-v1.0.0/ and mac-v1.1.0/, and the
+packages of 1.1.0 that scripts/build_update_package.py makes from them. The macOS 1.1.0 app also has the
+empty directory Contents/Codecs, which git cannot keep; the test checks it from the package. Needs the Python package bsdiff4. Run it from anywhere after changing the script or the package format,
 and commit the result.
 """
 
@@ -15,6 +16,7 @@ import random
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -56,6 +58,29 @@ def main() -> None:
     subprocess.run([sys.executable, str(SCRIPT), "build", "--version", "1.1.0", "--files", str(HERE / "v1.1.0"),
                     "--base", f"1.0.0={HERE / 'v1.0.0'}", "--out-dir", str(packages), "--jobs", "1"], check=True)
     (packages / "frtble-1.1.0-windows-x64.zip").unlink()
+
+    executable = "Contents/MacOS/frtble"
+    mac = {
+        "1.0.0": {executable: old, "Contents/Info.plist": b"<plist>1.0.0</plist>\n",
+                  "Contents/_CodeSignature/CodeResources": b"<plist>seal</plist>\n",
+                  "Contents/Resources/removed.icns": program(7, 3_000)},
+        "1.1.0": {executable: bytes(new), "Contents/Info.plist": b"<plist>1.1.0</plist>\n",
+                  "Contents/_CodeSignature/CodeResources": b"<plist>seal</plist>\n",
+                  "Contents/Resources/mumble.icns": program(8, 4_000)},
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        for version, files in mac.items():
+            directory = HERE / f"mac-v{version}"
+            shutil.rmtree(directory, ignore_errors=True)
+            for path, data in files.items():
+                (directory / path).parent.mkdir(parents=True, exist_ok=True)
+                (directory / path).write_bytes(data)
+                (directory / path).chmod(0o755 if path == executable else 0o644)
+            shutil.copytree(directory, Path(temp) / version)
+        (Path(temp) / "1.1.0" / "Contents" / "Codecs").mkdir()
+        subprocess.run([sys.executable, str(SCRIPT), "build", "--platform", "macos", "--version", "1.1.0",
+                        "--files", str(Path(temp) / "1.1.0"), "--base", f"1.0.0={Path(temp) / '1.0.0'}",
+                        "--out-dir", str(packages), "--jobs", "1"], check=True)
 
 
 if __name__ == "__main__":
