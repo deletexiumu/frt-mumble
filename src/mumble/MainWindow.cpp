@@ -33,6 +33,8 @@
 #include "ChannelStatusBar.h"
 #include "DebugLog.h"
 #include "FailedConnectionDialog.h"
+#include "ListenOnly.h"
+#include "ListenOnlyBar.h"
 #include "ListenerVolumeSlider.h"
 #include "Markdown.h"
 #include "MenuLabel.h"
@@ -492,6 +494,8 @@ void MainWindow::setupGui() {
 	channelAreaLayout->setSpacing(0);
 	m_channelStatusBar = new ChannelStatusBar(channelArea);
 	channelAreaLayout->addWidget(m_channelStatusBar);
+	m_listenOnlyBar = new ListenOnlyBar(channelArea);
+	channelAreaLayout->addWidget(m_listenOnlyBar);
 	channelAreaLayout->addWidget(qtvUsers);
 	m_voiceProblemBar = new VoiceProblemBar(channelArea);
 	// Below the channel tree, so that the tree's items don't move while the user is about to click on them
@@ -592,6 +596,7 @@ void MainWindow::setupGui() {
 		->setPopupMode(QToolButton::InstantPopup);
 
 	setupVoiceProblemBar();
+	setupListenOnly();
 
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::channelClicked, pmModel, &UserModel::showChannel);
 	QObject::connect(m_channelStatusBar, &ChannelStatusBar::stopListeningRequested, this,
@@ -2208,6 +2213,78 @@ void MainWindow::updateVoiceProblemBar() {
 	m_voiceProblemBar->setUsers(problems, mutedNames);
 }
 
+void MainWindow::setupListenOnly() {
+	m_listenOnly = new QAction(this);
+	m_listenOnly->setCheckable(true);
+	QObject::connect(m_listenOnly, &QAction::triggered, this, [this](bool checked) {
+		if (ClientUser *user = getContextMenuUser()) {
+			if (checked) {
+				ListenOnly::choose(*user);
+			} else {
+				ListenOnly::unchoose(*user);
+			}
+		}
+	});
+
+	m_hearEveryone = new QAction(tr("Hear &Everyone Again"), this);
+	QObject::connect(m_hearEveryone, &QAction::triggered, this, &ListenOnly::clear);
+
+	m_listenOnlyBarTimer.setSingleShot(true);
+	m_listenOnlyBarTimer.setInterval(0);
+	QObject::connect(&m_listenOnlyBarTimer, &QTimer::timeout, this, &MainWindow::updateListenOnlyBar);
+
+	const auto scheduleUpdate = [this]() { m_listenOnlyBarTimer.start(); };
+	QObject::connect(pmModel, &UserModel::userAdded, this, [this, scheduleUpdate](unsigned int session) {
+		QObject::connect(ClientUser::get(session), &ClientUser::muteDeafStateChanged, this, scheduleUpdate);
+	});
+	QObject::connect(pmModel, &UserModel::userRemoved, this, [scheduleUpdate]() {
+		ListenOnly::userLeft();
+		scheduleUpdate();
+	});
+	QObject::connect(this, &MainWindow::serverSynchronized, this, scheduleUpdate);
+	QObject::connect(this, &MainWindow::disconnectedFromServer, this, scheduleUpdate);
+
+	QObject::connect(m_listenOnlyBar, &ListenOnlyBar::hearEveryoneRequested, this, &ListenOnly::clear);
+	QObject::connect(
+		m_listenOnlyBar, &ListenOnlyBar::menuRequested, this,
+		[this](const QPoint &pos) {
+			QMenu menu(this);
+			QList< ClientUser * > chosen;
+			{
+				QReadLocker lock(&ClientUser::c_qrwlUsers);
+				for (ClientUser *user : ClientUser::c_qmUsers) {
+					if (user->bListenOnly) {
+						chosen << user;
+					}
+				}
+			}
+			std::sort(chosen.begin(), chosen.end(), [](const ClientUser *lhs, const ClientUser *rhs) {
+				return QString::localeAwareCompare(lhs->qsName, rhs->qsName) < 0;
+			});
+			for (const ClientUser *user : chosen) {
+				QString name = UserModel::createDisplayString(*user, false, nullptr);
+				name.replace(QLatin1Char('&'), QLatin1String("&&"));
+				menu.addAction(tr("Stop Listening Only to %1").arg(name))->setData(user->uiSession);
+			}
+			if (!chosen.isEmpty()) {
+				menu.addSeparator();
+			}
+			menu.addAction(m_hearEveryone);
+
+			const QAction *action = menu.exec(pos);
+			ClientUser *user = action && action != m_hearEveryone ? ClientUser::get(action->data().toUInt()) : nullptr;
+			if (user) {
+				ListenOnly::unchoose(*user);
+			}
+		},
+		Qt::QueuedConnection);
+}
+
+void MainWindow::updateListenOnlyBar() {
+	// While disconnected, nobody is to be heard anyway
+	m_listenOnlyBar->setPeople(Global::get().uiSession == 0 ? QList< ListenOnly::Person >() : ListenOnly::chosen());
+}
+
 void MainWindow::muteFor(unsigned int session, qint64 seconds) {
 	if (ClientUser *user = ClientUser::get(session)) {
 		TemporaryMute::start(*user, QDateTime::currentDateTimeUtc().addSecs(seconds));
@@ -2243,6 +2320,14 @@ void MainWindow::qmUser_aboutToShow() {
 			m_stopTemporaryMute->setText(
 				tr("Unmute &Now (Muted until %1)").arg(TemporaryMute::formatEnd(p->temporaryMuteEnd)));
 			qmUser->addAction(m_stopTemporaryMute);
+		}
+
+		const bool othersChosen = ListenOnly::isActive() && !p->bListenOnly;
+		m_listenOnly->setText(othersChosen ? tr("Also Listen t&o This User") : tr("Listen &Only to This User"));
+		m_listenOnly->setChecked(p->bListenOnly);
+		qmUser->addAction(m_listenOnly);
+		if (!ListenOnly::chosen().isEmpty()) {
+			qmUser->addAction(m_hearEveryone);
 		}
 	}
 	qmUser->addAction(qaUserLocalIgnore);

@@ -43,6 +43,8 @@ QString ChannelBadge::text(Type type) {
 			return tr("Harsh");
 		case TemporarilyMuted:
 			return tr("Muted for a while");
+		case ListenOnly:
+			return tr("Listen only");
 		case None:
 			break;
 	}
@@ -64,6 +66,8 @@ QColor ChannelBadge::color(Type type) {
 			return QColor(0xc0, 0x39, 0x2b);
 		case TemporarilyMuted:
 			return QColor(0x7f, 0x8c, 0x8d);
+		case ListenOnly:
+			return QColor(0x1e, 0x84, 0x49);
 		case None:
 			break;
 	}
@@ -81,7 +85,7 @@ void ChannelBadge::paint(QPainter &painter, const QRect &rect, Type type, const 
 	const int height      = std::min(QFontMetrics(smallFont).height() + 2 * VERTICAL_PADDING, rect.height());
 	const QRect badge     = QStyle::alignedRect(direction, Qt::AlignLeading | Qt::AlignVCenter,
                                             QSize(ChannelBadge::width(type, font), height), rect);
-	const bool filled     = type == Current || type == Listening || type == Echo || type == Harsh;
+	const bool filled     = type == Current || type == Listening || type == Echo || type == Harsh || type == ListenOnly;
 
 	painter.save();
 	painter.setRenderHint(QPainter::Antialiasing);

@@ -48,6 +48,7 @@ class SearchDialog;
 
 class AnnouncementPane;
 class ChannelStatusBar;
+class ListenOnlyBar;
 class VoiceProblemBar;
 class MenuLabel;
 class ListenerVolumeSlider;
@@ -84,6 +85,9 @@ public:
 	ChannelStatusBar *m_channelStatusBar;
 	/// Used to combine multiple changes into a single update of the channel status bar
 	QTimer m_channelStatusTimer;
+	ListenOnlyBar *m_listenOnlyBar;
+	/// Used to combine multiple changes into a single update of the listen only bar
+	QTimer m_listenOnlyBarTimer;
 	VoiceProblemBar *m_voiceProblemBar;
 	/// Used to combine multiple changes into a single update of the voice problem bar
 	QTimer m_voiceProblemBarTimer;
@@ -235,6 +239,8 @@ protected:
 	QMenu *m_temporaryMuteMenu                 = nullptr;
 	QAction *m_stopTemporaryMute               = nullptr;
 	QTimer *m_temporaryMuteTimer               = nullptr;
+	QAction *m_listenOnly                      = nullptr;
+	QAction *m_hearEveryone                    = nullptr;
 	VoiceProblemMonitor *m_voiceProblemMonitor = nullptr;
 	qt_unique_ptr< UserLocalVolumeSlider > m_userLocalVolumeSlider;
 	qt_unique_ptr< ListenerVolumeSlider > m_listenerVolumeSlider;
@@ -248,6 +254,8 @@ protected:
 	void setupGui();
 	void setupTemporaryMutes();
 	void setupVoiceProblemBar();
+	void setupListenOnly();
+	void updateListenOnlyBar();
 	/// Mutes the user with the given session locally for the given number of seconds
 	void muteFor(unsigned int session, qint64 seconds);
 	void updateWindowTitle();

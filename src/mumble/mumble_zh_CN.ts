@@ -3187,6 +3187,10 @@ Are you sure you wish to replace your certificate?
         <source>Muted for a while</source>
         <translation>临时屏蔽</translation>
     </message>
+    <message>
+        <source>Listen only</source>
+        <translation>只听</translation>
+    </message>
 </context>
 <context>
     <name>ChannelStatusBar</name>
@@ -4340,6 +4344,63 @@ This field describes the size of an LCD device. The size is given either in pixe
     <message>
         <source>Splitter width</source>
         <translation>分割线宽度</translation>
+    </message>
+</context>
+<context>
+    <name>ListenOnly</name>
+    <message>
+        <source>You now hear only %1, everyone else is muted.</source>
+        <translation>现在只听 %1 的声音，其他人已静音。</translation>
+    </message>
+    <message>
+        <source>You now also hear %1.</source>
+        <translation>现在也听 %1 的声音。</translation>
+    </message>
+    <message>
+        <source>You hear everyone again.</source>
+        <translation>已恢复收听所有人。</translation>
+    </message>
+    <message>
+        <source>%1 is muted again like everyone else you don&apos;t listen only to.</source>
+        <translation>%1 已移出只听名单，和其他人一样静音。</translation>
+    </message>
+    <message>
+        <source>%1 is on the server, you hear only the users you chose again.</source>
+        <translation>%1 回到了服务器，重新只听所选的人。</translation>
+    </message>
+    <message>
+        <source>None of the users you listen only to is on the server anymore, you hear everyone until one of them is back.</source>
+        <translation>只听的人都不在服务器上了，在其中有人回来之前先收听所有人。</translation>
+    </message>
+</context>
+<context>
+    <name>ListenOnlyBar</name>
+    <message>
+        <source>Users you listen only to</source>
+        <translation>只听的人</translation>
+    </message>
+    <message>
+        <source>%1 (not here)</source>
+        <translation>%1（不在线）</translation>
+    </message>
+    <message>
+        <source>Everyone else is muted</source>
+        <translation>其他人已静音</translation>
+    </message>
+    <message>
+        <source>None of them is on the server, so you hear everyone</source>
+        <translation>都不在服务器上，正在收听所有人</translation>
+    </message>
+</context>
+<context>
+    <name>ListenOnlyRow</name>
+    <message>
+        <source>Hear Everyone</source>
+        <translation>收听所有人</translation>
+    </message>
+    <message>
+        <source>Stop listening only to them</source>
+        <translation>不再只听这些人</translation>
     </message>
 </context>
 <context>
@@ -7716,6 +7777,22 @@ the channel&apos;s context menu.</source>
         <source>in %1</source>
         <translation>在 %1</translation>
     </message>
+    <message>
+        <source>Hear &amp;Everyone Again</source>
+        <translation>恢复收听所有人(&amp;E)</translation>
+    </message>
+    <message>
+        <source>Stop Listening Only to %1</source>
+        <translation>不再只听 %1</translation>
+    </message>
+    <message>
+        <source>Also Listen t&amp;o This User</source>
+        <translation>也听此人(&amp;O)</translation>
+    </message>
+    <message>
+        <source>Listen &amp;Only to This User</source>
+        <translation>只听此人(&amp;O)</translation>
+    </message>
 </context>
 <context>
     <name>Manual</name>
@@ -10555,6 +10632,10 @@ An access token is a text string, which can be used as a password for very simpl
     <message>
         <source>Right-click to mute them for a while.</source>
         <translation>右键可以临时屏蔽。</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Listen only:&lt;/b&gt; you hear only them and the other users marked like this.</source>
+        <translation>&lt;b&gt;只听：&lt;/b&gt;你只听得到此人和其他标着“只听”的人。</translation>
     </message>
 </context>
 <context>

@@ -616,6 +616,9 @@ QVariant UserModel::data(const QModelIndex &idx, int role) const {
 
 ChannelBadge::Types UserModel::getBadges(const ClientUser &user) {
 	ChannelBadge::Types badges = ChannelBadge::None;
+	if (user.bListenOnly) {
+		badges |= ChannelBadge::ListenOnly;
+	}
 	if (user.voiceProblems.echo) {
 		badges |= ChannelBadge::Echo;
 	}
@@ -643,6 +646,9 @@ QString UserModel::describeBadges(const ClientUser &user) {
 		lines << tr("<b>Muted for a while:</b> until %1.").arg(TemporaryMute::formatEnd(user.temporaryMuteEnd));
 	} else if (!lines.isEmpty() && !user.bLocalMute) {
 		lines << tr("Right-click to mute them for a while.");
+	}
+	if (user.bListenOnly) {
+		lines << tr("<b>Listen only:</b> you hear only them and the other users marked like this.");
 	}
 	return lines.join(QLatin1String("<br />"));
 }

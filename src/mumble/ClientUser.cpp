@@ -8,6 +8,7 @@
 #include "AudioOutput.h"
 #include "Channel.h"
 #include "DebugLog.h"
+#include "ListenOnly.h"
 #include "Global.h"
 
 QHash< unsigned int, ClientUser * > ClientUser::c_qmUsers;
@@ -24,6 +25,10 @@ ClientUser::ClientUser(QObject *p)
 
 float ClientUser::getLocalVolumeAdjustments() const {
 	return m_localVolume;
+}
+
+bool ClientUser::isSilenced() const {
+	return bLocalMute || (ListenOnly::isActive() && !bListenOnly && uiSession != Global::get().uiSession);
 }
 
 QString ClientUser::getLocalNickname() const {

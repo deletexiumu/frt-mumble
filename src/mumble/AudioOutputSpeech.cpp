@@ -381,9 +381,9 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 
 				assert(m_codec == Protocol::AudioCodec::Opus);
 
-				if (qba.isEmpty() || !(p && p->bLocalMute)) {
+				if (qba.isEmpty() || !(p && p->isSilenced())) {
 					// If qba is empty, we have to let Opus know about the packet loss
-					// Otherwise if the associated user is not locally muted, we want to decode the audio
+					// Otherwise if the associated user is not silenced, we want to decode the audio
 					// packet normally in order to be able to play it.
 					decodedSamples = opus_decode_float(
 						opusState, qba.isEmpty() ? nullptr : reinterpret_cast< const unsigned char * >(qba.constData()),
@@ -472,7 +472,7 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 			}
 		}
 	nextframe:
-		if (p && p->bLocalMute) {
+		if (p && p->isSilenced()) {
 			// Overwrite the output with zeros as this user is muted
 			// NOTE: If Opus is used, then in this case no samples have actually been decoded and thus
 			// we don't discard previously done work (in form of decoding the audio stream) by overwriting
@@ -522,7 +522,7 @@ bool AudioOutputSpeech::prepareSampleBuffer(unsigned int frameCount) {
 				break;
 		}
 
-		if (ts != Settings::Passive && (p->bLocalMute || p->volumeMute)) {
+		if (ts != Settings::Passive && (p->isSilenced() || p->volumeMute)) {
 			ts = Settings::MutedTalking;
 		}
 
