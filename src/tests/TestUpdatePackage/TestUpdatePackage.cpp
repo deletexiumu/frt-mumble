@@ -17,14 +17,20 @@
 #include <QtCore/QTemporaryDir>
 #include <QtTest>
 
+#include <functional>
+
 using namespace Updates;
 
 namespace {
-const QString FIXTURES = QStringLiteral(FIXTURE_DIR);
-const QString FULL     = FIXTURES + QLatin1String("/packages/frtble-1.1.0-x64-full.frtpkg");
-const QString DELTA    = FIXTURES + QLatin1String("/packages/frtble-1.1.0-x64-from-1.0.0.frtpkg");
-const QString V1       = FIXTURES + QLatin1String("/v1.0.0");
-const QString V2       = FIXTURES + QLatin1String("/v1.1.0");
+const QString FIXTURES  = QStringLiteral(FIXTURE_DIR);
+const QString FULL      = FIXTURES + QLatin1String("/packages/frtble-1.1.0-x64-full.frtpkg");
+const QString DELTA     = FIXTURES + QLatin1String("/packages/frtble-1.1.0-x64-from-1.0.0.frtpkg");
+const QString V1        = FIXTURES + QLatin1String("/v1.0.0");
+const QString V2        = FIXTURES + QLatin1String("/v1.1.0");
+const QString MAC_FULL  = FIXTURES + QLatin1String("/packages/frtble-1.1.0-macos-arm64-full.frtpkg");
+const QString MAC_DELTA = FIXTURES + QLatin1String("/packages/frtble-1.1.0-macos-arm64-from-1.0.0.frtpkg");
+const QString MAC_V1    = FIXTURES + QLatin1String("/mac-v1.0.0");
+const QString MAC_V2    = FIXTURES + QLatin1String("/mac-v1.1.0");
 
 /// Relative path -> content of every file below dir, without PORTABLE_FILE.
 QMap< QString, QByteArray > contents(const QString &dir) {
@@ -82,6 +88,43 @@ QStringList sorted(QStringList list) {
 	list.sort();
 	return list;
 }
+
+/// A copy of a package whose JSON header is changed by edit.
+QString withHeader(const QString &package, const QString &to, const std::function< void(QJsonObject &) > &edit) {
+	QFile file(package);
+	if (!file.open(QIODevice::ReadOnly)) {
+		return QString();
+	}
+	const QByteArray data = file.readAll();
+	const quint32 length  = quint32(static_cast< unsigned char >(data[8]))
+						   | (quint32(static_cast< unsigned char >(data[9])) << 8)
+						   | (quint32(static_cast< unsigned char >(data[10])) << 16)
+						   | (quint32(static_cast< unsigned char >(data[11])) << 24);
+	QJsonObject header = QJsonDocument::fromJson(data.mid(12, length)).object();
+	edit(header);
+	const QByteArray json = QJsonDocument(header).toJson(QJsonDocument::Compact);
+	QByteArray result     = data.left(8);
+	for (int i = 0; i < 4; ++i) {
+		result.append(static_cast< char >((json.size() >> (8 * i)) & 0xff));
+	}
+	result += json + data.mid(12 + length);
+	QFile out(to);
+	if (!out.open(QIODevice::WriteOnly) || out.write(result) != result.size()) {
+		return QString();
+	}
+	return to;
+}
+
+/// Checks the app that the macOS fixture packages produce.
+void verifyMacApp(const QString &app) {
+	QCOMPARE(contents(app), contents(MAC_V2));
+	QVERIFY(QFileInfo(app + QLatin1String("/Contents/Codecs")).isDir());
+#ifndef Q_OS_WIN
+	QVERIFY(QFileInfo(app + QLatin1String("/Contents/MacOS/frtble")).isExecutable());
+	QVERIFY(!QFileInfo(app + QLatin1String("/Contents/Info.plist")).isExecutable());
+	QVERIFY(!QFileInfo(app + QLatin1String("/Contents/_CodeSignature/CodeResources")).isExecutable());
+#endif
+}
 } // namespace
 
 class TestUpdatePackage : public QObject {
@@ -96,6 +139,10 @@ private slots:
 	void rejectsDamagedPackage();
 	void rollsBackWhenMoveFails();
 	void checksPaths();
+	void buildsMacAppFromDelta();
+	void buildsMacAppFromFullPackage();
+	void asksForFullMacPackageWhenAppDiffers();
+	void rejectsModesOutsideFormat2();
 };
 
 void TestUpdatePackage::installsFullPackageIntoEmptyFolder() {
@@ -252,6 +299,77 @@ void TestUpdatePackage::checksPaths() {
 	QVERIFY(!isAcceptablePackagePath(QStringLiteral("a\\b")));
 	QVERIFY(!isAcceptablePackagePath(QStringLiteral("C:x")));
 	QVERIFY(!isAcceptablePackagePath(QStringLiteral("mumble.exe.")));
+	QVERIFY(isAcceptablePackagePath(QStringLiteral("Contents/_CodeSignature/CodeResources")));
+	QVERIFY(!isAcceptablePackagePath(QStringLiteral("Contents/-x")));
+}
+
+void TestUpdatePackage::buildsMacAppFromDelta() {
+	QTemporaryDir work;
+	const QString app           = work.filePath(QStringLiteral("staging/frtble.app"));
+	const UnpackResult unpacked = unpackPackage(MAC_DELTA, QStringLiteral("1.1.0"), MAC_V1, QString(), app);
+	QVERIFY2(unpacked.succeeded, qPrintable(unpacked.error));
+	QVERIFY(unpacked.header.hasModes);
+	QCOMPARE(unpacked.header.dirs, QStringList({ "Contents", "Contents/Codecs", "Contents/MacOS", "Contents/Resources",
+												 "Contents/_CodeSignature" }));
+	verifyMacApp(app);
+	// The base is only read.
+	QCOMPARE(contents(MAC_V1).size(), 4);
+}
+
+void TestUpdatePackage::buildsMacAppFromFullPackage() {
+	QTemporaryDir work;
+	const QString app = work.filePath(QStringLiteral("staging/frtble.app"));
+	const UnpackResult unpacked =
+		unpackPackage(MAC_FULL, QStringLiteral("1.1.0"), work.filePath(QStringLiteral("none")), QString(), app);
+	QVERIFY2(unpacked.succeeded, qPrintable(unpacked.error));
+	verifyMacApp(app);
+}
+
+void TestUpdatePackage::asksForFullMacPackageWhenAppDiffers() {
+	QTemporaryDir work;
+	// Unchanged files are copied from the installed app and must be the ones of the base version too.
+	const QString installed = work.filePath(QStringLiteral("frtble.app"));
+	QVERIFY(copyVersion(MAC_V1, installed));
+	QFile changed(installed + QLatin1String("/Contents/_CodeSignature/CodeResources"));
+	QVERIFY(changed.open(QIODevice::Append));
+	changed.write("x");
+	changed.close();
+	const UnpackResult unpacked = unpackPackage(MAC_DELTA, QStringLiteral("1.1.0"), installed, QString(),
+												work.filePath(QStringLiteral("staging/frtble.app")));
+	QVERIFY(!unpacked.succeeded);
+	QVERIFY(unpacked.needsFullPackage);
+}
+
+void TestUpdatePackage::rejectsModesOutsideFormat2() {
+	QTemporaryDir work;
+	const auto unpack = [&work](const QString &package) {
+		return unpackPackage(package, QStringLiteral("1.1.0"), V1, QString(),
+							 work.filePath(QFileInfo(package).fileName() + QLatin1String("-staging")));
+	};
+	const QString executable = withHeader(DELTA, work.filePath(QStringLiteral("executable")), [](QJsonObject &header) {
+		QJsonArray files  = header.value(QLatin1String("files")).toArray();
+		QJsonObject first = files.at(0).toObject();
+		first.insert(QLatin1String("executable"), true);
+		files.replace(0, first);
+		header.insert(QLatin1String("files"), files);
+	});
+	QVERIFY(!executable.isEmpty());
+	QVERIFY(!unpack(executable).succeeded);
+	const QString dirs = withHeader(DELTA, work.filePath(QStringLiteral("dirs")), [](QJsonObject &header) {
+		header.insert(QLatin1String("dirs"), QJsonArray({ QStringLiteral("licenses") }));
+	});
+	QVERIFY(!unpack(dirs).succeeded);
+	const QString same = withHeader(DELTA, work.filePath(QStringLiteral("same")), [](QJsonObject &) {});
+	QVERIFY2(unpack(same).succeeded, qPrintable(unpack(same).error));
+	const QString future = withHeader(MAC_DELTA, work.filePath(QStringLiteral("future")),
+									  [](QJsonObject &header) { header.insert(QLatin1String("format"), 3); });
+	QVERIFY(!unpackPackage(future, QStringLiteral("1.1.0"), MAC_V1, QString(), work.filePath(QStringLiteral("f")))
+				 .succeeded);
+	const QString badDir = withHeader(MAC_DELTA, work.filePath(QStringLiteral("baddir")), [](QJsonObject &header) {
+		header.insert(QLatin1String("dirs"), QJsonArray({ QStringLiteral("../x") }));
+	});
+	QVERIFY(!unpackPackage(badDir, QStringLiteral("1.1.0"), MAC_V1, QString(), work.filePath(QStringLiteral("b")))
+				 .succeeded);
 }
 
 QTEST_GUILESS_MAIN(TestUpdatePackage)

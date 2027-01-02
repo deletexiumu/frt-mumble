@@ -20,8 +20,9 @@ only deals with the JSON:
 - envelope: wraps payload and base64 signature into the published envelope.
 - open: splits an envelope into payload, message to verify and raw signature.
 - files: lists the files the latest entries point to (tag, name, SHA-256), for the CDN upload.
-- bases: lists the older versions that changed Windows, newest first, at most --count: the versions the
-  Windows update packages of this release get patches against (scripts/build_update_package.py).
+- bases: lists the older versions that changed --platform (default Windows), newest first, at most
+  --count: the versions the update packages of this release get patches against
+  (scripts/build_update_package.py).
 
 Errors are printed and end the script with exit code 1.
 """
@@ -47,7 +48,9 @@ PLATFORM_MARKER = re.compile(r"<!--\s*platforms:([^>]*?)\s*-->")
 PLATFORM_HEADING = re.compile(r"^#{1,6}\s+(macOS|Windows)\s*#*\s*$", re.MULTILINE | re.IGNORECASE)
 NOTES_NAME = re.compile(r"^v(\d+)\.(\d+)\.(\d+)\.md$")
 SHARED_FILES = ("SHA256SUMS.txt", "SHA256SUMS.txt.sig")
-DELTA_NAME = re.compile(r"^frtble-(\d+\.\d+\.\d+)-x64-from-(\d+\.\d+\.\d+)\.frtpkg$")
+# Platform -> the part of the update package names after the version (scripts/build_update_package.py).
+PACKAGE_PREFIX = {"macos": "macos-arm64", "windows": "x64"}
+DELTA_NAME = re.compile(r"^frtble-(\d+\.\d+\.\d+)-(x64|macos-arm64)-from-(\d+\.\d+\.\d+)\.frtpkg$")
 
 
 def fail(message: str) -> None:
@@ -138,15 +141,17 @@ def platform_latest(args: argparse.Namespace, platform: str, version: str) -> di
         "arch": PLATFORMS[platform],
         "files": [entry(name) for name in (installer_name(platform, version), *SHARED_FILES)],
     }
-    # Releases before the portable client have no update packages.
-    full = f"frtble-{version}-x64-full.frtpkg"
-    if platform == "windows" and (files_dir / full).is_file():
+    # Windows releases before the portable client (1.7.0) and macOS releases before 1.10.0 have no update
+    # packages.
+    prefix = PACKAGE_PREFIX[platform]
+    full = f"frtble-{version}-{prefix}-full.frtpkg"
+    if (files_dir / full).is_file():
         deltas = []
-        for path in sorted(files_dir.glob(f"frtble-{version}-x64-from-*.frtpkg")):
+        for path in sorted(files_dir.glob(f"frtble-{version}-{prefix}-from-*.frtpkg")):
             match = DELTA_NAME.match(path.name)
-            if not match or match.group(1) != version:
+            if not match or match.group(1) != version or match.group(2) != prefix:
                 fail(f"unexpected package {path.name}")
-            deltas.append({"from": match.group(2), **entry(path.name)})
+            deltas.append({"from": match.group(3), **entry(path.name)})
         deltas.sort(key=lambda item: parse_version(item["from"]), reverse=True)
         result["packages"] = {"full": entry(full), "deltas": deltas}
     return result
@@ -268,7 +273,7 @@ def list_files(args: argparse.Namespace) -> None:
 
 def bases(args: argparse.Namespace) -> None:
     releases = collect_releases(Path(args.notes_dir), parse_version(args.version))
-    older = [entry["version"] for entry in releases if entry["version"] != args.version and "windows" in entry["platforms"]]
+    older = [entry["version"] for entry in releases if entry["version"] != args.version and args.platform in entry["platforms"]]
     for version in older[:args.count]:
         print(version)
 
@@ -320,9 +325,10 @@ def main(argv: list) -> None:
     sub.add_argument("--payload", required=True)
     sub.set_defaults(handler=list_files)
 
-    sub = commands.add_parser("bases", help="list the older Windows versions to make patches against")
+    sub = commands.add_parser("bases", help="list the older versions of a platform to make patches against")
     sub.add_argument("--version", required=True)
     sub.add_argument("--notes-dir", required=True)
+    sub.add_argument("--platform", choices=PLATFORMS, default="windows")
     sub.add_argument("--count", type=int, default=5)
     sub.set_defaults(handler=bases)
 

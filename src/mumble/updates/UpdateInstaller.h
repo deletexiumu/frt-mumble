@@ -6,7 +6,8 @@
 // The platform part of installing an update (docs/dev/updates.md). The file handed in here has already been
 // checked against the SHA-256 of the signed manifest.
 //
-// macOS: the file is the disk image. install() swaps the app from it in place of the running one (see
+// macOS: the file is an update package (UpdatePackage.h) or, for releases without one, the disk image.
+//        install() builds the new app from it and swaps it in place of the running one (see
 //        UpdateInstaller_macx.mm). afterExit() reopens the app once this process has exited.
 // Windows: the file is an update package (UpdatePackage.h). install() unpacks it and moves the new files into
 //          the portable installation, or first creates that installation when Mumble runs from the old MSI
@@ -32,8 +33,8 @@ struct Capability {
 /// Whether this build can replace itself.
 Capability installCapability();
 
-/// The file to download for a release, or nullptr if it has none for this platform. full: not a delta package
-/// (Windows), because an earlier one did not fit the installed files.
+/// The file to download for a release, or nullptr if it has none for this platform. full: not a delta package,
+/// because an earlier one did not fit the installed files.
 const UpdateFile *updateFile(const PlatformRelease &release, const QString &runningVersion, bool full);
 
 struct InstallResult {

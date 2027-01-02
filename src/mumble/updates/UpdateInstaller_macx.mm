@@ -3,10 +3,15 @@
 // that can be found in the LICENSE file at the root of the
 // Mumble source tree or at <https://www.mumble.info/LICENSE>.
 
-// Replacing the running app with the one from the downloaded disk image. Nothing touches the
-// installed app before step 7, and every failure after it puts the old app back:
-// 1. Mount the image read-only below the cache directory.
-// 2. Copy the app from it into a staging directory on the volume of the installed app, then unmount.
+// Replacing the running app with a new one, built from the downloaded update package or copied from the
+// downloaded disk image. Nothing touches the installed app before step 7, and every failure after it puts the
+// old app back:
+// 1. and 2. Update package (UpdatePackage.h): unpack it into a staging directory on the volume of the
+//    installed app. Patches apply to, and unchanged files are copied from, the installed app; every file is
+//    checked against the SHA-256 in the package. If the installed app is not the one the patches were made
+//    for, the full package is needed.
+//    Disk image: mount it read-only below the cache directory, copy the app from it into the staging
+//    directory, then unmount.
 // 3. The copy must be validly signed and satisfy the designated requirement of the running app, so only
 //    builds signed with the same certificate can replace it.
 // 4. Its bundle identifier must be the running app's and its version the expected one.
@@ -19,6 +24,7 @@
 
 #include "UpdateInstaller.h"
 #include "UpdateManifest.h"
+#include "UpdatePackage.h"
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
@@ -154,8 +160,16 @@ Capability installCapability() {
 	return { true, QString() };
 }
 
-const UpdateFile *updateFile(const PlatformRelease &release, const QString &, bool) {
-	return release.installer();
+const UpdateFile *updateFile(const PlatformRelease &release, const QString &runningVersion, bool full) {
+	if (!full) {
+		for (const DeltaPackage &delta : release.deltaPackages) {
+			if (delta.from == runningVersion) {
+				return &delta.file;
+			}
+		}
+	}
+	// Releases before 1.10 have only the disk image.
+	return release.fullPackage ? &*release.fullPackage : release.installer();
 }
 
 InstallResult install(const QString &installerPath, const QString &version) {
@@ -168,28 +182,8 @@ InstallResult install(const QString &installerPath, const QString &version) {
 		const QString installedPath = toQString(installed.path);
 		const QString bundleId      = toQString([[NSBundle mainBundle] bundleIdentifier]);
 
-		// 1. Mount.
-		Mount mount;
-		const QString mountPoint = QFileInfo(installerPath).absolutePath() + QLatin1String("/mnt");
-		run(QStringLiteral("/usr/bin/hdiutil"), { QStringLiteral("detach"), mountPoint, QStringLiteral("-force") });
-		QDir(mountPoint).removeRecursively();
-		if (!QDir().mkpath(mountPoint)
-			|| !run(QStringLiteral("/usr/bin/hdiutil"),
-					{ QStringLiteral("attach"), QStringLiteral("-nobrowse"), QStringLiteral("-readonly"),
-					  QStringLiteral("-noautoopen"), QStringLiteral("-mountpoint"), mountPoint, installerPath })) {
-			QDir().rmdir(mountPoint);
-			return failure(QStringLiteral("cannot mount the disk image"));
-		}
-		mount.point = mountPoint;
-		// Its name may have changed. The installed app keeps the name it has.
-		const QStringList apps = QDir(mountPoint).entryList({ QStringLiteral("*.app") }, QDir::Dirs | QDir::NoSymLinks);
-		if (apps.size() != 1 || !isRealDirectory(mountPoint + QLatin1Char('/') + apps.first())) {
-			return failure(QStringLiteral("the disk image does not contain exactly one app"));
-		}
-		const QString source = mountPoint + QLatin1Char('/') + apps.first();
-
-		// 2. Copy into the staging directory, then unmount.
-		NSError *error = nil;
+		// The staging directory.
+		NSError *error    = nil;
 		NSURL *stagingURL = [[NSFileManager defaultManager] URLForDirectory:NSItemReplacementDirectory
 																   inDomain:NSUserDomainMask
 														  appropriateForURL:installed
@@ -201,13 +195,49 @@ InstallResult install(const QString &installerPath, const QString &version) {
 		}
 		const QString staging = toQString(stagingURL.path);
 		chmod(staging.toUtf8().constData(), 0700);
-		const QString staged = staging + QLatin1Char('/') + apps.first();
-		auto discardStaging  = [&staging]() { QDir(staging).removeRecursively(); };
-		if (!run(QStringLiteral("/usr/bin/ditto"), { source, staged })) {
-			discardStaging();
-			return failure(QStringLiteral("cannot copy the app from the disk image"));
+		auto discardStaging = [&staging]() { QDir(staging).removeRecursively(); };
+		QString staged;
+
+		if (installerPath.endsWith(QLatin1String(".frtpkg"))) {
+			// 1. and 2. Unpack the update package.
+			staged = staging + QLatin1Char('/') + QFileInfo(installedPath).fileName();
+			const UnpackResult unpacked = unpackPackage(installerPath, version, installedPath, QString(), staged);
+			if (!unpacked.succeeded) {
+				discardStaging();
+				return InstallResult{ false, unpacked.error, QString(), unpacked.needsFullPackage };
+			}
+		} else {
+			// 1. Mount.
+			Mount mount;
+			const QString mountPoint = QFileInfo(installerPath).absolutePath() + QLatin1String("/mnt");
+			run(QStringLiteral("/usr/bin/hdiutil"), { QStringLiteral("detach"), mountPoint, QStringLiteral("-force") });
+			QDir(mountPoint).removeRecursively();
+			if (!QDir().mkpath(mountPoint)
+				|| !run(QStringLiteral("/usr/bin/hdiutil"),
+						{ QStringLiteral("attach"), QStringLiteral("-nobrowse"), QStringLiteral("-readonly"),
+						  QStringLiteral("-noautoopen"), QStringLiteral("-mountpoint"), mountPoint, installerPath })) {
+				QDir().rmdir(mountPoint);
+				discardStaging();
+				return failure(QStringLiteral("cannot mount the disk image"));
+			}
+			mount.point = mountPoint;
+			// Its name may have changed. The installed app keeps the name it has.
+			const QStringList apps =
+				QDir(mountPoint).entryList({ QStringLiteral("*.app") }, QDir::Dirs | QDir::NoSymLinks);
+			if (apps.size() != 1 || !isRealDirectory(mountPoint + QLatin1Char('/') + apps.first())) {
+				discardStaging();
+				return failure(QStringLiteral("the disk image does not contain exactly one app"));
+			}
+			const QString source = mountPoint + QLatin1Char('/') + apps.first();
+
+			// 2. Copy into the staging directory, then unmount.
+			staged = staging + QLatin1Char('/') + apps.first();
+			if (!run(QStringLiteral("/usr/bin/ditto"), { source, staged })) {
+				discardStaging();
+				return failure(QStringLiteral("cannot copy the app from the disk image"));
+			}
+			mount.detach();
 		}
-		mount.detach();
 
 		// 3. and 4.
 		if (OSStatus status = checkSignature(staged); status != errSecSuccess) {
@@ -219,7 +249,7 @@ InstallResult install(const QString &installerPath, const QString &version) {
 		if (bundleValue(staged, @"CFBundleIdentifier") != bundleId
 			|| bundleValue(staged, @"CFBundleVersion") != version) {
 			discardStaging();
-			return failure(QStringLiteral("the disk image contains another app or version"));
+			return failure(QStringLiteral("the update contains another app or version"));
 		}
 
 		// 5.

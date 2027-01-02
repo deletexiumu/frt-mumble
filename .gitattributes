@@ -1,3 +1,4 @@
 # The update package fixtures are compared byte for byte: keep their line endings on every checkout.
 src/tests/TestUpdatePackage/v*/** -text
 src/tests/TestUpdatePackage/packages/** -text
+src/tests/TestUpdatePackage/mac-v*/** -text

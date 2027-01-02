@@ -3,8 +3,10 @@
 # - Pushing a tag v<major>.<minor>.<patch> (major.minor from CMakeLists.txt, patch becomes BUILD_NUMBER) builds both
 #   clients on the own machines with build.yml, signs the macOS app with the certificate in
 #   vars.MAC_SIGNING_IDENTITY, and publishes one GitHub release with:
-#   frtble-<version>.dmg, the portable Windows client frtble-<version>-windows-x64.zip, the Windows update
-#   packages frtble-<version>-x64-full.frtpkg and frtble-<version>-x64-from-<older version>.frtpkg,
+#   frtble-<version>.dmg, the macOS update packages frtble-<version>-macos-arm64-full.frtpkg and
+#   frtble-<version>-macos-arm64-from-<older version>.frtpkg, the portable Windows client
+#   frtble-<version>-windows-x64.zip, the Windows update packages frtble-<version>-x64-full.frtpkg and
+#   frtble-<version>-x64-from-<older version>.frtpkg,
 #   frtble-<version>-x64.exe and .msi (for clients up to 1.6, which update with the installer),
 #   SHA256SUMS.txt with its ed25519 signature, and the signed update manifest update-manifest.json.
 #   The release notes are docs/release-notes/v<version>.md; their first line names the platforms the
@@ -73,8 +75,8 @@ jobs:
   publish:
     needs: [versions, build]
     runs-on: ubuntu-latest
-    # Each delta package diffs the 100 MB mumble.exe, about a minute
-    timeout-minutes: 40
+    # Each delta package diffs the 100 MB mumble.exe or macOS executable, about a minute
+    timeout-minutes: 50
     permissions:
       contents: write
     env:
@@ -124,7 +126,40 @@ jobs:
             fi
           done
           "$PYTHON" "$SCRIPT" build --version "$VERSION" --files portable/current --out-dir release-files "${bases[@]}"
-          (cd release-files && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      # The macOS packages patch the app of the last macOS releases, read from their disk images with 7-Zip.
+      # They are optional: if they cannot be made, the release has none and Macs download the disk image.
+      - name: Build the macOS update packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get install -y -q 7zip > /dev/null
+          PYTHON="$RUNNER_TEMP/venv/bin/python"
+          SCRIPT=scripts/build_update_package.py
+          if ! "$PYTHON" "$SCRIPT" extract --platform macos --source "release-files/frtble-${VERSION}.dmg" --out mac/current; then
+            echo "::warning::Cannot read the app of frtble-${VERSION}.dmg; this release has no macOS update packages"
+            exit 0
+          fi
+          bases=()
+          for OLD in $(python3 scripts/build_update_manifest.py bases --platform macos --version "$VERSION" --notes-dir docs/release-notes); do
+            DIR="mac/v${OLD}"
+            mkdir -p "$DIR/download"
+            if gh release download "v${OLD}" --repo "$GITHUB_REPOSITORY" --dir "$DIR/download" --pattern "frtble-${OLD}.dmg" \
+              && "$PYTHON" "$SCRIPT" extract --platform macos --source "$DIR/download/frtble-${OLD}.dmg" --out "$DIR/files"; then
+              bases+=(--base "${OLD}=$DIR/files")
+            else
+              echo "::warning::Cannot read the app of v${OLD}; there is no macOS delta package from it"
+            fi
+          done
+          # Written elsewhere first, so that a failure leaves no package behind.
+          if "$PYTHON" "$SCRIPT" build --platform macos --version "$VERSION" --files mac/current --out-dir mac/packages "${bases[@]}"; then
+            mv mac/packages/*.frtpkg release-files/
+          else
+            echo "::warning::The macOS update packages failed; this release has none"
+          fi
+
+      - name: Checksums
+        run: (cd release-files && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       # A rehearsal may run without release notes for its version: it gets a placeholder that names both
       # platforms, which is never committed.
@@ -165,6 +200,7 @@ jobs:
             DIR="older/v${OLD}"
             gh release download "v${OLD}" --repo "$GITHUB_REPOSITORY" --dir "$DIR" \
               --pattern "frtble-${OLD}.dmg" --pattern "frtble-${OLD}-x64.exe" --pattern "frtble-${OLD}-x64-*.frtpkg" \
+              --pattern "frtble-${OLD}-macos-arm64-*.frtpkg" \
               --pattern SHA256SUMS.txt --pattern SHA256SUMS.txt.sig
             base64 -d "$DIR/SHA256SUMS.txt.sig" > "$WORK/old.sig"
             openssl pkeyutl -verify -pubin -keyform DER -inkey "$WORK/pub.der" -rawin -in "$DIR/SHA256SUMS.txt" -sigfile "$WORK/old.sig"
